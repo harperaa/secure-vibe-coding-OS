@@ -32,7 +32,8 @@ the tests that import them (see [Known gaps](#known-gaps)).
   as subprocesses with a fake CLI on `PATH`. Build that `PATH` with
   `isolatedTestPath(stubDirs, t)` from `scripts/lib/isolated-test-path.mjs`:
   your stub directories come first, then a scratch folder holding only `node`
-  and `npm`, then `/usr/bin:/bin`, so no real developer CLI can be reached.
+  and `npm`, then `/usr/bin:/bin`; stub every CLI the test invokes, because
+  anything in `/usr/bin` is still reachable.
   `scripts/vercel-env-doppler.test.mjs` and
   `scripts/convex-setup-doppler.test.mjs` show the pattern.
 - Never put a real secret in a test. Use obvious fakes and assert that they do
