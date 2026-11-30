@@ -67,8 +67,9 @@ Cases to cover:
   email out of several. `deleteFromClerk` on an unknown id does not throw.
 - `savePaymentAttempt`: a repeated `payment_id` updates instead of inserting a
   duplicate; `userId` is linked when the payer exists and left unset when not.
-- `convex/security.ts`: `listSecurityEvents`, `getSecuritySummary`,
-  `markEventAsRead` and `markEventAsUnread` reject non-admins.
+- `convex/security.ts`: `listSecurityEvents`, `markEventAsRead` and
+  `markEventAsUnread` reject non-admins; `getSecuritySummary` returns zero
+  counts, an empty `eventTypeBreakdown` and `countsFrom: null` to a non-admin.
   `logSecurityViolation` throws when `SECURITY_LOG_KEY` is unset in Convex and
   when the key is wrong. `pruneExpiredSecurityEvents` skips while a rebuild is
   active and keeps the counters exact. `rebuildSecurityEventCounts` ends with
