@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Twitter, Linkedin, Link2, Check } from 'lucide-react'
+import { Link2, Check } from 'lucide-react'
+import { IconBrandX, IconBrandLinkedin } from '@tabler/icons-react'
 import { Button } from '@/components/ui/button'
 
 interface ShareButtonsProps {
@@ -53,7 +54,7 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
             rel="noopener noreferrer"
             aria-label="Share on Twitter"
           >
-            <Twitter className="h-4 w-4 mr-2" />
+            <IconBrandX className="h-4 w-4 mr-2" />
             Twitter
           </a>
         </Button>
@@ -69,7 +70,7 @@ export function ShareButtons({ url, title }: ShareButtonsProps) {
             rel="noopener noreferrer"
             aria-label="Share on LinkedIn"
           >
-            <Linkedin className="h-4 w-4 mr-2" />
+            <IconBrandLinkedin className="h-4 w-4 mr-2" />
             LinkedIn
           </a>
         </Button>
