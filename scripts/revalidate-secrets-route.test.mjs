@@ -55,6 +55,9 @@ async function assertRejected(authorization) {
   const res = await POST(post(authorization));
   assert.equal(res.status, 401);
   assert.deepEqual(await res.json(), { error: "Unauthorized" });
+  // revalidateSecrets() only forgets the cached load; a dropped cache shows up
+  // as a refetch on the next ensureSecretsLoaded().
+  await ensureSecretsLoaded();
   assert.equal(fetch.mock.callCount(), 1, "the cache must not be dropped");
   assert.equal(process.env.SVR_ROUTE_TEST, "before-rotation");
 }
@@ -104,6 +107,7 @@ test("without REVALIDATE_TOKEN configured the route fails closed, even for an em
     assert.deepEqual(await res.json(), {
       error: "REVALIDATE_TOKEN is not configured for this deployment.",
     });
+    await ensureSecretsLoaded();
   }
   assert.equal(fetch.mock.callCount(), 1);
   assert.equal(process.env.SVR_ROUTE_TEST, "before-rotation");
