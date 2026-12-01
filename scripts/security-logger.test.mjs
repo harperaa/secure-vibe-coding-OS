@@ -324,6 +324,12 @@ test("during a rebuild, new inserts and changes to rows newer than upTo still go
   const row = () => ctx.tables.securityEvents.find((r) => r._id === id);
 
   await setSecurityEventRead(ctx, row(), true);
+  // Checked before the delete: deleting a still-unread row ends in the same bucket.
+  assert.equal(row().isRead, true);
+  assert.deepEqual(buckets(ctx), [
+    { hour: HOUR, counts: { "rate_limit_exceeded:medium": 2 }, unread: { "rate_limit_exceeded:medium": 1 } },
+  ]);
+
   await deleteSecurityEvent(ctx, row());
 
   assert.deepEqual(buckets(ctx), [
