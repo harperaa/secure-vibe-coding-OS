@@ -59,7 +59,7 @@
     "dotenv": "^17.2.4",
     "framer-motion": "^12.23.3",
     "gray-matter": "^4.0.3",
-    "lucide-react": "^0.525.0",
+    "lucide-react": "^1.79.0",
     "motion": "^12.23.0",
     "next": "^16.4.6",
     "next-mdx-remote": "^6.0.0",
@@ -83,7 +83,7 @@
     "vaul": "^1.1.2",
     "zod": "^4.6.7"
   },
-  "//overrides": "Transitive pins for packages with known-vulnerable or incompatible versions deep in the tree. Each was added for a reason; do not remove during a dependency bump without checking why. minimatch is pinned to a modern major because minimatch@3 calls brace-expansion as a function while the patched brace-expansion (>=5.0.8, GHSA-mh99-v99m-4gvg) exports an object — leaving minimatch@3 in the tree breaks `npm run lint`. It is ^11.0.1 rather than ^10 because 10.x is affected by GHSA-g3hv-75wg-m249 (globparts DoS); minimatch 11 no longer exports makeRe, which only the ESLint rule import/no-internal-modules (with allow/forbid) uses, and that rule is not enabled here. postcss-selector-parser (via @tailwindcss/typography) is floored at 6.1.5 for GHSA-rj75-hqrm-r3gf.",
+  "//overrides": "Transitive pins for packages with known-vulnerable or incompatible versions deep in the tree. Each was added for a reason; do not remove during a dependency bump without checking why. minimatch is pinned to a modern major because minimatch@3 calls brace-expansion as a function while the patched brace-expansion (>=5.0.8, GHSA-mh99-v99m-4gvg) exports an object — leaving minimatch@3 in the tree breaks `npm run lint`. It is ^11.0.1 rather than ^10 because 10.x is affected by GHSA-g3hv-75wg-m249 (globparts DoS); minimatch 11 no longer exports makeRe, which only the ESLint rule import/no-internal-modules (with allow/forbid) uses, and that rule is not enabled here. postcss-selector-parser (via @tailwindcss/typography) is floored at 6.1.5 for GHSA-rj75-hqrm-r3gf. ws is floored at 8.23.0 for GHSA-37g9-w4hg-h9qr (pong-flood memory DoS) because every convex release (through 1.51.1) pins ws to exactly 8.21.0; only the convex CLI loads ws from node_modules. Remove this entry once convex depends on ws >=8.23.0.",
   "overrides": {
     "lodash": ">=4.17.22",
     "tar": ">=7.5.21",
@@ -94,13 +94,14 @@
     "postcss-selector-parser": ">=6.1.5 <7",
     "nanoid": ">=3.3.17 <4",
     "js-yaml": ">=4.3.1 <5",
+    "ws": "^8.23.0",
     "gray-matter": {
       "js-yaml": ">=3.15.1 <4"
     }
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.15.0",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9.39.4",
