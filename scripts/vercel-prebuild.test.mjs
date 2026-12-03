@@ -210,3 +210,23 @@ test('a value with carriage returns reads back with the carriage returns', (t) =
   assert.equal(r.status, 0, r.output);
   assert.deepEqual(loadLikeNext(box.root), secrets);
 });
+
+test('common Doppler value shapes read back unchanged', (t) => {
+  const box = makeRoot(t);
+  const pemBody = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\nfakefakefake+/==';
+  const secrets = {
+    URL: 'https://fake-app.clerk.accounts.dev/path?x=1&y=2#frag',
+    JWT: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl-_',
+    BASE64: 'U29tZSBmYWtlIGJhc2U2NCB2YWx1ZQ+/=',
+    PEM_NEWLINES: `-----BEGIN PRIVATE KEY-----\n${pemBody}\n-----END PRIVATE KEY-----\n`,
+    PEM_LITERAL_N: `-----BEGIN PRIVATE KEY-----\\n${pemBody.replace('\n', '\\n')}\\n-----END PRIVATE KEY-----\\n`,
+    JSON_BLOB: '{"type":"service_account","private_key":"-----BEGIN KEY-----\\nabc\\n-----END KEY-----\\n","n":1}',
+    JSON_WITH_APOSTROPHE: `{"name":"it's","key":"a\\nb"}`,
+    // Backtick-quoted (it contains '), with a literal \n and \r: dotenv only
+    // turns those into control characters inside "...".
+    BACKTICK_LITERAL_N: "it's not\\na newline\\r",
+  };
+  const r = box.run({ responses: [{ status: 200, body: secrets }] });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(loadLikeNext(box.root), secrets);
+});
