@@ -106,7 +106,7 @@ const stats = { total: 0, internal: 0, authed: 0, declaredPublic: 0, violations:
 for (const file of walk(CONVEX_DIR)) {
   const src = fs.readFileSync(file, 'utf8');
   const rel = path.relative(ROOT_DIR, file);
-  const matches = [...src.matchAll(/\nexport const (\w+)\s*=\s*(\w+)\(/g)];
+  const matches = [...src.matchAll(/(?:^|\n)export const (\w+)\s*=\s*(\w+)\(/g)];
 
   for (let i = 0; i < matches.length; i++) {
     const m = matches[i];
