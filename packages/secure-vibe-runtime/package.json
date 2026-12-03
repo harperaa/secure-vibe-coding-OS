@@ -50,7 +50,7 @@
   },
   "dependencies": {
     "crypto-js": "^4.2.0",
-    "rate-limiter-flexible": "^8.1.0",
+    "rate-limiter-flexible": "^11.0.0",
     "uuid": "^14.0.0"
   },
   "devDependencies": {
