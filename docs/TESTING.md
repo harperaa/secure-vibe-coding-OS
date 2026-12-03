@@ -43,8 +43,10 @@ the tests that import them (see [Known gaps](#known-gaps)).
 
 From the test coverage review of 2026-11-26 (issue #83), most important first.
 The PR from that review adds tests for the runtime secrets loader, the
-`/api/revalidate-secrets` auth check and the security logger. When you close a
-gap, remove it from this list in the same PR.
+`/api/revalidate-secrets` auth check and the security logger. The review of
+2026-12-03 covered the deployment scripts (`vercel-prebuild.mjs`,
+`sync-convex-env.mjs`, `check-convex-auth.mjs`). When you close a gap, remove
+it from this list in the same PR.
 
 ### 1. Convex functions: auth, admin checks, payments
 
@@ -132,25 +134,3 @@ Cases to cover:
   `handleUnauthorizedError` (401), `handleForbiddenError` (403) and
   `handleNotFoundError` (404), including that `details` is omitted when not
   passed.
-
-### 5. Deployment scripts
-
-`scripts/vercel-prebuild.mjs`, `scripts/sync-convex-env.mjs`,
-`scripts/check-convex-auth.mjs`. These move secrets between Doppler, Convex and
-Vercel and are only partly exercised by the existing fake-CLI tests.
-
-Cases to cover:
-
-- `vercel-prebuild.mjs`: exits 0 and does nothing without `DOPPLER_TOKEN`;
-  exits non-zero when the Doppler fetch fails; secret values are never
-  printed.
-- `sync-convex-env.mjs`: only keys in `CONVEX_ALLOWLIST` are pushed; a failing
-  `npx convex env set` stops the run with a non-zero exit. (That values go
-  through stdin, not argv, is already covered by
-  `scripts/cli-stdin-secrets.test.mjs`.)
-- `check-convex-auth.mjs`: exits 0 when clean and 1 on any violation. The two
-  kinds of violation (no identity check and no `@public-endpoint`; a
-  `@public-endpoint` whose reason is missing or too short) share exit 1 and
-  differ only in the message, also available as `findings[].reason` with
-  `--json`. The header documents exit 2 for a script or usage error, but no
-  code path exits 2 today.
