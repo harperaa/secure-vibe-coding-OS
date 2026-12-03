@@ -60,3 +60,10 @@ test("invalid options fail when the route is wrapped, not on the first request",
   // The largest window the timer can hold is still accepted.
   assert.doesNotThrow(() => withRateLimit(ok, { duration: 2_147_483 }));
 });
+
+test("a limited caller is let through again once the window expires", async () => {
+  const short = withRateLimit(ok, { points: 2, duration: 1 });
+  assert.deepEqual(await statuses(short, "192.0.2.6", 3), [200, 200, 429]);
+  await new Promise((resolve) => setTimeout(resolve, 1_100));
+  assert.deepEqual(await statuses(short, "192.0.2.6", 3), [200, 200, 429]);
+});
