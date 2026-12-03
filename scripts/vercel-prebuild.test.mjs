@@ -181,3 +181,32 @@ test('refuses a double-quoted value that contains a literal \\n, which Next.js w
   assert.match(r.stderr, /Secret TRICKY cannot be written/);
   assert.equal(fs.existsSync(box.envFile), false);
 });
+
+test('a value ending in a backslash does not swallow the next record', (t) => {
+  // In a quoted value, `\'` can be read as an escaped quote, letting the value
+  // run on to the next record's opening quote and turn its rest into a comment.
+  const box = makeRoot(t);
+  const secrets = { A: 'ends with \\', B: '#tag', C: 'C:\\dir\\', D: "'tail'" };
+  const r = box.run({ responses: [{ status: 200, body: secrets }] });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(loadLikeNext(box.root), secrets);
+});
+
+test('refuses a value ending in a backslash that cannot be written unquoted', (t) => {
+  const box = makeRoot(t);
+  for (const value of ['has # hash \\', ' leading space \\', 'two\nlines \\', "'starts with a quote \\"]) {
+    const r = box.run({ responses: [{ status: 200, body: { OK: 'fine', TRICKY: value } }] });
+    assert.equal(r.status, 1, JSON.stringify(value) + r.output);
+    assert.match(r.stderr, /Secret TRICKY cannot be written/);
+    assert.equal(fs.existsSync(box.envFile), false);
+  }
+});
+
+test('a value with carriage returns reads back with the carriage returns', (t) => {
+  // dotenv turns every raw \r\n and \r in the file into \n before parsing.
+  const box = makeRoot(t);
+  const secrets = { CRLF: 'a\r\nb', CR: 'x\ry', CR_DOLLAR: "it's $Z\r", BACKSLASH_CR: 'p\\\rq', AFTER: 'ok' };
+  const r = box.run({ responses: [{ status: 200, body: secrets }] });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(loadLikeNext(box.root), secrets);
+});

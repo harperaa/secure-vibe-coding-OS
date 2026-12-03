@@ -59,11 +59,20 @@ function escapeEnvValue(key, value) {
   // So: escape every $, and wrap in a quote character the value does not
   // contain. Fail rather than write a value Next.js would read back changed.
   const v = value.replace(/\$/g, '\\$');
-  const quote = ["'", '`', '"'].find((q) => !v.includes(q));
-  if (!quote || (quote === '"' && /\\[nr]/.test(v))) {
+  const fail = () => {
     throw new Error(`Secret ${key} cannot be written to .env.production.local without changing its value.`);
+  };
+  // A trailing backslash would escape the closing quote and let the value run
+  // into the next record, so write it unquoted (dotenv trims it and stops at #).
+  if (v.endsWith('\\')) {
+    if (/[#\r\n]/.test(v) || v !== v.trim() || /^['"`]/.test(v)) fail();
+    return v;
   }
-  return `${quote}${v}${quote}`;
+  // dotenv turns every raw \r into \n before parsing; only "..." can carry a
+  // carriage return, written as the \r escape.
+  const quote = (v.includes('\r') ? ['"'] : ["'", '`', '"']).find((q) => !v.includes(q));
+  if (!quote || (quote === '"' && /\\[nr]/.test(v))) fail();
+  return quote === '"' ? `"${v.replace(/\r/g, '\\r')}"` : `${quote}${v}${quote}`;
 }
 
 function toEnvFileContent(secrets) {
