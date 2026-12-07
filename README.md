@@ -402,7 +402,7 @@ NEXT_PUBLIC_CLERK_FRONTEND_API_URL=https://your-clerk-frontend-api-url.clerk.acc
 ADMIN_EMAIL=your-admin-email@example.com
 ```
 
-**Note:** The `ADMIN_EMAIL` must match the email address you use to sign up/sign in. Only this user will see the "Administration" section in the sidebar and have access to the Security Monitoring dashboard. If `ADMIN_EMAIL` is not configured, the app will throw an error when accessing admin features.
+**Note:** The `ADMIN_EMAIL` must match the email address you use to sign up/sign in, and Clerk must show that address as verified (an unverified address never grants admin). Only this user will see the "Administration" section in the sidebar and have access to the Security Monitoring dashboard. If `ADMIN_EMAIL` is not configured, the app will throw an error when accessing admin features.
 
 7. Setup Clerk Subscriptons (Required for template to work)
 - Clerk dashboard > Subscriptions > Create a Plan > Add User Plan > Name the plan > Set the Monthly base fee 

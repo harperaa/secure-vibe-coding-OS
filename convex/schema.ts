@@ -10,6 +10,9 @@ export default defineSchema({
       externalId: v.string(),
       // Primary email from Clerk
       email: v.optional(v.string()),
+      // Whether Clerk has verified that primary email. Optional so rows written
+      // before this field existed stay valid; see isAdminUser in users.ts.
+      emailVerified: v.optional(v.boolean()),
     })
       .index("byExternalId", ["externalId"])
       .index("byEmail", ["email"]),

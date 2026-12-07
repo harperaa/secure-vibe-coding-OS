@@ -14,11 +14,13 @@ export const upsertFromClerk = internalMutation({
   async handler(ctx, { data }) {
     // Extract primary email from Clerk's email_addresses array
     let primaryEmail: string | undefined;
+    let emailVerified = false;
     if (data.email_addresses && data.primary_email_address_id) {
       const primary = data.email_addresses.find(
         (e: { id: string }) => e.id === data.primary_email_address_id
       );
       primaryEmail = primary?.email_address;
+      emailVerified = primary?.verification?.status === "verified";
     }
 
     const userAttributes = {
@@ -29,6 +31,7 @@ export const upsertFromClerk = internalMutation({
         "Unknown User",
       externalId: data.id,
       email: primaryEmail,
+      emailVerified,
     };
 
     const user = await userByExternalId(ctx, data.id);
@@ -96,8 +99,34 @@ export async function userByEmail(ctx: QueryCtx, email: string) {
 }
 
 /**
+ * True when the stored user row is the admin: its email matches ADMIN_EMAIL
+ * (case-insensitive) and Clerk has not reported that email as unverified.
+ *
+ * emailVerified === false (unverified, or no primary email) never grants admin.
+ * emailVerified === undefined only occurs on rows written before the field
+ * existed; those keep the old email-only rule so the real admin is not locked
+ * out, and pick up the strict rule on the user's next Clerk user.updated event.
+ */
+function isAdminUser(
+  user: { email?: string; emailVerified?: boolean } | null,
+  adminEmail: string,
+): boolean {
+  if (!user?.email) return false;
+  if (user.email.toLowerCase() !== adminEmail.toLowerCase()) return false;
+  if (user.emailVerified === false) return false;
+  if (user.emailVerified === undefined) {
+    console.warn(
+      "Admin row has no emailVerified flag yet (written before verification tracking); " +
+        "update the admin's Clerk profile to refresh it via the user.updated webhook.",
+    );
+  }
+  return true;
+}
+
+/**
  * Check if the current user is an admin.
- * Admin is determined by matching email against ADMIN_EMAIL environment variable.
+ * Admin is determined by matching a Clerk-verified email against the
+ * ADMIN_EMAIL environment variable (see isAdminUser).
  * Throws an error if ADMIN_EMAIL is not configured.
  */
 export async function isCurrentUserAdmin(ctx: QueryCtx): Promise<boolean> {
@@ -107,9 +136,7 @@ export async function isCurrentUserAdmin(ctx: QueryCtx): Promise<boolean> {
   }
 
   const user = await getCurrentUser(ctx);
-  if (!user?.email) return false;
-
-  return user.email.toLowerCase() === adminEmail.toLowerCase();
+  return isAdminUser(user, adminEmail);
 }
 
 /**
@@ -142,9 +169,7 @@ export async function isCurrentUserAdminMutation(ctx: MutationCtx): Promise<bool
     .withIndex("byExternalId", (q) => q.eq("externalId", identity.subject))
     .unique();
 
-  if (!user?.email) return false;
-
-  return user.email.toLowerCase() === adminEmail.toLowerCase();
+  return isAdminUser(user, adminEmail);
 }
 
 /**
@@ -169,6 +194,10 @@ export async function getCurrentUserOrThrowForMutation(ctx: MutationCtx) {
       name: identity.name ?? identity.email ?? "Unknown User",
       externalId: identity.subject,
       email: identity.email,
+      // Only an explicit email_verified: true claim counts; this repo's JWT
+      // template sends no such claim, so auto-created rows are not admin until
+      // the Clerk webhook writes the verified status.
+      emailVerified: identity.emailVerified === true,
     });
     userRecord = await ctx.db.get(userId);
     if (!userRecord) {
