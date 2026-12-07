@@ -64,9 +64,10 @@ function fakeCtx(identity, rows = []) {
 }
 
 /** Clerk user.created / user.updated payload with one primary email. */
-function clerkUser(email, status) {
+function clerkUser(email, status, updatedAt = 1000) {
   return {
     id: "user_1",
+    updated_at: updatedAt,
     first_name: "Ada",
     last_name: null,
     email_addresses: [
@@ -142,11 +143,29 @@ test("missing primary email is not admin and is stored as not verified", async (
 
 test("a later user.updated with the address verified grants admin", async () => {
   const ctx = fakeCtx({ subject: "user_1" });
-  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "unverified") });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "unverified", 1000) });
   assert.equal(await users.isCurrentUserAdmin(ctx), false);
-  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "verified") });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "verified", 2000) });
   assert.equal(ctx.rows.length, 1);
   assert.equal(await users.isCurrentUserAdmin(ctx), true);
+});
+
+test("a stale unverified snapshot delivered late does not revoke a verified admin", async () => {
+  const ctx = fakeCtx({ subject: "user_1" });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "verified", 2000) });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "unverified", 1000) });
+  assert.equal(ctx.rows[0].emailVerified, true);
+  assert.equal(ctx.rows[0].clerkUpdatedAt, 2000);
+  assert.equal(await users.isCurrentUserAdmin(ctx), true);
+  assert.equal(await users.isCurrentUserAdminMutation(ctx), true);
+});
+
+test("a newer unverified snapshot does replace a verified one", async () => {
+  const ctx = fakeCtx({ subject: "user_1" });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "verified", 1000) });
+  await users.upsertFromClerk.handler(ctx, { data: clerkUser("admin@example.com", "unverified", 2000) });
+  assert.equal(ctx.rows[0].emailVerified, false);
+  assert.equal(await users.isCurrentUserAdmin(ctx), false);
 });
 
 test("auto-created row from a token without email_verified: true is not admin", async () => {

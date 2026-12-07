@@ -32,11 +32,18 @@ export const upsertFromClerk = internalMutation({
       externalId: data.id,
       email: primaryEmail,
       emailVerified,
+      clerkUpdatedAt: data.updated_at,
     };
 
     const user = await userByExternalId(ctx, data.id);
     if (user === null) {
       await ctx.db.insert("users", userAttributes);
+    } else if (
+      user.clerkUpdatedAt !== undefined &&
+      data.updated_at < user.clerkUpdatedAt
+    ) {
+      // Webhook deliveries can arrive out of order; ignore a stale snapshot.
+      return;
     } else {
       await ctx.db.patch(user._id, userAttributes);
     }
