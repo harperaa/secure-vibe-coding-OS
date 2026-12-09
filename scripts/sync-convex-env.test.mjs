@@ -60,8 +60,10 @@ function makeBox(t) {
   fs.writeFileSync(path.join(bin, 'npx'), FAKE_NPX, { mode: 0o755 });
   fs.writeFileSync(path.join(bin, 'doppler'), FAKE_DOPPLER, { mode: 0o755 });
   fs.mkdirSync(path.join(root, 'scripts', 'lib'), { recursive: true });
-  for (const file of ['sync-convex-env.mjs', path.join('lib', 'doppler.mjs'), path.join('lib', 'github-repo.mjs')]) {
-    fs.copyFileSync(path.join(SCRIPTS_DIR, file), path.join(root, 'scripts', file));
+  fs.copyFileSync(path.join(SCRIPTS_DIR, 'sync-convex-env.mjs'), path.join(root, 'scripts', 'sync-convex-env.mjs'));
+  // Copy every lib module, so a new lib import in the script does not break the fixture.
+  for (const file of fs.readdirSync(path.join(SCRIPTS_DIR, 'lib')).filter((f) => f.endsWith('.mjs'))) {
+    fs.copyFileSync(path.join(SCRIPTS_DIR, 'lib', file), path.join(root, 'scripts', 'lib', file));
   }
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ name: 'sync-convex-env-fixture' }));
   fs.writeFileSync(path.join(root, '.doppler.yaml'), 'setup:\n  project: sync-convex-env-fixture\n  config: dev\n');
