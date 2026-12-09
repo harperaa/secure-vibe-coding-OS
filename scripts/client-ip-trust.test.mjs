@@ -55,6 +55,11 @@ test("without x-forwarded-for, a valid x-real-ip is still used and an invalid on
   assert.equal(clientIp(request({ "x-real-ip": "203.0.113.14; drop" })), null);
 });
 
+test("an empty x-forwarded-for still counts as present, so x-real-ip is not used", () => {
+  delete process.env.VERCEL;
+  assert.equal(clientIp(request({ "x-forwarded-for": "", "x-real-ip": "203.0.113.14" })), null);
+});
+
 test("on Vercel (VERCEL=1), x-vercel-forwarded-for keeps its place first", () => {
   process.env.VERCEL = "1";
   const ip = clientIp(request({ "x-vercel-forwarded-for": "203.0.113.15", "x-forwarded-for": "203.0.113.16" }));

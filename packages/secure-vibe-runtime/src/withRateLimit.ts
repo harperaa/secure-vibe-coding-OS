@@ -126,7 +126,8 @@ function plausibleIp(value: string | undefined): string | null {
  *      rather than the leftmost value the client supplied. If that entry is not
  *      a plausible IP, we return null instead of stepping further left, because
  *      every entry to its left is client-controlled.
- *   3. `x-real-ip`, only when there is no `x-forwarded-for` at all. Proxies
+ *   3. `x-real-ip`, only when there is no `x-forwarded-for` header at all (an
+ *      empty one counts as present and returns null). Proxies
  *      that append XFF never reach this step; a proxy that sets only
  *      `x-real-ip` must overwrite it, or it is as forgeable as step 1 was.
  *
@@ -145,7 +146,8 @@ export function clientIp(request: NextRequest): string | null {
   }
 
   const xff = request.headers.get('x-forwarded-for');
-  if (xff) return plausibleIp(xff.split(',').at(-1)?.trim());
+  // An empty header is still present: falling through to x-real-ip would let the client pick it.
+  if (xff !== null) return plausibleIp(xff.split(',').at(-1)?.trim());
 
   return plausibleIp(request.headers.get('x-real-ip')?.trim());
 }
