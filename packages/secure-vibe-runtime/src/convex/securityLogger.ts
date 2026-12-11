@@ -8,6 +8,7 @@
 
 import { GenericId } from "convex/values";
 import { bump, countKey, hourStart } from "./securityCounts.js";
+import { forLogLine } from "./logLine.js";
 import {
   SecurityEventDoc as SecurityEventRow,
   SecurityEventType,
@@ -183,8 +184,8 @@ export async function logSecurity(
   // Also log to console for debugging (using sanitized metadata)
   console.log(
     `[SECURITY EVENT] ${severity.toUpperCase()}: ${eventType} | ` +
-    `user=${userId} endpoint=${sanitizedMetadata.endpoint} ` +
-    (sanitizedMetadata.errorMessage ? `error="${sanitizedMetadata.errorMessage}"` : "")
+    `user=${userId} endpoint=${forLogLine(sanitizedMetadata.endpoint)} ` +
+    (sanitizedMetadata.errorMessage ? `error="${forLogLine(sanitizedMetadata.errorMessage)}"` : "")
   );
 
   return eventId;
