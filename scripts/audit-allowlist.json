@@ -3,10 +3,5 @@
     "package": "braces",
     "reason": "Stack exhaustion on deeply nested brace patterns. Only reachable via eslint-config-next -> @next/eslint-plugin-next -> fast-glob -> micromatch -> braces, a devDependency chain that never runs at runtime. The plugin only calls fast-glob when `settings.next.rootDir` is set in the ESLint config (see node_modules/@next/eslint-plugin-next/dist/utils/get-root-dirs.js); this repo does not set it, so the glob branch never executes. No patched braces release exists (advisory range is <= 3.0.3, the latest). Remove this entry when braces ships a fix or the plugin drops fast-glob.",
     "added": "2026-10-07"
-  },
-  "GHSA-ghv9-86vm-4v8m": {
-    "package": "cross-spawn",
-    "reason": "cross-spawn 7.0.6 via eslint only (dev tooling, not in the production bundle); exploitable only on Windows hosts; patched 7.1.0 is inside the 7-day release cooldown until 2026-12-05T19:00Z. Remove with the fix in #91.",
-    "added": "2026-12-01"
   }
 }
