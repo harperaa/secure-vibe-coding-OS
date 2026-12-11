@@ -10,6 +10,12 @@ export default defineSchema({
       externalId: v.string(),
       // Primary email from Clerk
       email: v.optional(v.string()),
+      // Whether Clerk has verified that primary email. Optional so rows written
+      // before this field existed stay valid; see isAdminUser in users.ts.
+      emailVerified: v.optional(v.boolean()),
+      // Clerk's updated_at of the last webhook snapshot applied, so an older
+      // snapshot delivered late cannot overwrite newer state.
+      clerkUpdatedAt: v.optional(v.number()),
     })
       .index("byExternalId", ["externalId"])
       .index("byEmail", ["email"]),
