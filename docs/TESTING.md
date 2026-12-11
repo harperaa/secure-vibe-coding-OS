@@ -60,9 +60,6 @@ the `min-release-age` cooldown in `.npmrc`).
 
 Cases to cover:
 
-- `isCurrentUserAdmin` / `isCurrentUserAdminMutation`: throw when
-  `ADMIN_EMAIL` is unset; false when signed out, when the user has no email,
-  and for a non-admin; true on a case-insensitive match.
 - `getCurrentUserOrThrow`: throws when signed out and when the user row is
   missing. `getCurrentUserOrThrowForMutation`: creates the row once and reuses
   it.
