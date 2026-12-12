@@ -237,7 +237,7 @@ export default function SecurityDashboard() {
                       mode="single"
                       selected={customStartDate}
                       onSelect={setCustomStartDate}
-                      initialFocus
+                      autoFocus
                     />
                   </PopoverContent>
                 </Popover>
@@ -254,7 +254,7 @@ export default function SecurityDashboard() {
                       mode="single"
                       selected={customEndDate}
                       onSelect={setCustomEndDate}
-                      initialFocus
+                      autoFocus
                     />
                   </PopoverContent>
                 </Popover>
