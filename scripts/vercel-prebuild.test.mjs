@@ -216,7 +216,8 @@ test('common Doppler value shapes read back unchanged', (t) => {
   const pemBody = 'MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQC7\nfakefakefake+/==';
   const secrets = {
     URL: 'https://fake-app.clerk.accounts.dev/path?x=1&y=2#frag',
-    JWT: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl-_',
+    // Fake: {"alg":"HS256"}.{"sub":"1234"}."signature" — a shape fixture, not a credential.
+    JWT: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.c2lnbmF0dXJl-_', // nosemgrep: generic.secrets.security.detected-jwt-token.detected-jwt-token
     BASE64: 'U29tZSBmYWtlIGJhc2U2NCB2YWx1ZQ+/=',
     PEM_NEWLINES: `-----BEGIN PRIVATE KEY-----\n${pemBody}\n-----END PRIVATE KEY-----\n`,
     PEM_LITERAL_N: `-----BEGIN PRIVATE KEY-----\\n${pemBody.replace('\n', '\\n')}\\n-----END PRIVATE KEY-----\\n`,
