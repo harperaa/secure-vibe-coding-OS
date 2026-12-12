@@ -56,6 +56,10 @@ function setLogKey(t, value) {
 const errors = (t) => t.mock.method(console, "error", () => {});
 const logged = (spy) => spy.mock.calls.map((c) => c.arguments.map(String).join(" "));
 
+// The CSRF cookie is sent under both names, so the tests do not depend on
+// whether NODE_ENV selects the `__Host-` prefix.
+const csrfCookie = (token) => `XSRF-TOKEN=${token}; __Host-XSRF-TOKEN=${token}`;
+
 const post = (headers = {}, cookie = "") =>
   ok(new NextRequest("http://localhost/api/test", { method: "POST", headers: { ...headers, cookie } }));
 
@@ -64,7 +68,7 @@ test("a missing header gives 403 and logs 'Missing CSRF token in header'", async
   errors(t);
   const calls = interceptConvex(t);
   const token = await generateCsrfToken("s1");
-  const res = await post({}, `temp-session=s1; XSRF-TOKEN=${token}`);
+  const res = await post({}, `temp-session=s1; ${csrfCookie(token)}`);
   assert.equal(res.status, 403);
   assert.deepEqual(await res.json(), { error: "Invalid CSRF token" });
   await settle();
@@ -101,7 +105,7 @@ test("with the Convex URL and key set, the violation is sent once as a critical 
   const res = await ok(
     new NextRequest("http://localhost/api/orders", {
       method: "POST",
-      headers: { "x-csrf-token": "forged", cookie: "temp-session=s1; XSRF-TOKEN=forged", origin: "https://evil.example" },
+      headers: { "x-csrf-token": "forged", cookie: `temp-session=s1; ${csrfCookie("forged")}`, origin: "https://evil.example" },
     })
   );
   assert.equal(res.status, 403);
@@ -143,7 +147,7 @@ test("a handler that throws gives 500 'Server error' without leaking the message
   const res = await handler(
     new NextRequest("http://localhost/api/test", {
       method: "POST",
-      headers: { "x-csrf-token": token, cookie: `temp-session=s1; XSRF-TOKEN=${token}` },
+      headers: { "x-csrf-token": token, cookie: `temp-session=s1; ${csrfCookie(token)}` },
     })
   );
   assert.equal(res.status, 500);
