@@ -90,9 +90,18 @@ Run: `pip install detect-secrets 2>/dev/null || pip3 install detect-secrets 2>/d
 If pip is unavailable:
 > "pip not found. Install detect-secrets manually: `pip install detect-secrets` or `brew install detect-secrets` on Mac."
 
-**Step 8 — Create secrets baseline**
+**Step 8 — Create or update secrets baseline**
 
-Run: `detect-secrets scan > .secrets.baseline`
+Run from the repo root. `.claude/`, `docs/` and `templates/` hold teaching content with example secrets, so they are excluded — the same exclusions as the committed baseline that CI's `secrets` job checks against.
+
+```bash
+if [ -f .secrets.baseline ]; then
+  # Update in place: keeps the audited entries instead of overwriting them.
+  detect-secrets scan --baseline .secrets.baseline --exclude-files '^(\.claude|docs|templates)/'
+else
+  detect-secrets scan --exclude-files '^(\.claude|docs|templates)/' > .secrets.baseline
+fi
+```
 
 **Step 9 — Update .gitignore**
 
