@@ -139,12 +139,19 @@ If you add a teammate later, re-run /lockdown-main and pick team mode.
 
 **Step 5 — If PROTECTED, explain options and ask**
 
-Display this verbatim, substituting the current mode:
+Display this verbatim, substituting the current mode and the live required
+checks (`required_status_checks.contexts` from the Step 2 `--status` JSON):
 
 ```
 `main` is currently protected in [TEAM | SOLO] MODE.
+Required checks now: [contexts from --status]
+This version of the command requires: lint, test, security, build, semgrep, secrets
 
 Available actions:
+
+  REAPPLY CURRENT MODE — rewrite the protection with this version's rules,
+    keeping the same review mode. Use it after CI gains a job (for example
+    semgrep and secrets) so the new checks become required.
 
   SWITCH MODE — change between team mode (1 reviewer required) and solo
     mode (0 reviewers required) without removing other protections.
@@ -156,6 +163,9 @@ Available actions:
       ✗ CI checks not required to merge — a red PR can be merged
       ✗ Force pushes allowed (if you have permission)
       ✗ `main` can be deleted
+
+When reapplying makes sense:
+  • The required checks above are missing a job listed by this command
 
 When switching makes sense:
   • You started solo and now have a teammate → switch from solo to team
@@ -171,18 +181,20 @@ Reversible: re-run /lockdown-main any time.
 Use AskUserQuestion. The options shown depend on the current mode:
 
 - If currently in **team mode**:
+  - "Reapply team mode (refresh required checks)"
   - "Switch to solo mode (0 reviewers)"
   - "Remove protection entirely"
-  - "Show me the current rules first" → run `./scripts/lockdown-main.sh --status`, display formatted output, then re-ask
   - "Cancel"
 
 - If currently in **solo mode**:
+  - "Reapply solo mode (refresh required checks)"
   - "Switch to team mode (1 reviewer)"
   - "Remove protection entirely"
-  - "Show me the current rules first" → run `./scripts/lockdown-main.sh --status`, display formatted output, then re-ask
   - "Cancel"
 
 Based on the answer:
+- Reapply team mode → run `./scripts/lockdown-main.sh` then `--status`, show the new required checks
+- Reapply solo mode → run `./scripts/lockdown-main.sh --solo` then `--status`, show the new required checks
 - Switch to team → run `./scripts/lockdown-main.sh` then `--status`, show the change
 - Switch to solo → run `./scripts/lockdown-main.sh --solo` then `--status`, show the change
 - Remove → pipe `y` to `./scripts/lockdown-main.sh --remove`, then run `--status` to confirm `Branch not protected`
