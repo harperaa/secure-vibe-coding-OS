@@ -61,7 +61,6 @@ test("exactly 10 repeated words, and more than 20% unique words, are accepted", 
 
 test(
   "leading whitespace does not count as an extra word in the repetitive check",
-  { todo: "lib/prompt-validation.ts:85 splits the untrimmed prompt, so ' ' + 10 repeated words counts as 11 words and is rejected" },
   () => {
     const ten = Array(10).fill("again").join(" ");
     assert.equal(validatePrompt(ten).success, true);
@@ -77,7 +76,6 @@ test("the transform trims, collapses whitespace and strips control characters", 
 
 test(
   "the transform leaves no double or trailing space where a control character was removed",
-  { todo: "lib/prompt-validation.ts:99-102 collapses whitespace and trims before stripping control characters" },
   () => {
     assert.equal(promptSchema.parse("what is \u0001 my policy"), "what is my policy");
     assert.equal(promptSchema.parse("what is my policy \u0001"), "what is my policy");
@@ -130,7 +128,6 @@ test("the logged prompt is truncated to 100 characters", (t) => {
 
 test(
   "the logged prompt cannot start a new log line",
-  { todo: "lib/prompt-validation.ts:202 logs the raw prompt, not the sanitized one, so a newline in it forges a log line" },
   (t) => {
     const spy = warnings(t);
     validatePromptServer("what is my password\n[SECURITY] forged entry", { userId: "u" });
