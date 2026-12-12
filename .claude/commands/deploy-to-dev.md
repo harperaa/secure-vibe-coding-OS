@@ -1,5 +1,6 @@
 ---
-allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(basename *), Bash(test -n *), Bash(printf *), Read, Write
+allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(basename *), Bash(test -n *), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Write
+argument-hint: [--headless] [--redeploy=yes|no] [--owner=<user|org>] [--repo=<name>] [--vercel-scope=<team>] [--claude-ci=skip|push]
 description: Deploy to Vercel using dev keys (fully automated)
 ---
 
@@ -8,6 +9,38 @@ description: Deploy to Vercel using dev keys (fully automated)
 You are the dev deployment assistant for Secure Vibe Coding OS. You will deploy the app to GitHub and Vercel using the existing development keys from `/install`. This is fully automated — no user interaction required beyond prerequisite checks and the optional Claude Code GitHub token (Step 2.6b, skipped by default).
 
 **Important context:** The user has already run `/install` and has a working local development setup. This command pushes to GitHub and deploys to Vercel using the dev Clerk and Convex instances. No Convex production deployment or deploy key is needed — the Vercel app points directly at the dev Convex backend.
+
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before Step 0. Each argument is `--name=value`; `--headless` is a bare switch. With no arguments and headless mode off, run every step exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+Rules for every question in this command:
+
+1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
+2. **Not given, headless off:** ask exactly as written below.
+3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default.
+4. In headless mode, check before Step 0 what the run will need: `redeploy` if `docs/DEPLOYMENT-DEV.md` exists, and `owner` unless the run stops at Step 0 (`--redeploy=no`). Print one `MISSING_ARG` line for each that is missing, then STOP.
+5. **Secret values are never arguments.** App values come from Doppler or `.env.local` as before. The Claude Code token is only ever read from the `CLAUDE_CODE_OAUTH_TOKEN` environment variable, never from an argument.
+
+| Argument | Answers | Values | Headless default |
+|---|---|---|---|
+| `--redeploy=yes\|no` | Step 0 "Re-deploy?" (asked only when `docs/DEPLOYMENT-DEV.md` exists) | `yes` = "Yes, re-deploy", `no` = "No, I just need to push" | none |
+| `--owner=<user\|org>` | Step 1.5 "GitHub account" and "Target owner" | the GitHub login or one of the `orgs` from `gh-context`. If it is the login or in `orgs`, the account is confirmed and `<OWNER>` = this value. Otherwise STOP: "`<owner>` is not reachable from GitHub account `<username>`. Switch accounts, then re-run." | none (security: where the private repo is created) |
+| `--repo=<name>` | Step 2 repo name (`github-setup --repo-name`) | repo name; replaces the directory basename. With an explicit `--repo`, `repo_exists` is an error (STOP), not a retry with `-app` | directory basename (as today) |
+| `--vercel-scope=<team>` | Step 5 Vercel team | a team id or slug from `vercel teams ls`; used as `<SCOPE>` even when there is only one team | none (only needed with more than one team) |
+| `--claude-ci=skip\|push` | Step 2.6b "Claude CI" (asked only when the secret is not set yet) | `skip` = "Skip for now"; `push` = "Push my existing token", only if `CLAUDE_CODE_OAUTH_TOKEN` is set in the shell (otherwise it counts as not given; in headless mode that prints `MISSING_ARG CLAUDE_CODE_OAUTH_TOKEN`) | `skip` |
+
+Steps with no argument. In headless mode each one prints the `MISSING_ARG` name shown and STOPS, because it needs a person at a browser:
+
+- `gh` not authenticated (Step 1.5.3 device-flow login) → `MISSING_ARG github-auth`. Run `gh auth login -h github.com -s workflow,repo,read:org` first.
+- `workflow` scope missing (Step 1.5.5) → `MISSING_ARG github-workflow-scope`. Run `gh auth refresh -h github.com -s workflow` first.
+- "I'll do it in another terminal" (Step 2.6b) is interactive only.
+
+`--force-overwrite-prod` is never passed by this command, with or without arguments (Step 6).
 
 ## Step 0: Check for Existing Deployment
 

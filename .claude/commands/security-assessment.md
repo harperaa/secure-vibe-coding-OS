@@ -7,6 +7,28 @@ description: Run a comprehensive security assessment of the codebase by invoking
 
 Run a full security assessment using the security orchestrator agent.
 
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before Step 0. Only `--headless` and the options in the table below are consumed by this command and NOT passed on to the orchestrator; any other text, including other `--` arguments, is passed on as before (see the end of this file). With no options and headless mode off, run every step exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+Rules for every question in this command:
+
+1. **Argument given:** use it as the answer and do not ask. An invalid value counts as not given.
+2. **Not given, headless off:** ask exactly as written below.
+3. **Not given, headless on:** print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Every question here is a security choice (it decides what gets installed or how much of the code is scanned), so none has a headless default.
+
+| Argument | Answers | Values |
+|---|---|---|
+| `--mode=fresh\|reassessment\|auto` | Step 2 assessment mode | `fresh` = MODE: FRESH; `reassessment` = MODE: REASSESSMENT (only if prior artifacts exist; with none it is FRESH, as Step 2 says); `auto` = REASSESSMENT only when `security_context/deepsec_findings.json` exists (DeepSec has a prior baseline to revalidate and diff against), otherwise FRESH |
+| `--deepsec=on\|off\|auto` | Step 0b "Initialize DeepSec?" (and whether to run Step 0 at all) | `on` = "Yes, initialize DeepSec" when `.deepsec/` is missing; `off` = skip Step 0 entirely and run without DeepSec (Semgrep + manual only; also no pnpm question); `auto` = use DeepSec only if `pnpm` and `.deepsec/` are both already present, never install or initialize anything (treat each missing one as "No, skip DeepSec") |
+| `--install-pnpm=yes\|no` | Step 0a "Install pnpm?" | `yes` = "Yes, install pnpm", `no` = "No, skip DeepSec". Not consulted with `--deepsec=off` or `--deepsec=auto` |
+
+With no prior artifacts, Step 2 asks nothing, so `--mode` is not needed. With `.deepsec/` present, Step 0b asks nothing; with `pnpm` installed, Step 0a asks nothing.
+
 ## Instructions
 
 **Step 0 — Ensure DeepSec prerequisites are ready.**
@@ -107,7 +129,11 @@ Invoke the security orchestrator agent with exactly one of these instructions:
 
 > create a new and comprehensive security assessment — MODE: REASSESSMENT
 
+If DeepSec was skipped in Step 0 (any "No, skip DeepSec" answer, `--deepsec=off`, or `--deepsec=auto` with something missing), append ` — DEEPSEC: SKIP` to that instruction so the scanner neither runs nor initializes DeepSec. In headless mode, also append ` — HEADLESS` so no delegated agent waits for a person. Put these directives only on that instruction line, before any extra instructions.
+
 The orchestrator agent will coordinate the full suite of security assessment agents
 across the codebase. Let it run to completion without interruption.
+
+Extra instructions for the orchestrator: the arguments below, minus `--headless` and the options in the "Arguments" table (they are consumed by this command).
 
 $ARGUMENTS
