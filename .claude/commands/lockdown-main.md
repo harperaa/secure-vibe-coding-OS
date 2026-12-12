@@ -56,7 +56,7 @@ not just guidance.
 Both modes apply these rules:
 
   ✓ Direct pushes to `main` will be REJECTED. All changes go through PRs.
-  ✓ CI must pass before merge: lint, test, security, build.
+  ✓ CI must pass before merge: lint, test, security, build, semgrep, secrets.
   ✓ The PR branch must be up to date with `main` before merging.
   ✓ All conversations on the PR must be resolved before merge.
   ✓ Force pushes to `main` blocked.
@@ -200,7 +200,7 @@ it again.
 
 ## Notes
 
-- The required status check names (`lint`, `test`, `security`, `build`) match the job names in `.github/workflows/ci.yml`. If you rename a CI job, update the contexts list in `scripts/lockdown-main.sh` to match — otherwise PRs will get stuck waiting for a check that never reports.
+- The required status check names (`lint`, `test`, `security`, `build`, `semgrep`, `secrets`) match the job names in `.github/workflows/ci.yml`. If you rename a CI job, update the contexts list in `scripts/lockdown-main.sh` to match — otherwise PRs will get stuck waiting for a check that never reports.
 - `enforce_admins=true` means even the repo owner must go through PRs (this applies in both team and solo modes). Disable in the script if you need an emergency override path.
 - Switching modes is just a re-apply — `gh api -X PUT` overwrites the entire protection config, so going from team → solo or solo → team is one API call, no intermediate "remove" step required.
 
