@@ -23,7 +23,7 @@ Rules for every question in this command:
 
 | Argument | Answers | Values |
 |---|---|---|
-| `--mode=fresh\|reassessment\|auto` | Step 2 assessment mode | `fresh` = MODE: FRESH; `reassessment` = MODE: REASSESSMENT (only if prior artifacts exist; with none it is FRESH, as Step 2 says); `auto` = FRESH when there are no prior artifacts, REASSESSMENT when there are |
+| `--mode=fresh\|reassessment\|auto` | Step 2 assessment mode | `fresh` = MODE: FRESH; `reassessment` = MODE: REASSESSMENT (only if prior artifacts exist; with none it is FRESH, as Step 2 says); `auto` = REASSESSMENT only when `security_context/deepsec_findings.json` exists (DeepSec has a prior baseline to revalidate and diff against), otherwise FRESH |
 | `--deepsec=on\|off\|auto` | Step 0b "Initialize DeepSec?" (and whether to run Step 0 at all) | `on` = "Yes, initialize DeepSec" when `.deepsec/` is missing; `off` = skip Step 0 entirely and run without DeepSec (Semgrep + manual only; also no pnpm question); `auto` = use DeepSec only if `pnpm` and `.deepsec/` are both already present, never install or initialize anything (treat each missing one as "No, skip DeepSec") |
 | `--install-pnpm=yes\|no` | Step 0a "Install pnpm?" | `yes` = "Yes, install pnpm", `no` = "No, skip DeepSec". Not consulted with `--deepsec=off` or `--deepsec=auto` |
 
