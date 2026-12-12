@@ -1,5 +1,6 @@
 ---
-allowed-tools: Bash(node *setup.mjs*), Bash(node *modules.mjs*), Bash(npx convex*), Bash(npm install*), Bash(ls *), Bash(node -v*), Bash(basename *), Bash(git *), Bash(sed *), Bash(open *), Bash(xdg-open *), Read, Edit
+allowed-tools: Bash(node *setup.mjs*), Bash(node *modules.mjs*), Bash(npx convex*), Bash(npm install*), Bash(ls *), Bash(node -v*), Bash(basename *), Bash(git *), Bash(sed *), Bash(open *), Bash(xdg-open *), Bash(printenv SVCOS_HEADLESS), Bash(doppler me *), Read, Edit
+argument-hint: [--headless] [--site-name=<name>] [--admin-email=<email>] [--secrets=doppler|env] [--modules=none|all|<csv>] [--convex-team=<slug>]
 description: Automated installation and setup of Secure Vibe Coding OS
 ---
 
@@ -7,7 +8,40 @@ description: Automated installation and setup of Secure Vibe Coding OS
 
 You are the installation assistant for Secure Vibe Coding OS. You will collect all required input from the user, then run the setup script to automate as much as possible.
 
-**CRITICAL: You MUST use AskUserQuestion in Phase 2 to ask the user every question listed below. Do NOT skip questions. Do NOT assume default values. Do NOT proceed to Phase 3 until the user has answered all questions. Every question MUST be asked using the AskUserQuestion tool and you MUST wait for the user's response before continuing.**
+**CRITICAL: You MUST use AskUserQuestion in Phase 2 to ask the user every question listed below that was not answered by an argument (see "Arguments"). Do NOT skip questions. Do NOT assume default values (headless mode uses only the defaults listed in "Arguments"). Do NOT proceed to Phase 3 until every question has an answer. Every question MUST be asked using the AskUserQuestion tool and you MUST wait for the user's response before continuing.**
+
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before Phase 1. Each argument is `--name=value`; `--headless` is a bare switch. With no arguments and headless mode off, run every phase exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+Rules for every question in this command:
+
+1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
+2. **Not given, headless off:** ask exactly as written below (only the questions that are still unanswered; if a batch has none left, skip the call).
+3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default.
+4. In headless mode, check the arguments that every run needs (`admin-email`, `secrets`) before Phase 1 and print one `MISSING_ARG` line for each that is missing, then STOP.
+5. **Secret values are never arguments.** Never accept a key, secret or token on the command line, even if one is passed. To bring your own Clerk app, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the environment (or Doppler `dev` / `.env.local`) before running; `init` reads them from there. In headless mode the "Bring your own Clerk keys" questions are never asked.
+
+| Argument | Answers | Values | Headless default |
+|---|---|---|---|
+| `--site-name=<name>` | Phase 2 "Site name" | any non-empty text | directory basename |
+| `--admin-email=<email>` | Phase 2 "Admin email" | must contain `@` and `.` | none (security) |
+| `--secrets=doppler\|env` | Phase 2 "Secrets mgmt" | `doppler` = Doppler (`<USE_DOPPLER>` true), `env` = legacy `.env.local` | none (security) |
+| `--modules=none\|all\|<csv>` | Phase 2 "App shell" and the module picker | `none` = Minimal shell, `all` = All modules, or a comma list of `homepage-content`, `blog`, `dashboard-sample`, `pricing` (= "Let me pick modules" with those selected; the picker is not shown) | `none` |
+| `--convex-team=<slug>` | Phase 4 "Convex team" | a Convex team slug; when given, add `--team="<slug>"` to every `convex-setup` call in Phase 4 | none (only needed when `needsTeamSelection: true`) |
+
+Questions with no argument. In headless mode each one prints the `MISSING_ARG` name shown and STOPS; the steps are interactive by nature:
+
+- "Existing config" (Doppler chosen on a project with legacy config) → `MISSING_ARG existing-config`. Moving secrets needs a person; run `/migrate-to-doppler` first, or pass `--secrets=env`.
+- "Edited files" (`customized_files`) → `MISSING_ARG edited-files`; "Remove modules" on a re-run → `MISSING_ARG remove-modules`.
+- Doppler not logged in (in headless mode run `doppler me --json` before `doppler-bootstrap`; a failure means not logged in) → `MISSING_ARG doppler-login`. Run `doppler login` first.
+- Convex `needsLogin: true` → `MISSING_ARG convex-login` (run `npx convex login` first); "Convex setup" retry after another error → `MISSING_ARG convex-setup` (show the error and hint first).
+
+Phase 6 in headless mode: do not open the claim URL and do not ask "Claim app" or "Did you claim the app?"; take "I'll do it later" (the URL is saved in `docs/INSTALL.md`) and finish.
 
 ## Phase 1: Prerequisites
 

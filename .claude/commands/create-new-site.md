@@ -1,6 +1,6 @@
 ---
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, AskUserQuestion
-argument-hint: [product-name-or-pitch] (optional)
+argument-hint: [product-name-or-pitch] [--headless] [--spec=<prd-file>] [--phase=<n>] [--auto-accept=yes] (all optional)
 description: Build a brand-new product on this Secure Vibe Coding OS install — homepage, blog, dashboard, and backend pages — by eliciting requirements from the user
 ---
 
@@ -10,7 +10,7 @@ You are building a brand-new product on this repo (a Secure Vibe Coding OS insta
 
 ## Hard rules (apply to every phase)
 
-1. **Never make assumptions about behavior, data, or auth.** When in doubt, stop and `AskUserQuestion`. The whole point of this command is that the answers are coming from the user, not your guesses.
+1. **Never make assumptions about behavior, data, or auth.** When in doubt, stop and `AskUserQuestion`. The whole point of this command is that the answers are coming from the user, not your guesses. (In headless mode the answers come from the arguments and the spec; see "Arguments". Gaps stop the run, they are never guessed.)
 2. **Default to this repo's stack** (Next.js App Router, Convex, Clerk, Tailwind, shadcn/ui, Doppler/.env.local for secrets). If the user asks for a different stack (Postgres directly, NextAuth, custom Node server, etc.), explain that the OS is built around Convex+Clerk and propose the Convex+Clerk equivalent — only deviate on explicit approval.
 3. **Always recommend the more secure option.** If the user asks for something that weakens posture (disable CSRF, skip auth on a route, embed arbitrary third-party scripts, hardcode secrets, accept raw HTML, public-by-default storage, etc.), explain the risk, propose the secure alternative, and only proceed with the insecure path on explicit confirmation — and log the deviation in the plan doc's `Deviations` section.
 4. **Consult the security skills** in `.claude/skills/security/` for every change that touches an attack surface. Map work to skills:
@@ -34,6 +34,34 @@ You are building a brand-new product on this repo (a Secure Vibe Coding OS insta
 ```
 
 The argument is **optional**. If provided, treat it as either a product name or a short elevator pitch — Phase 0 will use it to seed the first round of elicitation. If omitted, Phase 0 starts with a blank slate.
+
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before the resume check. Arguments of the form `--name=value` (and the bare switch `--headless`) are options; the rest of the text is the pitch described above, and everywhere below "`$ARGUMENTS`" means that pitch without the options. With no options and headless mode off, run every phase exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+| Argument | Answers | Values | Headless default |
+|---|---|---|---|
+| `--spec=<path>` | 0.2 "PRD file", with this path (normalized and checked as written there) | a readable PRD file in any text format (markdown or JSON); unreadable counts as not given | none |
+| `--phase=<n>` | which phase to run, then stop as if "Pause here, I'll come back later" was chosen (update `Status:` and `Notes for resume`) | `0` = Phase 0 only (elicit, write `docs/BUILD-PLAN.md`, get it approved); `1`..`N` = that phase only. It must be the next open phase of an existing plan: earlier phases accepted, this one not. Otherwise STOP with failure and say which phase is next | none: run from the next open phase to the end, as today |
+| `--auto-accept=yes` | every confirmation gate (see below) | `yes` only | none |
+
+Confirmation gates answered by `--auto-accept=yes`: the PRD extraction check (0.2 "Looks accurate"), 0.8 "Looks correct, draft the plan", 0.9 "Approve and start Phase 1", the per-phase plan confirmation (hard rule 7 and the Phase 4+ page plan), "Module X isn't installed — install it now?" (yes), the hero banner check (1.3 "Looks good — wire it in"), the headline pick (1.4: the first candidate), the blog topic list (2.3 "Approve all 10"), the no-blog question in Phase 2 (the Recommended option), and the user test gate ("Accepted, proceed to PR and next phase"). In headless mode `--auto-accept=yes` also takes the option marked (Recommended) for a product question the spec leaves open, unless that question is a security choice.
+
+Rules:
+
+1. **Argument given:** use it as the answer and do not ask.
+2. **Not given, headless off:** ask exactly as written below.
+3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Names: `spec` (no PRD and no plan to continue), `auto-accept` (a confirmation gate), and `spec:<question header>` for a Batch A–E question the spec does not answer (e.g. `MISSING_ARG spec:Auth model`). List every `spec:` gap at once before stopping.
+4. **Security choices come only from the spec.** Auth model, payments, integrations, and each backend page's visibility, primary action and per-row authorization (0.4 and 0.7) are never filled by a default or by `--auto-accept`. An insecure deviation (hard rule 3) is never auto-approved: in headless mode it prints `MISSING_ARG deviation:<what>` and STOPS.
+5. **Secrets are never arguments.** A missing `GEMINI_API_KEY` in headless mode prints `MISSING_ARG GEMINI_API_KEY` (set it in Doppler or `.env.local`).
+6. Headless answers for the other questions with no argument:
+   - Resume check with an existing plan: "Continue this plan" if `--spec` was not given; with `--spec`, `MISSING_ARG existing-plan`. "Start over" (destructive) is never chosen in headless mode.
+   - 0.1 `NOT_INSTALLED` or `NO_ENV`: the recommended answer, abort: STOP with failure and say to run `/install` first.
+   - "When you're unsure" and the 4.B clarifications: answer from the spec; anything it does not cover is `MISSING_ARG spec:<topic>`.
 
 ## Living plan document
 

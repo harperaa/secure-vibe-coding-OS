@@ -1,5 +1,6 @@
 ---
-allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(printf *), Read, Edit, Write
+allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Edit, Write
+argument-hint: [--headless] [--confirm-prereqs=yes] [--domain=<domain>] [--from-doppler=prd] [--convex-key=generate|existing] [--stripe=skip|now|configured] [--google-oauth=skip|configured] [--admin-email=<email>] [--repo=<name>] [--push=yes|no] [--vercel-scope=<team>] [--claude-ci=skip|push]
 description: Full production deployment (Clerk prod + Convex prod + Vercel + Google OAuth + optional Stripe)
 ---
 
@@ -36,6 +37,49 @@ The legacy mode (`.env.local` → `vercel env add` → secrets stored in Vercel)
 - Legacy mode: `set -a && . ./.env.deploy-prod && set +a && ` (shell builtins: values are exported to the script's environment, never put in an argument list)
 
 Never echo a secret back in chat; refer to it as "the key you provided".
+
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before Phase 1. Each argument is `--name=value`; `--headless` is a bare switch. With no arguments and headless mode off, run every phase exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+Rules for every question in this command:
+
+1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
+2. **Not given, headless off:** ask exactly as written below (in a batch, only the questions still unanswered).
+3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default. In legacy mode, delete `.env.deploy-prod` (`rm -f .env.deploy-prod`) before stopping, as for any early stop.
+4. In headless mode, check before Phase 1 what every run needs (`confirm-prereqs`, `domain`, `convex-key`, and a source for the Clerk production keys, see below) and print one `MISSING_ARG` line for each that is missing, then STOP.
+
+| Argument | Answers | Values | Headless default |
+|---|---|---|---|
+| `--confirm-prereqs=yes` | Phase 1 "Prerequisites" | `yes` = "Yes, I'm ready to proceed" | none |
+| `--stripe=skip\|now\|configured` | Phase 1 "Stripe billing" and Phase 5 "Stripe done" | `skip` = "Skip Stripe for now" (`<SKIP_STRIPE>` true); `now` = "Set up Stripe now" (the Phase 5 walkthrough runs and asks "Stripe done"; interactive only, in headless mode it prints `MISSING_ARG stripe`); `configured` = Stripe is already connected in Clerk production: `<SKIP_STRIPE>` false, skip the walkthrough, `<STRIPE_STATUS>` = `"configured"` | `skip` |
+| `--repo=<name>` | Phase 2 "GitHub repo" and "Repo name" (asked only when origin is still the template) | "Yes, create a private repo for me" with this name (`github-setup --repo-name`) | none |
+| `--claude-ci=skip\|push` | Phase 2b "Claude CI" (same as `/deploy-to-dev`) | `skip` = "Skip for now"; `push` = "Push my existing token", only if `CLAUDE_CODE_OAUTH_TOKEN` is set in the shell (otherwise it counts as not given; in headless mode that prints `MISSING_ARG CLAUDE_CODE_OAUTH_TOKEN`) | `skip` |
+| `--domain=<domain>` | Phase 3 "Domain" | a domain without scheme or path, not `*.vercel.app` | none |
+| `--from-doppler=prd` | Phase 3 "Clerk prod", "Keys ready", "Clerk PK", "Clerk SK" (and, with `--convex-key=existing`, the Phase 6 key) | Doppler mode only (`.doppler.yaml` must exist; otherwise STOP). Only `prd` is accepted: the deploy scripts read production secrets from Doppler `prd`. The keys are already in Doppler `prd`: skip collecting and storing them | none |
+| `--google-oauth=skip\|configured` | Phase 4 "Google OAuth" | `skip` = "Skip for now", `configured` = "Already configured" ("Yes, walk me through it" is interactive only) | `skip` |
+| `--convex-key=generate\|existing` | Phase 6 "Convex key" | `generate` = "Generate it for me"; `existing` = the key is already in Doppler `prd` (with `--from-doppler=prd`) or in the `CONVEX_DEPLOY_KEY` environment variable | none (security: creates a credential) |
+| `--admin-email=<email>` | Phase 9 admin email (passed as `--admin-email` to `prod-webhook` and `convex-prod-env`) | must contain `@` and `.`; wins over the value in `.env.local` | the value in `.env.local`, as today; none if not found |
+| `--push=yes\|no` | Phase 10 Step 2 commit and push | `yes` = commit `vercel.json` and push `main`; `no` = leave it for the user to handle | none (pushes to `main`) |
+| `--vercel-scope=<team>` | Phase 10 Step 3 Vercel team | a team id or slug from `vercel teams ls`; used as `<SCOPE>` even when there is only one team | none (only needed with more than one team) |
+
+**Secret values are never arguments.** `--clerk-pk`, `--clerk-sk`, `--deploy-key` and `--webhook-secret` are not accepted, here or on the script command lines. In headless mode no question asks for a secret; each one is taken from where it already is:
+
+- **Clerk production keys:** with `--from-doppler=prd`, from Doppler `prd`. Otherwise from the `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` environment variables: check each with `test -n "$NAME" && echo present || echo absent` (never print a value); a missing one prints `MISSING_ARG <NAME>`. In Doppler mode store them from the environment, e.g. `printf '%s' "$CLERK_SECRET_KEY" | doppler secrets set CLERK_SECRET_KEY --config prd`. In legacy mode leave them in the environment, where `deploy.mjs` reads them first; do not copy them into `.env.deploy-prod`. Still create that file at Phase 3 (Write an empty file, then `chmod 600 .env.deploy-prod`) so later phases can add to it and `<PROD_ENV>` works.
+- **Convex deploy key** (`--convex-key=existing`): the same way, from Doppler `prd` or the `CONVEX_DEPLOY_KEY` environment variable (left in the environment in legacy mode); else `MISSING_ARG CONVEX_DEPLOY_KEY`. A key from `--convex-key=generate` is stored as written in Phase 6.
+- **Webhook signing secret:** from `prod-webhook` as written in Phase 9. If that fails, from the `CLERK_WEBHOOK_SECRET` environment variable (stored the same way); else `MISSING_ARG CLERK_WEBHOOK_SECRET`.
+- A key that a script reports as not found or not a production key (Phase 7 "offer to re-enter keys"), or listed in `missing[]` of `doppler_prd_incomplete` (Phase 10), prints `MISSING_ARG <KEY_NAME>` for each one, then STOP.
+
+Steps with no argument. In headless mode each one prints the `MISSING_ARG` name shown and STOPS, because it needs a person:
+
+- Phase 1 "I'm missing something" and Phase 2 "No, I'll set it up myself" are interactive only.
+- `gh` missing or not authenticated when Phase 2 must create the repo → `MISSING_ARG github-auth`.
+- Convex `not_logged_in` / `auth_expired` (Phase 6) → `MISSING_ARG convex-login`; `no_prod_deployment` → `MISSING_ARG CONVEX_DEPLOY_KEY`.
+- Vercel auth error (Phase 10 Step 3) → `MISSING_ARG vercel-login`.
 
 **Prerequisites the user must have BEFORE running this command:**
 - A custom domain they own (e.g., `myapp.com`) — Clerk production requires this, `*.vercel.app` is not accepted

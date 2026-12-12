@@ -7,6 +7,28 @@ description: Run a comprehensive security assessment of the codebase by invoking
 
 Run a full security assessment using the security orchestrator agent.
 
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before Step 0. Arguments of the form `--name=value` (and the bare switch `--headless`) are options for this command and are NOT passed on to the orchestrator; any other text is passed on as before (see the end of this file). With no options and headless mode off, run every step exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+Rules for every question in this command:
+
+1. **Argument given:** use it as the answer and do not ask. An invalid value counts as not given.
+2. **Not given, headless off:** ask exactly as written below.
+3. **Not given, headless on:** print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Every question here is a security choice (it decides what gets installed or how much of the code is scanned), so none has a headless default.
+
+| Argument | Answers | Values |
+|---|---|---|
+| `--mode=fresh\|reassessment\|auto` | Step 2 assessment mode | `fresh` = MODE: FRESH; `reassessment` = MODE: REASSESSMENT (only if prior artifacts exist; with none it is FRESH, as Step 2 says); `auto` = FRESH when there are no prior artifacts, REASSESSMENT when there are |
+| `--deepsec=on\|off\|auto` | Step 0b "Initialize DeepSec?" (and whether to run Step 0 at all) | `on` = "Yes, initialize DeepSec" when `.deepsec/` is missing; `off` = skip Step 0 entirely and run without DeepSec (Semgrep + manual only; also no pnpm question); `auto` = use DeepSec only if `pnpm` and `.deepsec/` are both already present, never install or initialize anything (treat each missing one as "No, skip DeepSec") |
+| `--install-pnpm=yes\|no` | Step 0a "Install pnpm?" | `yes` = "Yes, install pnpm", `no` = "No, skip DeepSec". Not consulted with `--deepsec=off` or `--deepsec=auto` |
+
+With no prior artifacts, Step 2 asks nothing, so `--mode` is not needed. With `.deepsec/` present, Step 0b asks nothing; with `pnpm` installed, Step 0a asks nothing.
+
 ## Instructions
 
 **Step 0 — Ensure DeepSec prerequisites are ready.**
@@ -109,5 +131,7 @@ Invoke the security orchestrator agent with exactly one of these instructions:
 
 The orchestrator agent will coordinate the full suite of security assessment agents
 across the codebase. Let it run to completion without interruption.
+
+Extra instructions for the orchestrator: the arguments below, minus the `--` options from "Arguments" (they are consumed by this command).
 
 $ARGUMENTS
