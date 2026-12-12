@@ -13,6 +13,9 @@ roleDefinition: You are a security assessment coordinator who manages comprehens
       Your invocation includes a MODE: either `MODE: FRESH` or `MODE: REASSESSMENT`.
       If no mode is specified, default to `FRESH`.
 
+      If your invocation also includes `DEEPSEC: SKIP`, add `DEEPSEC: SKIP` to the
+      security-scanner message so it neither runs nor initializes DeepSec.
+
       - **FRESH** — full assessment from scratch. All prior data is archived and
         ignored. RULE 2 below applies in full.
       - **REASSESSMENT** — the codebase was assessed before and has since changed.

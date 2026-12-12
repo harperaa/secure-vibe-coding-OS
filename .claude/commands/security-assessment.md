@@ -11,7 +11,7 @@ Run a full security assessment using the security orchestrator agent.
 
 Raw arguments: `$ARGUMENTS`
 
-Parse these before Step 0. Arguments of the form `--name=value` (and the bare switch `--headless`) are options for this command and are NOT passed on to the orchestrator; any other text is passed on as before (see the end of this file). With no options and headless mode off, run every step exactly as written below.
+Parse these before Step 0. Only `--headless` and the options in the table below are consumed by this command and NOT passed on to the orchestrator; any other text, including other `--` arguments, is passed on as before (see the end of this file). With no options and headless mode off, run every step exactly as written below.
 
 **Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
 
@@ -129,9 +129,11 @@ Invoke the security orchestrator agent with exactly one of these instructions:
 
 > create a new and comprehensive security assessment — MODE: REASSESSMENT
 
+If DeepSec was skipped in Step 0 (any "No, skip DeepSec" answer, `--deepsec=off`, or `--deepsec=auto` with something missing), append ` — DEEPSEC: SKIP` to that instruction so the scanner neither runs nor initializes DeepSec.
+
 The orchestrator agent will coordinate the full suite of security assessment agents
 across the codebase. Let it run to completion without interruption.
 
-Extra instructions for the orchestrator: the arguments below, minus the `--` options from "Arguments" (they are consumed by this command).
+Extra instructions for the orchestrator: the arguments below, minus `--headless` and the options in the "Arguments" table (they are consumed by this command).
 
 $ARGUMENTS

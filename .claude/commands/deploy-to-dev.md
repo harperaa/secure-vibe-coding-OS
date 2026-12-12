@@ -23,7 +23,7 @@ Rules for every question in this command:
 1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
 2. **Not given, headless off:** ask exactly as written below.
 3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default.
-4. In headless mode, check `owner` (needed by every run) before Step 0 and print `MISSING_ARG owner` if it is missing, then STOP.
+4. In headless mode, check before Step 0 what the run will need: `redeploy` if `docs/DEPLOYMENT-DEV.md` exists, and `owner` unless the run stops at Step 0 (`--redeploy=no`). Print one `MISSING_ARG` line for each that is missing, then STOP.
 5. **Secret values are never arguments.** App values come from Doppler or `.env.local` as before. The Claude Code token is only ever read from the `CLAUDE_CODE_OAUTH_TOKEN` environment variable, never from an argument.
 
 | Argument | Answers | Values | Headless default |

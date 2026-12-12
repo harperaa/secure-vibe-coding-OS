@@ -24,7 +24,7 @@ Rules for every question in this command:
 2. **Not given, headless off:** ask exactly as written below (only the questions that are still unanswered; if a batch has none left, skip the call).
 3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default.
 4. In headless mode, check the arguments that every run needs (`admin-email`, `secrets`) before Phase 1 and print one `MISSING_ARG` line for each that is missing, then STOP.
-5. **Secret values are never arguments.** Never accept a key, secret or token on the command line, even if one is passed. To bring your own Clerk app, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the environment (or Doppler `dev` / `.env.local`) before running; `init` reads them from there. In headless mode the "Bring your own Clerk keys" questions are never asked.
+5. **Secret values are never arguments.** Never accept a key, secret or token on the command line, even if one is passed. To bring your own Clerk app, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the environment (or in Doppler `dev` with `--secrets=doppler`, or `.env.local` with `--secrets=env`) before running; `init` reads them from there. In headless mode the "Bring your own Clerk keys" questions are never asked.
 
 | Argument | Answers | Values | Headless default |
 |---|---|---|---|

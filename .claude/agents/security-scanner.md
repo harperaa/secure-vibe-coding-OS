@@ -108,6 +108,10 @@ roleDefinition: You are a comprehensive vulnerability discovery specialist who c
 
       **Step 2B: Agentic Vulnerability Scanning (DeepSec)**
 
+      If your invocation includes `DEEPSEC: SKIP`, the user chose to run without
+      DeepSec: do not run or initialize it, skip this step, and set
+      `deepsec_available: false` with that reason in `raw_findings.json`.
+
       DeepSec (https://github.com/vercel-labs/deepsec) is an agentic security scanner
       that SUPPLEMENTS Semgrep — it does not replace it. Where Semgrep matches static
       patterns, DeepSec uses coding agents to trace data flows across files, reason
