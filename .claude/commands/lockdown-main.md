@@ -56,7 +56,7 @@ not just guidance.
 Both modes apply these rules:
 
   ✓ Direct pushes to `main` will be REJECTED. All changes go through PRs.
-  ✓ CI must pass before merge: lint, test, security, build.
+  ✓ CI must pass before merge: lint, test, security, build, semgrep, secrets.
   ✓ The PR branch must be up to date with `main` before merging.
   ✓ All conversations on the PR must be resolved before merge.
   ✓ Force pushes to `main` blocked.
@@ -139,12 +139,19 @@ If you add a teammate later, re-run /lockdown-main and pick team mode.
 
 **Step 5 — If PROTECTED, explain options and ask**
 
-Display this verbatim, substituting the current mode:
+Display this verbatim, substituting the current mode and the live required
+checks (`required_status_checks.contexts` from the Step 2 `--status` JSON):
 
 ```
 `main` is currently protected in [TEAM | SOLO] MODE.
+Required checks now: [contexts from --status]
+This version of the command requires: lint, test, security, build, semgrep, secrets
 
 Available actions:
+
+  REAPPLY CURRENT MODE — rewrite the protection with this version's rules,
+    keeping the same review mode. Use it after CI gains a job (for example
+    semgrep and secrets) so the new checks become required.
 
   SWITCH MODE — change between team mode (1 reviewer required) and solo
     mode (0 reviewers required) without removing other protections.
@@ -156,6 +163,9 @@ Available actions:
       ✗ CI checks not required to merge — a red PR can be merged
       ✗ Force pushes allowed (if you have permission)
       ✗ `main` can be deleted
+
+When reapplying makes sense:
+  • The required checks above are missing a job listed by this command
 
 When switching makes sense:
   • You started solo and now have a teammate → switch from solo to team
@@ -171,18 +181,20 @@ Reversible: re-run /lockdown-main any time.
 Use AskUserQuestion. The options shown depend on the current mode:
 
 - If currently in **team mode**:
+  - "Reapply team mode (refresh required checks)"
   - "Switch to solo mode (0 reviewers)"
   - "Remove protection entirely"
-  - "Show me the current rules first" → run `./scripts/lockdown-main.sh --status`, display formatted output, then re-ask
   - "Cancel"
 
 - If currently in **solo mode**:
+  - "Reapply solo mode (refresh required checks)"
   - "Switch to team mode (1 reviewer)"
   - "Remove protection entirely"
-  - "Show me the current rules first" → run `./scripts/lockdown-main.sh --status`, display formatted output, then re-ask
   - "Cancel"
 
 Based on the answer:
+- Reapply team mode → run `./scripts/lockdown-main.sh` then `--status`, show the new required checks
+- Reapply solo mode → run `./scripts/lockdown-main.sh --solo` then `--status`, show the new required checks
 - Switch to team → run `./scripts/lockdown-main.sh` then `--status`, show the change
 - Switch to solo → run `./scripts/lockdown-main.sh --solo` then `--status`, show the change
 - Remove → pipe `y` to `./scripts/lockdown-main.sh --remove`, then run `--status` to confirm `Branch not protected`
@@ -200,7 +212,7 @@ it again.
 
 ## Notes
 
-- The required status check names (`lint`, `test`, `security`, `build`) match the job names in `.github/workflows/ci.yml`. If you rename a CI job, update the contexts list in `scripts/lockdown-main.sh` to match — otherwise PRs will get stuck waiting for a check that never reports.
+- The required status check names (`lint`, `test`, `security`, `build`, `semgrep`, `secrets`) match the job names in `.github/workflows/ci.yml`. If you rename a CI job, update the contexts list in `scripts/lockdown-main.sh` to match — otherwise PRs will get stuck waiting for a check that never reports.
 - `enforce_admins=true` means even the repo owner must go through PRs (this applies in both team and solo modes). Disable in the script if you need an emergency override path.
 - Switching modes is just a re-apply — `gh api -X PUT` overwrites the entire protection config, so going from team → solo or solo → team is one API call, no intermediate "remove" step required.
 
