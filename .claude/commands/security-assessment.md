@@ -129,7 +129,7 @@ Invoke the security orchestrator agent with exactly one of these instructions:
 
 > create a new and comprehensive security assessment — MODE: REASSESSMENT
 
-If DeepSec was skipped in Step 0 (any "No, skip DeepSec" answer, `--deepsec=off`, or `--deepsec=auto` with something missing), append ` — DEEPSEC: SKIP` to that instruction so the scanner neither runs nor initializes DeepSec.
+If DeepSec was skipped in Step 0 (any "No, skip DeepSec" answer, `--deepsec=off`, or `--deepsec=auto` with something missing), append ` — DEEPSEC: SKIP` to that instruction so the scanner neither runs nor initializes DeepSec. In headless mode, also append ` — HEADLESS` so no delegated agent waits for a person. Put these directives only on that instruction line, before any extra instructions.
 
 The orchestrator agent will coordinate the full suite of security assessment agents
 across the codebase. Let it run to completion without interruption.
