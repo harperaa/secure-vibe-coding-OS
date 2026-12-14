@@ -169,6 +169,32 @@ test("with the Clerk and Convex variables unset the CSP has no empty-host source
   });
 });
 
+test("the production CSP has no 'unsafe-eval' and locks down base-uri, object-src, form-action and frame-ancestors", async () => {
+  await withEnv({ NODE_ENV: "production" }, async () => {
+    const policy = csp(await get("/"));
+    for (const [directive, sources] of Object.entries(policy)) {
+      assert.ok(!sources.includes("'unsafe-eval'"), `${directive} has no 'unsafe-eval'`);
+    }
+    assert.deepEqual(policy["base-uri"], ["'self'"]);
+    assert.deepEqual(policy["object-src"], ["'none'"]);
+    assert.deepEqual(policy["form-action"], ["'self'"]);
+    assert.deepEqual(policy["frame-ancestors"], ["'none'"]);
+  });
+});
+
+test("outside production the CSP keeps 'unsafe-eval' (React dev tooling) and the new directives", async () => {
+  for (const env of ["development", "test", undefined]) {
+    await withEnv({ NODE_ENV: env }, async () => {
+      const policy = csp(await get("/"));
+      assert.ok(policy["script-src"].includes("'unsafe-eval'"), String(env));
+      assert.deepEqual(policy["base-uri"], ["'self'"], String(env));
+      assert.deepEqual(policy["object-src"], ["'none'"], String(env));
+      assert.deepEqual(policy["form-action"], ["'self'"], String(env));
+      assert.deepEqual(policy["frame-ancestors"], ["'none'"], String(env));
+    });
+  }
+});
+
 test("HSTS is sent only when NODE_ENV is production", async () => {
   await withEnv({ NODE_ENV: "production" }, async () => {
     assert.equal(
