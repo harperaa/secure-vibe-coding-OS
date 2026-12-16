@@ -147,6 +147,7 @@ Repo [`disler/post-quantum-cryptography-migrator`](https://github.com/disler/pos
   - `detect.sh` runs every program listed in `signals.tsv` with version arguments.
 - **Maintenance.** One author, five days old, single commit; cookbooks carry "As of" dates and a 60-day staleness rule.
 - **Recommendation: (b) borrow, don't adopt as-is.** The detection approach and the cookbooks for our vendors are accurate and useful. Running an unreviewed third-party skill with users' credentials present is not acceptable for this template, so we vendor a pinned, reviewed and trimmed copy (issue 8) and keep our own `pq-check` for CI and deploys.
+- **Scanner skill:** the vetted copy is [`.claude/skills/pq-migrate/`](../../.claude/skills/pq-migrate/SKILL.md) (added in #127). Run `/pq-migrate scan` for a read-only check of the site, its vendors and the repo; `UPSTREAM.md` there lists every change from upstream.
 
 ## How these results were measured
 
