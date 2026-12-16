@@ -663,6 +663,7 @@ curl -X POST http://localhost:3000/api/example-protected \
 ## Documentation References
 
 - **OWASP Assessment:** `docs/security/OWASP_TOP_10_ASSESSMENT.md` - Detailed scoring breakdown
+- **Post-Quantum Plan:** `docs/security/POST-QUANTUM.md` - Hybrid PQ key exchange status per link, actions and track list
 - **Risk Examples:** `docs/security/security_risk.md` - Real-world vulnerability examples
 - **Security Rules for AI:** `.cursor/rules/security_rules.mdc` - Development guidelines
 - **Deployment Guide:** `DEPLOYMENT.md` - 3-environment security setup
