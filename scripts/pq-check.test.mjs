@@ -89,3 +89,27 @@ test('unknown arguments are rejected', () => {
   assert.throws(() => parseArgs(['--sites', 'x']), /unknown argument/);
   assert.deepEqual(parseArgs(['--site', 'a', '--update-status']).sites, ['a']);
 });
+
+test('an OpenSSL < 3.5 client reports remote classical results as unknown, never classical', async () => {
+  const { failed, measurements } = await check(buildTargets({ sites: ['old-proxy.example.com'] }, {}), { probe: fakeProbe, openssl: '3.0.16', node: 'v24.4.1' });
+  assert.deepEqual(failed.map((m) => m.id), ['server-node-client']);
+  const siteRow = measurements.find((m) => m.host === 'old-proxy.example.com');
+  const stripeRow = measurements.find((m) => m.host === 'api.stripe.com');
+  assert.equal(siteRow.status, 'unknown');
+  assert.equal(stripeRow.status, 'unknown');
+  assert.match(siteRow.action, /cannot offer/);
+});
+
+test('Clerk and Convex ids include the host, so dev and prod rows stay separate', () => {
+  const dev = buildTargets({ clerk: 'dev.clerk.accounts.dev', convex: 'https://dev-1.convex.cloud' }, {});
+  const prod = buildTargets({ clerk: 'clerk.example.com', convex: 'https://prod-2.convex.cloud' }, {});
+  const ids = (t) => t.filter((x) => /clerk-fapi|convex/.test(x.id)).map((x) => x.id);
+  assert.deepEqual(ids(dev), ['browser-clerk-fapi-dev.clerk.accounts.dev', 'browser-convex-dev-1.convex.cloud']);
+  assert.notDeepEqual(ids(dev), ids(prod));
+});
+
+test('options that need a value reject a missing one', () => {
+  assert.throws(() => parseArgs(['--site']), /--site needs a value/);
+  assert.throws(() => parseArgs(['--site', '--json']), /--site needs a value/);
+  assert.throws(() => parseArgs(['--clerk']), /--clerk needs a value/);
+});

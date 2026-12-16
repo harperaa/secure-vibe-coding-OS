@@ -21,7 +21,9 @@
  * from the environment or, failing that, from .env.local. Only those three keys
  * are read from .env.local; nothing else in it is touched. --update-status merges the results
  * into docs/security/pq-status.json (see scripts/pq-status.mjs) and prints
- * the delta. See docs/security/POST-QUANTUM.md.
+ * the delta. --json prints one document, { measurements, delta } (delta is null
+ * without --update-status), and the delta text on stderr. Exit 1 only when a
+ * link we control is classical. See docs/security/POST-QUANTUM.md.
  * Tests: node --test scripts/pq-check.test.mjs
  */
 
@@ -60,9 +62,10 @@ export function buildTargets({ sites = [], clerk, convex } = {}, env = process.e
     if (host) targets.push({ id: `browser-site-${host}`, component: 'browser -> site TLS', host, controller: 'us', statusUrl: null });
   }
   const clerkHost = hostOf(clerk ?? env.NEXT_PUBLIC_CLERK_FRONTEND_API_URL);
-  if (clerkHost) targets.push({ id: 'browser-clerk-fapi', component: 'browser -> Clerk Frontend API', host: clerkHost, controller: 'Clerk', statusUrl: VENDOR_TARGETS[0].statusUrl });
+  // The host is part of the id: dev and prod runs track separate rows instead of overwriting one.
+  if (clerkHost) targets.push({ id: `browser-clerk-fapi-${clerkHost}`, component: 'browser -> Clerk Frontend API', host: clerkHost, controller: 'Clerk', statusUrl: VENDOR_TARGETS[0].statusUrl });
   const convexHost = hostOf(convex ?? env.NEXT_PUBLIC_CONVEX_URL);
-  if (convexHost) targets.push({ id: 'browser-convex', component: 'browser/server -> Convex (https, wss)', host: convexHost, controller: 'Convex', statusUrl: 'https://docs.convex.dev/' });
+  if (convexHost) targets.push({ id: `browser-convex-${convexHost}`, component: 'browser/server -> Convex (https, wss)', host: convexHost, controller: 'Convex', statusUrl: 'https://docs.convex.dev/' });
   return [...targets, ...VENDOR_TARGETS];
 }
 
@@ -84,8 +87,9 @@ export function handshake(host, timeoutMs = 8000) {
   return new Promise((resolve) => {
     const socket = tls.connect({ host, port: 443, servername: host }, () => {
       const info = socket.getEphemeralKeyInfo() ?? {};
-      socket.end();
-      resolve({ group: info.name ?? null, protocol: socket.getProtocol() });
+      const protocol = socket.getProtocol();
+      socket.destroy(); // the result is read; don't wait for the server's close or the idle timer
+      resolve({ group: info.name ?? null, protocol });
     });
     socket.setTimeout(timeoutMs, () => {
       socket.destroy();
@@ -101,13 +105,20 @@ export function opensslOffersHybrid(version = process.versions.openssl) {
   return maj > 3 || (maj === 3 && min >= 5);
 }
 
-/** Turn a handshake result into a tracker measurement. */
-export function classify(target, result) {
+/**
+ * Turn a handshake result into a tracker measurement. `clientOffersHybrid` is false when this
+ * Node's OpenSSL (< 3.5) cannot offer the hybrid: then a classical result says nothing about the
+ * remote host and is reported as unknown, never as classical.
+ */
+export function classify(target, result, clientOffersHybrid = true) {
   const base = { id: target.id, component: target.component, host: target.host, controller: target.controller };
   if (result.error) {
     return { ...base, group: null, status: 'unknown', action: `handshake failed (${result.error}); re-run` };
   }
   if (result.group === HYBRID) return { ...base, group: result.group, status: 'pq-hybrid', action: null };
+  if (!clientOffersHybrid) {
+    return { ...base, group: result.group ?? null, status: 'unknown', action: `this Node cannot offer ${HYBRID} (OpenSSL < 3.5); re-run on Node >= 24.19.0` };
+  }
   if (!result.group) {
     // Node < 24.19.0 cannot name a hybrid group (nodejs/node#64119): no name is not "classical".
     return { ...base, group: null, status: 'unknown', action: 'group not reported by this Node; re-run on Node >= 24.19.0 to confirm' };
@@ -128,14 +139,15 @@ export function clientMeasurement(version = process.versions.openssl, nodeVersio
     group: ok ? `offers ${HYBRID} (OpenSSL ${version})` : `classical only (OpenSSL ${version})`,
     status: ok ? 'pq-hybrid' : 'classical-ours',
     controller: 'us',
-    action: ok ? null : `upgrade Node (now ${nodeVersion}) to >=24.5.0 or >=22.20.0`,
+    action: ok ? null : `upgrade Node (now ${nodeVersion}) to >=24.19.0 (offers the hybrid from 24.5.0; names it in results from 24.19.0)`,
   };
 }
 
 /** Run every check. Injectable for tests. Returns { measurements, failed }. */
 export async function check(targets, { probe = handshake, openssl = process.versions.openssl, node = process.version } = {}) {
   const measurements = [clientMeasurement(openssl, node)];
-  for (const t of targets) measurements.push(classify(t, await probe(t.host)));
+  const offers = opensslOffersHybrid(openssl);
+  for (const t of targets) measurements.push(classify(t, await probe(t.host), offers));
   const failed = measurements.filter((m) => m.status === 'classical-ours');
   return { measurements, failed };
 }
@@ -151,9 +163,14 @@ export function parseArgs(argv) {
   const opts = { sites: [], updateStatus: false, json: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--site') opts.sites.push(argv[++i]);
-    else if (a === '--clerk') opts.clerk = argv[++i];
-    else if (a === '--convex') opts.convex = argv[++i];
+    const value = () => {
+      const v = argv[++i];
+      if (!v || v.startsWith('--')) throw new Error(`${a} needs a value`);
+      return v;
+    };
+    if (a === '--site') opts.sites.push(value());
+    else if (a === '--clerk') opts.clerk = value();
+    else if (a === '--convex') opts.convex = value();
     else if (a === '--update-status') opts.updateStatus = true;
     else if (a === '--json') opts.json = true;
     else throw new Error(`unknown argument: ${a}`);
@@ -164,17 +181,22 @@ export function parseArgs(argv) {
 async function main(argv) {
   const opts = parseArgs(argv);
   const fileEnv = existsSync('.env.local') ? publicEnv(readFileSync('.env.local', 'utf8')) : {};
-  const { measurements, failed } = await check(buildTargets(opts, { ...fileEnv, ...process.env }));
-  if (opts.json) console.log(JSON.stringify(measurements, null, 2));
-  else {
-    console.log(`Post-quantum key exchange check (Node ${process.version}, OpenSSL ${process.versions.openssl})`);
-    if (!opts.sites.length) console.log('No --site given: checking vendors and this runtime only.');
-    console.log(formatReport(measurements));
-  }
+  const targets = buildTargets(opts, { ...fileEnv, ...process.env });
+  const { measurements, failed } = await check(targets);
+  let result = null;
   if (opts.updateStatus) {
     const { update } = await import('./pq-status.mjs');
-    // With --json, stdout stays one JSON document; the delta goes to stderr.
-    (opts.json ? console.error : console.log)('\n' + update(measurements).text);
+    result = update(measurements);
+  }
+  if (opts.json) {
+    // One JSON document on stdout: the measurements and, with --update-status, the structured delta.
+    console.log(JSON.stringify({ measurements, delta: result?.delta ?? null }, null, 2));
+    if (result) console.error(result.text);
+  } else {
+    console.log(`Post-quantum key exchange check (Node ${process.version}, OpenSSL ${process.versions.openssl})`);
+    if (!targets.some((t) => t.controller === 'us')) console.log('No --site or PQ_SITE_URLS: checking vendors and this runtime only.');
+    console.log(formatReport(measurements));
+    if (result) console.log('\n' + result.text);
   }
   if (failed.length) console.error(`\n${failed.length} link(s) we control are classical. See docs/security/POST-QUANTUM.md.`);
   return failed.length ? 1 : 0;
