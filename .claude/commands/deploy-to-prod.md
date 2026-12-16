@@ -529,6 +529,17 @@ Parse JSON output:
 - Show the URL with checkmark
 - If deploy fails, show error and retry instructions
 
+## Phase 11b: Post-quantum report (non-blocking)
+
+Only if Phase 11 succeeded. Use the production values collected earlier: the production Clerk Frontend API URL (derived in Phase 7) and the production Convex URL (Phase 8 `prodUrl`). Run:
+
+`node scripts/pq-check.mjs --site <VERCEL_URL> --clerk <PROD_FRONTEND_API_URL> --convex <PROD_CONVEX_URL> --update-status`
+
+Add `--site https://<THEIR_DOMAIN>` too once its DNS points at Vercel. It makes one TLS handshake per host, prints the negotiated key exchange per link, and updates `docs/security/pq-status.json` (gitignored). Keep its output for the Display block. It never blocks the deployment:
+- Exit 0: no link we control is classical. Vendor links that are still classical are listed with their status page (see docs/security/POST-QUANTUM.md).
+- Exit 1: a link we control is classical, for example a custom domain served through a proxy that does not offer the hybrid. Show its action line and continue.
+- Exit 2, or a handshake error: say "post-quantum check could not run: <reason>" and continue; re-run it after DNS settles.
+
 ## Phase 12: Write Summary + Completion
 
 **Legacy mode:** delete the scratch file first: `rm -f .env.deploy-prod`. The production values now live in Vercel and Convex.
@@ -583,6 +594,10 @@ Full record saved to: **docs/DEPLOYMENT-PROD.md**
 2. Create a test account (Google login should work)
 3. Check Convex Dashboard → Production → Data → users table
 4. User should appear (confirms webhook is working)
+
+### Post-quantum key exchange
+<pq-check output from Phase 11b: one line per link, PQ / VEND / FAIL / ??; or "not run: <reason>">
+Hybrid (X25519MLKEM768) where the platform supports it; vendor links marked VEND are still classical on the vendor's side. Re-run after DNS for your domain settles. Details: docs/security/POST-QUANTUM.md
 
 ### Remaining Setup
 1. **Point your domain to Vercel**: Vercel Dashboard → Settings → Domains → Add <THEIR_DOMAIN>

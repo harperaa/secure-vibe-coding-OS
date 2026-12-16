@@ -397,6 +397,9 @@ These are only needed when you're ready to enable paid subscriptions:
 
 Claude review workflows on pull requests need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (or an organization secret that provides it); until it is set they are skipped. See the GitHub Actions secrets section of DEPLOYMENT.md.
 
+### Post-quantum key exchange
+Your site uses hybrid post-quantum key exchange (X25519MLKEM768) where the platform supports it: Vercel's edge and Node 24 (pinned by `engines` and `.nvmrc`) offer it by default. `/deploy-to-dev` and `/deploy-to-prod` measure each link after deploying (`node scripts/pq-check.mjs`); some vendor links are still classical. See docs/security/POST-QUANTUM.md.
+
 ### Start Development
 
 If `<USE_DOPPLER>` is true, instruct:
