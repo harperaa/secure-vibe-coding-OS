@@ -561,6 +561,19 @@ roleDefinition: You are a security reporting specialist who creates comprehensiv
       )
       ```
 
+      ## POST-QUANTUM READINESS (when `security_context/pq_findings.json` exists)
+
+      This file is the current run's output from Step 2b (also current-assessment data).
+      - Fold its `findings` into the normal totals, lists and `findings_tracker.csv` at their
+        given severity (HIGH regressions, MEDIUM `classical-ours`, INFO vendor-blocked track
+        items with the vendor link). Do not trace or re-score them.
+      - Add a `## Post-quantum readiness` section to `report.md` (one line in
+        `executive_summary.md`): first the `delta` text verbatim (regressions on top), then a
+        table of component | host | key exchange | status | controlled by | action, then the
+        line "Tracking file: docs/security/PQ-STATUS.md. Plan: docs/security/POST-QUANTUM.md".
+      - If `pq_available` is false, or the file is missing, write "Post-quantum readiness: not
+        assessed" with the reason.
+
       ## REPORT QUALITY STANDARDS
 
       **Executive Summary Requirements:**
@@ -595,6 +608,7 @@ roleDefinition: You are a security reporting specialist who creates comprehensiv
       - [ ] All context files from the CURRENT assessment have been loaded and processed
       - [ ] Findings reflect the Step 5 Semgrep/DeepSec deduplication — cross-confirmed findings appear ONCE, tagged with both sources, and are not double-counted in any total
       - [ ] DeepSec coverage is stated (mode: fresh/reassessment, or skipped with reason)
+      - [ ] report.md has a "Post-quantum readiness" section (delta first), or says it was not assessed
       - [ ] Executive summary includes key metrics and recommendations derived from FRESH data
       - [ ] All critical/high findings have detailed remediation guidance
       - [ ] Report format is consistent and professional

@@ -1,0 +1,560 @@
+# pq-migrate signals: the one list of what a sweep looks for.
+# Two readers use it. scripts/detect.sh runs the bin, file and pattern rows. The agent pass in SKILL.md
+# follows every row with its own tools when the script cannot run, and always follows the check rows' rules.
+#
+# Columns, separated by one TAB: technology, kind, value, args, note
+#   technology  the cookbook name (cookbook/<technology>.md), or `pins` / `key-material`, which are findings
+#   kind        bin      a program on PATH. value is its name. args is how to ask for the version (default --version)
+#               file     file names to look for in a repo, separated by spaces. * matches any characters
+#               pattern  an extended regular expression to search for in repo files
+#               check    a check that needs more than "is it there". value says what to do in plain words
+#   note        optional. Added to the evidence
+#
+# Evidence is always a version string or file:line. Nothing here prints file contents or key material.
+openssh	bin	ssh	-V
+go	bin	go	version
+rust	bin	cargo	--version
+nginx	bin	nginx	-v
+haproxy	bin	haproxy	-v
+tailscale	bin	tailscale	version
+wireguard	bin	wg	--version
+strongswan	bin	swanctl	--version
+strongswan	bin	ipsec	--version
+age	bin	age	--version
+age	bin	rage	--version
+sops	bin	sops	--version
+gpg	bin	gpg	--version
+vault	bin	vault	version
+aws	bin	aws	--version
+cloudflare	bin	cloudflared	--version
+cloudflare	bin	wrangler	--version
+sigstore-cosign	bin	cosign	version
+openssl	bin	docker	--version	base images decide the OpenSSL inside containers
+apache-httpd	bin	httpd	-v
+openvpn	bin	openvpn	--version
+azure	bin	az	version
+go	file	go.mod
+nodejs	file	package.json
+python	file	pyproject.toml requirements*.txt Pipfile setup.py
+rust	file	Cargo.toml
+java	file	pom.xml build.gradle build.gradle.kts
+openssl	file	Dockerfile Dockerfile.* *.dockerfile docker-compose.yml compose.yaml compose.yml		base images decide the OpenSSL inside containers
+cloudflare	file	wrangler.toml wrangler.jsonc wrangler.json
+sops	file	.sops.yaml .sops.yml
+grpc	file	*.proto
+os-defaults	file	web.config
+openvpn	file	*.ovpn
+nginx	pattern	ssl_protocols|ssl_ecdh_curve|ssl_certificate_key
+haproxy	pattern	ssl-default-bind|^[[:space:]]*bind .* ssl 
+aws	pattern	aws_lb_listener|aws_alb_listener|ELBSecurityPolicy|aws_cloudfront_distribution|ElasticLoadBalancingV2::Listener|aws_kms_key
+cloudflare	pattern	cloudflare_(record|zone|ruleset|tunnel)
+tailscale	pattern	tailscale/tailscale|tailscale up|tailscale_tailnet|tailscale\.com/
+wireguard	pattern	PresharedKey|wg-quick|^\[Interface\]
+strongswan	pattern	swanctl|strongswan|ipsec\.conf
+age	pattern	age1[a-z0-9]{50,60}\b|age-keygen|AGE-SECRET-KEY
+sops	pattern	kind: SealedSecret|git-crypt
+gpg	pattern	BEGIN PGP (PUBLIC|PRIVATE) KEY|gpg --(encrypt|sign|import)
+vault	pattern	vault_(mount|transit|pki)|VAULT_ADDR|hashicorp/vault
+gcp-kms	pattern	google_kms_|cloudkms\.googleapis
+jwt-jose	pattern	\b(RS256|RS384|RS512|PS256|ES256|ES384|EdDSA|RSA-OAEP|ECDH-ES)\b
+webauthn-passkeys	pattern	pubKeyCredParams|simplewebauthn|webauthn
+release-signing	pattern	electron-updater|autoUpdater|SUPublicEDKey|tauri-plugin-updater|minisign|selfupdate|go-update
+sigstore-cosign	pattern	cosign (sign|verify)|sigstore
+private-pki-mtls	pattern	step-ca|cfssl|cert-manager\.io|ssl_client_certificate|RequireAndVerifyClientCert|client_ca_file
+symmetric	pattern	aes-128|AES128|AES_128|A128GCM|A128KW
+grpc	pattern	grpcio|io\.grpc|tonic
+azure	pattern	azurerm_|\.azurewebsites\.net|\.vault\.azure\.net|\.blob\.core\.windows\.net|\.azurefd\.net|AZURE_OPENAI_ENDPOINT
+os-defaults	pattern	FROM .*(ubi9|almalinux:9|rockylinux:9|amazonlinux:2023)|SslProtocols\.Tls12|SSLCreateContext|PostQuantumKeyAgreementEnabled
+apache-httpd	pattern	SSLEngine|SSLOpenSSLConfCmd|FROM (httpd|php:.*apache)
+openvpn	pattern	^[[:space:]]*tls-groups
+pins	pattern	KexAlgorithms|ssl_ecdh_curve|ssl-default-bind-curves|CurvePreferences|ecdhCurve|jdk\.tls\.namedGroups|tlsmlkem|tlssecpmlkem|curvePreferences
+key-material	pattern	BEGIN (RSA|EC|OPENSSH|DSA) PRIVATE KEY
+openssh	check	Effective SSH client key exchange order: `ssh -G <any-host>` and read the first entry of kexalgorithms. A first entry that does not start with mlkem or sntrup is a classical pin. Report it as technology `pins`.
+pins	check	KexAlgorithms lines in SSH config files. Report file and line number only. macOS and Linux: ~/.ssh/config, /etc/ssh/ssh_config, /etc/ssh/ssh_config.d/*, /etc/ssh/crypto/*.conf, /etc/ssh/sshd_config. Windows: %USERPROFILE%\.ssh\config and %ProgramData%\ssh\ssh_config.
+openssl	check	Every openssl on PATH, in PATH order, each with `openssl version`. The first one is what scripts get. LibreSSL cannot run the endpoint checks.
+nodejs	check	When node exists: `node -v` and `node -p process.versions.openssl`. Node bundles its own OpenSSL.
+python	check	When python3 or python exists: the OpenSSL it links, `python3 -I -c "import ssl; print(ssl.OPENSSL_VERSION)"`.
+java	check	When java exists: the first line of `java -version`. On macOS a stub answers without a JDK installed. Skip it when the line has no version.
+tailscale	check	When tailscale is not on PATH, look for the app: /Applications/Tailscale.app on macOS, "Tailscale" in installed programs on Windows.
+wireguard	check	WireGuard config directories: /etc/wireguard, /opt/homebrew/etc/wireguard, /usr/local/etc/wireguard. Report that the directory exists. Never read a key.
+curl-git-https	check	The first curl on PATH and the system one (/usr/bin/curl on macOS and Linux, curl.exe on Windows), each with the first line of `curl --version`. That line names the TLS library. Also `git --version` and where git is.
+curl-git-https	check	In each repo: does a git remote use https? Report the remote name and the host only. Never print the part before @ in a URL. It can hold a token.
+os-defaults	check	The operating system and version. macOS: also the OpenSSL that /usr/bin/python3 links. RHEL family and Amazon Linux: `update-crypto-policies --show`. Windows: `Get-TlsEccCurve` in PowerShell.
+watchlist	check	Git commit signing: `git config --global --get gpg.format` and `user.signingkey`. Report whether signing is configured and the format. Never print the key.
+bun	bin	bun	--version
+bun	file	bun.lock bun.lockb bunfig.toml
+bun	pattern	FROM oven/bun|oven-sh/setup-bun|"packageManager": *"bun@|Bun\.(serve|connect|listen)\(
+deno	bin	deno	--version
+deno	file	deno.json deno.jsonc deno.lock
+deno	pattern	FROM denoland/deno|denoland/setup-deno|Deno\.(serve|connectTls|listenTls|startTls|createHttpClient)\(
+swift-apple	bin	swift	--version	Linux: swift-nio-ssl 2.37.1+ or host libcurl decides
+swift-apple	bin	xcodebuild	-version	the device OS decides URLSession, not the SDK. Read deployment targets
+swift-apple	file	Package.swift Package.resolved project.pbxproj Podfile Podfile.lock
+swift-apple	pattern	import (NIOSSL|AsyncHTTPClient|FoundationNetworking)\b|(IPHONEOS|MACOSX|TVOS|WATCHOS|XROS)_DEPLOYMENT_TARGET = [0-9]|NSAppTransportSecurity|OpenSSL-Universal|BoringSSL-GRPC|XWingMLKEM768X25519
+pins	pattern	NIOTLSCurve|tlsConfiguration\.curves *=		swift-nio-ssl curve list replaces the default
+php	bin	php	-v
+php	file	composer.json
+php	pattern	FROM ([^ ]*/)?php:		the tag suffix (-trixie, -bookworm, -alpine) decides the OpenSSL
+php	pattern	CURLOPT_SSL_EC_CURVES|CURL_SSLVERSION_MAX_TLSv1_2|STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT
+pins	pattern	CURLOPT_SSL_EC_CURVES
+php	check	When php exists: from `php -i | grep -E '^(OpenSSL Library Version|SSL Version)'` (never the full output: it prints every environment variable), the `OpenSSL Library Version` line and the `SSL Version` line of the curl section. Report both. The curl extension can link a different TLS library than the openssl extension.
+ruby	bin	ruby	-ropenssl -e puts(RUBY_VERSION+'/'+OpenSSL::OPENSSL_LIBRARY_VERSION)	Ruby version / the OpenSSL its openssl extension loaded
+ruby	file	Gemfile *.gemspec .ruby-version
+ruby	pattern	FROM ([^ ]*/)?ruby:		the tag suffix (-trixie, -bookworm, -alpine) decides the OpenSSL
+pins	pattern	\.ecdh_curves[[:space:]]*=|\.groups[[:space:]]*=[[:space:]]*["'](X25519|P-|prime|secp|x25519)
+ruby	check	Ruby builds that are not on PATH: each directory under ~/.rbenv/versions, ~/.asdf/installs/ruby and ~/.local/share/mise/installs/ruby, with `<dir>/bin/ruby -ropenssl -e 'puts OpenSSL::OPENSSL_LIBRARY_VERSION'`. On macOS /usr/bin/ruby links LibreSSL and is classical.
+erlang-elixir	bin	erl	-noshell -eval io:format("OTP-~s~n",[erlang:system_info(otp_release)]),halt().	OTP 29 or later offers x25519mlkem768 by default
+erlang-elixir	bin	elixir		the first line names the OTP release
+erlang-elixir	file	mix.exs rebar.config erlang.mk
+erlang-elixir	pattern	hexpm/(elixir|erlang):|FROM ([^ ]*/)?(erlang|elixir):
+pins	pattern	\{supported_groups,|supported_groups:[[:space:]]*\[|\[:?["']?tlsv1\.2["']?\]
+erlang-elixir	check	When erl exists: `erl -noshell -eval 'io:format("~p~n~s~n", [hd(ssl:groups(default)), element(3, hd(crypto:info_lib()))]), halt().'`. A first group of x25519mlkem768 means the default is post-quantum. x25519 with OTP 29 means crypto was built on OpenSSL below 3.5.
+gcp	bin	gcloud	--version	The PQ flag on ssl-policies needs a current release
+gcp	bin	firebase	--version
+gcp	bin	cloud-sql-proxy	--version	v2.15.2 or later offers X25519MLKEM768
+gcp	file	firebase.json .firebaserc app.yaml		app.yaml is App Engine when it has a top-level runtime: line
+gcp	pattern	google_compute_ssl_policy|post_quantum_key_exchange|postQuantumKeyExchange|google_compute_(region_)?target_(https|ssl)_proxy|kind: (FrontendConfig|GCPGatewayPolicy)
+gcp	pattern	[a-z0-9-]+\.(([a-z0-9-]+\.)?run\.app|appspot\.com|cloudfunctions\.net|firebaseio\.com|firebasedatabase\.app)\b		firebaseio.com and firebasedatabase.app are classical
+gcp	pattern	cloud-sql-proxy|cloudsql-proxy|cloud-sql-python-connector|cloud\.google\.com/go/cloudsqlconn|@google-cloud/cloud-sql-connector|GODEBUG=.*tlsmlkem=0
+github	bin	gh	--version	gh talks to api.github.com, which refuses the hybrid
+github	pattern	runs-on:[[:space:]]*\[?[[:space:]]*['"]?(ubuntu-2[24]\.04|ubuntu-slim|macos-1[0-5])\b		runner image with OpenSSL 3.0 or older
+github	pattern	id-token:[[:space:]]*write|actions/attest(-build-provenance)?@		OIDC RS256 and Sigstore ECDSA, owner GitHub
+gitlab	bin	glab	--version
+gitlab	file	.gitlab-ci.yml gitlab.rb
+gitlab	pattern	gitlab_sshd\[|gitlab_rails\['nginx'\]\['ssl_ecdh_curve'\]|nginx\['ssl_ecdh_curve'\]|^[[:space:]]*id_tokens:
+bitbucket	file	bitbucket-pipelines.yml bitbucket.properties
+bitbucket	pattern	atlassian/default-image(:[1-5])?\b		:latest is version 1, Ubuntu 14.04
+dotnet	bin	dotnet	--version	SDK version. dotnet --list-runtimes lists runtimes. 8.x and 9.x are out of support
+dotnet	bin	pwsh	--version	PowerShell 7 uses the .NET TLS stack
+dotnet	file	*.csproj *.fsproj *.vbproj global.json Directory.Build.props nuget.config NuGet.Config
+dotnet	pattern	FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?mcr\.microsoft\.com/dotnet/(sdk|aspnet|runtime|runtime-deps)		the image tag decides the OpenSSL. See the table in cookbook/dotnet.md
+dotnet	pattern	<TargetFrameworks?>[^<]*\bnet(5|6|7|8|9)\.0		out-of-support target framework
+dotnet	pattern	SecurityProtocolType\.Tls12|System\.Net\.Security\.UseNetworkFramework|DOTNET_SYSTEM_NET_SECURITY_USENETWORKFRAMEWORK		TLS version pin or macOS TLS switch
+dotnet	pattern	\b(MLKem|MLDsa|SlhDsa|CompositeMLDsa|CompositeMLKem)\.(GenerateKey|Import[A-Za-z]*|IsSupported)		post-quantum primitives in use. Check IsSupported on each target OS
+dotnet	pattern	nuget (sign|push)\b		NuGet signing is RSA only. Push goes to www.nuget.org
+c-cpp	bin	pkg-config	--modversion openssl	the OpenSSL that C and C++ builds link by default
+c-cpp	file	CMakeLists.txt vcpkg.json conanfile.txt conanfile.py meson.build
+c-cpp	pattern	find_package\((OpenSSL|GnuTLS|wolfssl|MbedTLS|LibreSSL|NSS)|FetchContent_Declare\([[:space:]]*(boringssl|aws-lc|awslc|wolfssl|mbedtls|openssl)|dependency\(.(openssl|gnutls|wolfssl|mbedtls|nss)|-l(ssl|gnutls|wolfssl|mbedtls)\b		which TLS library the build links
+c-cpp	pattern	\b(openssl|wolfssl|mbedtls|libressl|gnutls|s2n|boringssl|aws-lc)/[0-9]+\.[0-9]+		Conan reference with a pinned TLS library version
+c-cpp	pattern	SSL_(CTX_)?set1_(groups|curves)(_list)?\(|SSL_(CTX_)?set_tmp_ecdh\(|SSL_(CTX_)?set1_group_ids\(|wolfSSL_(CTX_)?set1?_groups(_list)?\(|mbedtls_ssl_conf_(groups|curves)\(|gnutls_priority_(init|set_direct)\(|SSL_NamedGroupConfig\(|s2n_config_set_cipher_preferences\(		code that sets its own group list or policy
+c-cpp	pattern	oqsprovider|oqs-provider|OQS_KEM_|liboqs		liboqs or oqs-provider in use
+stripe	pattern	api\.stripe\.com|files\.stripe\.com|connect\.stripe\.com		Stripe API host
+stripe	pattern	"stripe": *"|^stripe *([=<>~!]=|$)|stripe/stripe-go|stripe/stripe-php|com\.stripe:stripe-java|gem ['"]stripe['"]|Stripe\.net		Stripe SDK
+paypal	pattern	api(-m)?(\.sandbox)?\.paypal\.com		PayPal REST API host
+paypal	pattern	"@paypal/(paypal-server-sdk|checkout-server-sdk|paypal-js)"|paypal-server-sdk|paypalrestsdk|paypal/rest-api-sdk-php		PayPal SDK
+square	pattern	connect\.squareup(sandbox)?\.com		Square API host
+square	pattern	"square": *"|"@square/web-sdk"|^squareup *([=<>~!]=|$)|"square/square"|com\.squareup:square[:"]|square/square-go-sdk|gem ['"]square\.rb['"]		Square SDK
+adyen	pattern	[a-z-]+-(test|live)\.adyen\.com|-live\.adyenpayments\.com		Adyen API host
+adyen	pattern	"@adyen/(api-library|adyen-web)"|adyen-go-api-library|adyen-java-api-library|adyen/php-api-library|adyen-ruby-api-library|^Adyen *([=<>~!]=|$)		Adyen SDK
+twilio	pattern	api(\.[a-z]+\.[a-z]+[0-9])?\.twilio\.com|(verify|conversations|messaging|video|voice)\.twilio\.com		Twilio API host
+twilio	pattern	"twilio": *"|"@twilio/[a-z-]+"|^twilio *([=<>~!]=|$)|twilio/twilio-go|gem ['"]twilio-ruby['"]|"twilio/sdk"|com\.twilio\.sdk		Twilio SDK
+slack	pattern	hooks\.slack\.com/(services|workflows|triggers)|slack\.com/api/		Slack Web API or incoming webhook
+slack	pattern	"@slack/(web-api|bolt|webhook|socket-mode)"|^slack[-_](sdk|bolt) *([=<>~!]=|$)|slack-go/slack|com\.slack\.api|slack-ruby-client		Slack SDK
+discord	pattern	discord(app)?\.com/api|gateway\.discord\.gg		Discord API or webhook host
+discord	pattern	"discord\.js": *"|"@discordjs/rest"|"discord-interactions"|^(discord\.py|py-cord|nextcord|hikari) *([=<>~!]=|$)|bwmarrin/discordgo|net\.dv8tion|X-Signature-Ed25519		Discord SDK or Ed25519 interaction signature
+backblaze-b2	bin	b2	version	Backblaze B2 CLI
+backblaze-b2	pattern	[a-z0-9.-]+\.backblazeb2\.com		Backblaze B2 host
+backblaze-b2	pattern	^b2sdk *([=<>~!]=|$)|"backblaze-b2"|Backblaze/blazer|B2_APPLICATION_KEY_ID		Backblaze B2 SDK or key name
+mongodb-atlas	bin	atlas	--version	MongoDB Atlas CLI
+mongodb-atlas	pattern	[a-z0-9-]+\.[a-z0-9]+\.mongodb\.net|mongodbatlas_[a-z_]+|cloud\.mongodb\.com/api		MongoDB Atlas cluster or API
+algolia	pattern	[A-Za-z0-9]+(-dsn)?\.algolia\.net|[A-Za-z0-9]+-[1-3]\.algolianet\.com		Algolia search host
+algolia	pattern	"(algoliasearch|instantsearch\.js|react-instantsearch|@algolia/client-search)": *"|^algoliasearch *([=<>~!]=|$)|algoliasearch-client-(go|php)|com\.algolia:algoliasearch|ALGOLIA_APP_ID		Algolia SDK or app ID name
+datadog	bin	datadog-agent	version	Datadog Agent, built with Go
+datadog	pattern	datadoghq\.(com|eu)|ddog-gov\.com|DD_SITE|DD_API_KEY		Datadog site or key name
+datadog	pattern	"dd-trace": *"|"@datadog/browser-(rum|logs)"|^(ddtrace|datadog-api-client) *([=<>~!]=|$)|DataDog/dd-trace-go|dd-java-agent|image: *(gcr\.io/datadoghq/|datadog/)agent		Datadog tracer, RUM or Agent image
+sentry	bin	sentry-cli	--version	Sentry CLI
+sentry	pattern	@o?[0-9]*\.?ingest(\.(us|de))?\.sentry\.io|SENTRY_DSN		Sentry DSN or ingest host
+sentry	pattern	"@sentry/[a-z-]+": *"|^sentry-sdk *([=<>~!\[]|$)|getsentry/sentry-go|gem ['"]sentry-ruby['"]|"sentry/sentry"|io\.sentry:sentry		Sentry SDK
+new-relic	bin	newrelic-infra	-version	New Relic infrastructure agent
+new-relic	file	newrelic.js newrelic.ini newrelic.yml newrelic-infra.yml		New Relic agent config
+new-relic	pattern	collector(\.eu)?\.newrelic\.com|collector\.eu01\.nr-data\.net|NEW_RELIC_LICENSE_KEY|NEW_RELIC_HOST		New Relic collector host or key name. Unset host = collector.newrelic.com, TLS 1.2 only
+new-relic	pattern	"newrelic": *"|^newrelic *([=<>~!]=|$)|newrelic/go-agent|gem ['"]newrelic_rpm['"]|newrelic-agent\.jar|com\.newrelic\.agent\.java		New Relic agent package
+grafana-cloud	bin	alloy	--version	Grafana Alloy, built with Go
+grafana-cloud	pattern	[a-z0-9-]+\.grafana\.net		Grafana Cloud stack or ingest host
+grafana-cloud	pattern	"@grafana/faro-web-sdk"|GRAFANA_CLOUD_[A-Z_]+|GCLOUD_HOSTED_(METRICS|LOGS)_URL		Grafana Cloud SDK or key name
+posthog	pattern	(us|eu)(-assets)?\.i\.posthog\.com|(app|us|eu)\.posthog\.com		PostHog Cloud host
+posthog	pattern	"posthog-(js|node|react-native)": *"|^posthog *([=<>~!]=|$)|posthog/posthog-go|gem ['"]posthog-ruby['"]|"posthog/posthog-php"|com\.posthog		PostHog SDK
+auth0	pattern	@auth0/|express-openid-connect|express-oauth2-jwt-bearer|react-native-auth0|auth0-python|github\.com/auth0/go-(auth0|jwt-middleware)|omniauth-auth0|"auth0/(auth0-php|login)"|com\.auth0:(auth0|mvc-auth-commons)|Auth0\.(AspNetCore|AuthenticationApi|ManagementApi)		Auth0 SDK
+auth0	pattern	[a-z0-9-]+\.([a-z]{2}\.)?auth0\.com|AUTH0_(DOMAIN|ISSUER_BASE_URL|CLIENT_ID)|auth0_(client|tenant|custom_domain|resource_server)[^a-z_]		Auth0 tenant host, env var name or Terraform resource
+okta	pattern	@okta/|okta-jwt-verifier|github\.com/okta/okta-|com\.okta\.(spring|sdk)|Okta\.(AspNetCore|AspNet|Sdk)|"okta/(sdk|jwt-verifier)"|omniauth-okta		Okta SDK
+okta	pattern	[a-z0-9-]+\.(okta|oktapreview|okta-emea|okta-gov)\.com|OKTA_(DOMAIN|ORG_URL|ISSUER|OAUTH2_ISSUER|CLIENT_ID)|okta_(app_oauth|app_saml|auth_server)[^a-z_]		Okta org host, env var name or Terraform resource
+entra-id	pattern	@azure/msal-|msal4j|Microsoft\.Identity\.(Client|Web)|microsoft-authentication-library-for-go|passport-azure-ad|omniauth-entra-id|thenetworg/oauth2-azure|^msal *[=<>~!]|"msal[=<>~!"]		Microsoft Entra ID (MSAL) SDK
+entra-id	pattern	login\.microsoftonline\.(com|us)|login\.windows\.net|sts\.windows\.net|[a-z0-9-]+\.(b2clogin|ciamlogin)\.com|azuread_(application|service_principal)[^a-z_]		Entra sign-in host or Terraform resource
+google-identity	pattern	@react-oauth/google|accounts\.google\.com/gsi|google\.accounts\.id\.|GoogleIdTokenVerifier|google\.oauth2( import |\.)id_token|google\.golang\.org/api/idtoken|Google\.Apis\.Auth		Google sign-in library or ID token verification
+google-identity	pattern	"firebase/auth"|'firebase/auth'|@firebase/auth|firebase-admin|firebase_admin|firebase\.google\.com/go|FirebaseAdmin|kreait/firebase|com\.google\.firebase:firebase-admin		Firebase Auth or Admin SDK (Admin SDK is also used for other Firebase services)
+google-identity	pattern	securetoken\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.google\.com|google_identity_platform_		Identity Platform or Firebase Auth host or Terraform resource
+aws-cognito	pattern	@aws-sdk/client-cognito-identity-provider|amazon-cognito-identity-js|@aws-amplify/auth|aws-jwt-verify|pycognito|[Cc]ognito[Ii]dentity[Pp]rovider|CognitoAuthentication		Amazon Cognito user pools SDK
+aws-cognito	pattern	cognito-idp\.[a-z0-9-]+\.amazonaws\.com|\.auth\.[a-z0-9-]+\.amazoncognito\.com|aws_cognito_(user_pool|identity_pool)|AWS::Cognito::|COGNITO_(USER_POOL_ID|CLIENT_ID|DOMAIN)|client\(["']cognito-idp		Cognito host, env var name, IaC resource or boto3 client
+clerk	pattern	@clerk/|clerk-backend-api|github\.com/clerk/clerk-sdk-go|clerk-sdk-ruby|"clerk/backend-php"|com\.clerk:|Clerk\.BackendAPI		Clerk SDK
+clerk	pattern	CLERK_(SECRET_KEY|PUBLISHABLE_KEY|JWT_KEY)|api\.clerk\.com|\.clerk\.accounts\.dev		Clerk env var name or host. CLERK_JWT_KEY pins a signing key
+workos	pattern	@workos-inc/|github\.com/workos/workos-go|"workos/workos-php"|com\.workos:|WorkOS\.net|^workos *[=<>~!]|gem ["']workos["']		WorkOS SDK
+workos	pattern	WORKOS_(API_KEY|CLIENT_ID)|api\.workos\.com|\.authkit\.app		WorkOS env var name or host
+keycloak	pattern	keycloak-js|keycloak-connect|@keycloak/|python-keycloak|Nerzal/gocloak|org\.keycloak|Keycloak\.AuthServices|omniauth-keycloak|oauth2-keycloak		Keycloak client library
+keycloak	pattern	quay\.io/keycloak/keycloak|bitnami/keycloak|keycloakx|k8s\.keycloak\.org|KC_(HOSTNAME|HTTPS_CERTIFICATE_FILE|PROXY_HEADERS)|keycloak_(realm|openid_client|saml_client)[^a-z_]|/realms/[A-Za-z0-9_.-]+/protocol/(openid-connect|saml)		Keycloak server, operator, env var name, Terraform resource or realm path
+supabase-auth	pattern	@supabase/(supabase-js|ssr|auth-js|gotrue-js|auth-helpers)|supabase-community/(supabase-go|auth-go|gotrue-go)|supabase_flutter|Supabase\.Gotrue|^supabase(-auth)? *[=<>~!]		Supabase client library
+supabase-auth	pattern	SUPABASE_JWT_SECRET|SUPABASE_(ANON|PUBLISHABLE|SERVICE_ROLE)_KEY|[a-z0-9]{20}\.supabase\.co|\.auth\.(signInWith[A-Za-z]+|getClaims|getUser)\(		Supabase Auth env var name, project host or auth call. SUPABASE_JWT_SECRET means legacy HS256 verification
+android	file	network_security_config.xml
+android	pattern	com\.android\.application|org\.conscrypt:conscrypt-android|com\.squareup\.okhttp3:okhttp|play-services-cronet|cronet-embedded|ProviderInstaller\.install
+pins	pattern	setNamedGroups		Conscrypt or SSLParameters named-groups list replaces the default
+flutter	bin	flutter	--version	3.47.8+ (Dart 3.13.7+) offers X25519MLKEM768 in dart:io
+flutter	bin	dart	--version	3.13.7+ offers X25519MLKEM768 in dart:io
+flutter	file	pubspec.yaml .fvmrc
+react-native	pattern	"react-native": *"|"expo": *[{"]
+electron	file	electron-builder.yml electron-builder.yaml electron-builder.json forge.config.js forge.config.ts
+electron	pattern	"electron": *"[~^]?[0-9]|setSSLConfig\(
+electron	check	Installed Electron apps. macOS: for each /Applications/*.app that has Contents/Frameworks/Electron Framework.framework, read CFBundleVersion from that framework's Resources/Info.plist. Report the app name and the Electron version only. Below 44 means its Node stack is classical [inferred]. Owner is the app vendor.
+tauri	file	tauri.conf.json tauri.conf.json5 Tauri.toml
+tauri	pattern	tauri-plugin-(http|updater)|@tauri-apps/plugin-http|"fixedRuntime"
+browsers	check	Installed browser versions and policies. Chrome and Edge 131+, Firefox 132+ on desktop and Safari 26+ are hybrid by default. Report the browser and version only. Also report a PostQuantumKeyAgreementEnabled policy set to false.
+google-workspace	pattern	smtp(-relay)?\.gmail\.com|imap\.gmail\.com|gmail\.googleapis\.com|aspmx\.l\.google\.com|gmail-smtp-in\.l\.google\.com		Gmail or Workspace mail host
+google-workspace	pattern	"@googleapis/gmail"|google-api-services-gmail|google\.golang\.org/api/gmail/|build\(['"]gmail['"]|google\.gmail\(|service: *['"]gmail['"]|\bGMAIL_(USER|PASS|PASSWORD|APP_PASSWORD|CLIENT_ID|CLIENT_SECRET|REFRESH_TOKEN)\b		Gmail API SDK, Nodemailer gmail service or Gmail env name
+microsoft-365	pattern	smtp(-legacy|-hve)?\.office365\.com|outlook\.office365\.com|\.mail\.protection\.outlook\.com|\.mx\.microsoft\b		Exchange Online submission, IMAP or MX host
+microsoft-365	pattern	/sendMail\b|/mailFolders/|"@microsoft/microsoft-graph-client"|"@microsoft/msgraph-sdk|^msgraph-sdk *([=<>~!]=|$)|microsoftgraph/msgraph-sdk-go|com\.microsoft\.graph|Include="Microsoft\.Graph"|includeResourceData		Microsoft Graph SDK or mail call
+amazon-ses	pattern	email-smtp(-fips)?\.[a-z0-9-]+\.amazonaws\.com|email(-fips)?\.[a-z]{2}(-gov)?-[a-z]+-[0-9]\.amazonaws\.com|inbound-smtp\.[a-z0-9-]+\.amazonaws\.com|dkim\.amazonses\.com		SES SMTP, API or inbound host
+amazon-ses	pattern	@aws-sdk/client-sesv?2?\b|client\(['"]sesv?2?['"]|aws-sdk-go(-v2)?/service/sesv?2?\b|awssdk[:.](services\.)?sesv?2?\b|Aws\\SesV?2?\\|\bSES(v2)?Client\b|\baws_sesv?2?_[a-z_]+|AWS::SES::		SES SDK or infrastructure code
+sendgrid	pattern	api(\.eu)?\.sendgrid\.com|smtp(\.eu)?\.sendgrid\.net|mx\.sendgrid\.net		SendGrid API, SMTP or Inbound Parse host
+sendgrid	pattern	"@sendgrid/[a-z-]+"|^sendgrid *([=<>~!]=|$)|sendgrid/sendgrid-(go|java|php|ruby|csharp)|gem ['"]sendgrid-ruby['"]|"sendgrid/sendgrid"|com\.sendgrid|\bSENDGRID_API_KEY\b		SendGrid SDK or env name
+postmark	pattern	api\.postmarkapp\.com|smtp(-broadcasts)?\.postmarkapp\.com|inbound\.postmarkapp\.com		Postmark API, SMTP or inbound host
+postmark	pattern	"postmark": *"|^postmarker? *([=<>~!]=|$)|gem ['"]postmark(-rails)?['"]|wildbit/postmark-php|postmark-mailer|Include="Postmark"|\bPOSTMARK_(SERVER|API|ACCOUNT)_(TOKEN|KEY)\b		Postmark SDK or env name
+resend	pattern	api\.resend\.com|smtp\.resend\.com		Resend API or SMTP host
+resend	pattern	"resend": *"|^resend *([=<>~!]=|$)|github\.com/resend/resend-go|resend/resend-php|com\.resend|gem ['"]resend['"]|from ['"]resend['"]|^import resend\b|\bRESEND_API_KEY\b		Resend SDK or env name
+mailgun	pattern	api(\.eu)?\.mailgun\.net|smtp(\.eu)?\.mailgun\.org|mx[ab](\.eu)?\.mailgun\.org		Mailgun API, SMTP or MX host
+mailgun	pattern	"mailgun\.js": *"|"mailgun-js": *"|^mailgun *([=<>~!]=|$)|mailgun/mailgun-(php|go)|gem ['"]mailgun-ruby['"]|\bMAILGUN_(API_KEY|DOMAIN|WEBHOOK_SIGNING_KEY|SMTP_[A-Z]+)\b		Mailgun SDK or env name
+vercel	bin	vercel	--version
+vercel	file	vercel.json
+vercel	pattern	\.vercel\.app\b|@vercel/functions|vercel_project(_domain)?\b
+netlify	bin	netlify	--version
+netlify	file	netlify.toml _redirects		_redirects can proxy to outside origins
+netlify	pattern	\.netlify\.app\b|@netlify/functions|netlify_(site_domain_settings|environment_variable)\b|AWS_LAMBDA_JS_RUNTIME
+heroku	bin	heroku	--version
+heroku	file	Procfile		Railway and Dokku read Procfile too
+heroku	pattern	\.herokuapp\.com|\.herokudns\.com|heroku_(app|domain|ssl|space)\b|"stack": *"heroku-[0-9]+"
+heroku	check	When heroku is on PATH and already logged in: `heroku stack -a <app>` for each app in scope. heroku-22 and heroku-24 ship OpenSSL 3.0, so Python and Ruby dynos there are classical. Never run heroku login.
+fly-io	bin	flyctl	version
+fly-io	file	fly.toml
+fly-io	pattern	\.fly\.dev\b|\.flycast\b|fly\.storage\.tigris\.dev|api\.machines\.dev
+render	bin	render	--version	Render CLI
+render	file	render.yaml
+render	pattern	\.onrender\.com|-(postgres|keyvalue|redis)\.render\.com|render_(web_service|static_site|postgres)\b
+railway	bin	railway	--version
+railway	file	railway.json railway.toml
+railway	pattern	\.up\.railway\.app|proxy\.rlwy\.net|\.railway\.internal
+supabase	bin	supabase	--version
+supabase	pattern	\.supabase\.co\b|pooler\.supabase\.com|@supabase/supabase-js|supabase_(project|settings)\b
+supabase	check	When a repo names a Supabase Postgres host (db.<ref>.supabase.co or *.pooler.supabase.com), run the STARTTLS endpoint check on that host and port. Report host and port only, never the connection string. A refused handshake is classical with Supabase as owner.
+fastly	bin	fastly	version
+fastly	file	fastly.toml
+fastly	pattern	fastly_service_(vcl|compute)|ssl_enable_pq_kex|\.global\.ssl\.fastly\.net|\.freetls\.fastly\.net|@fastly/js-compute
+fastly	check	For each domain the user serves through Fastly: `dig +short CNAME <domain>`. A target ending in global.ssl.fastly.net or freetls.fastly.net is a shared name capped at TLS 1.2, so classical with owner you.
+akamai	bin	akamai	--version
+akamai	file	.edgerc		EdgeGrid credentials. Report the path only, never the contents
+akamai	pattern	akamai_property|pqcOrigin|pqc_origin|pqcClientToEdge|\.edgekey\.net|\.edgesuite\.net|\.akamaized\.net
+postfix	bin	postconf	-h mail_version	Postfix 3.11+ on OpenSSL 3.5+ defaults to the hybrid group
+postfix	file	main.cf master.cf
+postfix	pattern	^[[:space:]]*(tls_eecdh_auto_curves|tls_ffdhe_auto_groups|tls_config_file|smtpd?_tls_security_level)[[:space:]]*=
+pins	pattern	^[[:space:]]*(tls_eecdh_auto_curves|tls_eccurve)[[:space:]]*=[[:space:]]*[^[:space:]]	Postfix or Exim curve list set by hand
+exim	bin	exim	-bV	first lines name the version and OpenSSL or GnuTLS
+exim	bin	exim4	-bV	Debian and Ubuntu name
+exim	file	exim.conf exim4.conf exim4.conf.template
+exim	pattern	^[[:space:]]*(tls_eccurve|tls_require_ciphers|tls_advertise_hosts)[[:space:]]*=
+opensmtpd	file	smtpd.conf
+opensmtpd	pattern	^[[:space:]]*listen on .*[[:space:]](tls|tls-require|smtps)([[:space:]]|$)
+dkim	file	opendkim.conf KeyTable SigningTable dkim_signing.conf
+dkim	pattern	_domainkey|v=DKIM1|dkim_private_key|dkim_selector|_mta-sts\.|_25\._tcp\.
+dns-dnssec	bin	named	-v	BIND 9.21.28+ signs and validates ML-DSA-44
+dns-dnssec	bin	delv	-v	only BIND 9.21.28+ delv validates algorithm 18
+dns-dnssec	bin	pdns_recursor	--version	Recursor 5.5+ validates ML-DSA-44
+dns-dnssec	bin	pdns_server	--version	Authoritative 5.2+ signs ML-DSA-44
+dns-dnssec	bin	unbound	-V
+dns-dnssec	file	named.conf unbound.conf knot.conf pdns.conf recursor.conf resolved.conf dnscrypt-proxy.toml
+dns-dnssec	pattern	dnssec-policy|dnssec-validation|DNSOverTLS=|forward-tls-upstream|aws_route53_key_signing_key|aws_route53_hosted_zone_dnssec|dnssec_config|cloudflare_zone_dnssec
+hsm-hardware-keys	bin	ykman	--version
+hsm-hardware-keys	bin	opensc-tool	--info	OpenSC 0.27+ pkcs11-tool names ML-DSA and ML-KEM mechanisms
+hsm-hardware-keys	bin	tpm2_getcap	--version
+hsm-hardware-keys	pattern	SecureEnclave\.P256|kSecAttrTokenIDSecureEnclave|libykcs11|yubico-piv-tool|libCryptoki2|libcknfast|libcs_pkcs11_R3|libcloudhsm_pkcs11|aws_cloudhsm_v2_cluster|azurerm_key_vault_managed_hardware_security_module|protection_level *= *"HSM"
+hsm-hardware-keys	check	When ssh-add exists: `ssh-add -L | cut -d" " -f1 | sort | uniq -c`. Report only the count of key types starting with sk-. They are FIDO2 hardware keys and always classical. Never print a key.
+postgresql	bin	psql	--version
+postgresql	bin	postgres	--version
+postgresql	file	postgresql.conf pg_hba.conf
+postgresql	pattern	postgres(ql)?://|ssl_groups|sslmode=|pooler\.supabase\.com|\.neon\.tech|engine[[:space:]]*=[[:space:]]*"(aurora-)?postgres(ql)?"		PostgreSQL connection or setting
+postgresql	pattern	aws_db_instance|aws_rds_cluster|aws_db_parameter_group		RDS resource. Its engine decides postgresql.md or mysql.md
+postgresql	pattern	psycopg|asyncpg|jackc/pgx|github\.com/lib/pq|org\.postgresql|"pg":|"postgres":|tokio-postgres|Npgsql		PostgreSQL driver
+mysql	bin	mysql	--version
+mysql	bin	mysqld	--version
+mysql	bin	mariadb	--version
+mysql	bin	mariadbd	--version
+mysql	file	my.cnf mysqld.cnf mariadb.cnf
+mysql	pattern	mysqlx?://|mariadb://|tls_kex|force_pqc|require_secure_transport|ssl-mode|\.psdb\.cloud|engine[[:space:]]*=[[:space:]]*"(aurora-mysql|mysql|mariadb)"		MySQL or MariaDB connection or setting
+mysql	pattern	mysql-connector|com\.mysql|org\.mariadb|mysqlclient|PyMySQL|aiomysql|"mysql2?":|go-sql-driver/mysql|MySqlConnector		MySQL or MariaDB driver
+redis	bin	redis-server	--version
+redis	bin	redis-cli	--version
+redis	bin	valkey-server	--version
+redis	bin	valkey-cli	--version
+redis	file	redis.conf valkey.conf sentinel.conf
+redis	pattern	rediss?://|valkeys?://|^tls-port|^tls-groups|tls-replication|tls-cluster|aws_elasticache_|\.cache\.amazonaws\.com|\.upstash\.io|\.redis-cloud\.com|-(keyvalue|redis)\.render\.com		Redis or Valkey connection or setting
+redis	pattern	"ioredis":|"redis":|redis/go-redis|go-redis/redis|valkey-glide|redis\.clients|io\.lettuce|StackExchange\.Redis|^redis([=<>~!]|$)		Redis or Valkey client
+mongodb	bin	mongod	--version
+mongodb	bin	mongos	--version
+mongodb	bin	mongosh	--version
+mongodb	file	mongod.conf mongos.conf
+mongodb	pattern	mongodb(\+srv)?://|requireTLS|preferTLS|\.docdb\.amazonaws\.com|aws_docdb_cluster|\.mongo\.cosmos\.azure\.com		MongoDB connection or setting. Report hosts only
+mongodb	pattern	pymongo|^motor([=<>~!]|$)|"mongodb":|"mongoose":|go\.mongodb\.org/mongo-driver|org\.mongodb|MongoDB\.Driver		MongoDB driver
+kafka	bin	kafka-topics.sh	--version
+kafka	bin	kafka-topics	--version
+kafka	bin	kcat	-V
+kafka	file	server.properties		Kafka broker config, also used by other servers
+kafka	pattern	bootstrap\.servers|ssl\.curves\.list|security\.protocol[[:space:]]*=[[:space:]]*(SASL_)?(SSL|PLAINTEXT)|aws_msk_cluster|\.confluent\.cloud		Kafka connection or setting
+kafka	pattern	confluent-kafka|confluent_kafka|librdkafka|node-rdkafka|"kafkajs":|twmb/franz-go|IBM/sarama|Shopify/sarama|segmentio/kafka-go|org\.apache\.kafka|kafka-python|aiokafka|karafka		Kafka client
+elasticsearch	bin	elasticsearch	--version
+elasticsearch	bin	opensearch	--version
+elasticsearch	file	elasticsearch.yml opensearch.yml
+elasticsearch	pattern	xpack\.security\.(http|transport)\.ssl|plugins\.security\.ssl|ES_JAVA_HOME|OPENSEARCH_JAVA_HOME|aws_opensearch_domain|aws_elasticsearch_domain|\.es\.amazonaws\.com|\.elastic-cloud\.com|\.cloud\.es\.io		Elasticsearch or OpenSearch setting or endpoint
+elasticsearch	pattern	@elastic/elasticsearch|co\.elastic\.clients|elastic/go-elasticsearch|opensearch-py|@opensearch-project/opensearch|org\.opensearch\.client|opensearch-project/opensearch-go|^elasticsearch([=<>~!]|$)		Elasticsearch or OpenSearch client
+rabbitmq	bin	rabbitmqctl	version
+rabbitmq	file	rabbitmq.conf advanced.config rabbitmq-env.conf
+rabbitmq	pattern	amqps?://|listeners\.ssl|ssl_options\.|aws_mq_broker|\.mq\.[a-z0-9-]+\.amazonaws\.com|\.cloudamqp\.com		RabbitMQ connection or setting
+rabbitmq	pattern	^pika([=<>~!]|$)|aio-pika|"amqplib":|amqp091-go|streadway/amqp|com\.rabbitmq|RabbitMQ\.Client|^lapin[[:space:]]*=|gem .bunny.		RabbitMQ client
+nats	bin	nats-server	--version
+nats	bin	nats	--version
+nats	file	nats-server.conf nats.conf
+nats	pattern	nats://|curve_preferences|handshake_first|connect\.ngs\.global		NATS connection or setting
+nats	pattern	nats-io/nats\.go|"nats":|@nats-io/|^nats-py|io\.nats|NATS\.Client|async-nats		NATS client
+caddy	bin	caddy	version
+caddy	file	Caddyfile Caddyfile.*
+caddy	pattern	FROM caddy|image:[[:space:]]*["']?caddy|caddyserver/caddy|xcaddy		Caddy image or build
+traefik	bin	traefik	version
+traefik	file	traefik.yml traefik.yaml traefik.toml
+traefik	pattern	curvePreferences|traefik\.io/v1alpha1|kind:[[:space:]]*TLSOption|FROM traefik|image:[[:space:]]*["']?traefik|traefik\.http\.routers		Traefik image, TLS option or router
+kubernetes	bin	kubectl	version --client
+kubernetes	file	kubeconfig *.kubeconfig kubeadm*.yaml kubelet-config*.yaml
+kubernetes	pattern	kind:[[:space:]]*(Deployment|StatefulSet|DaemonSet|Ingress|ClusterConfiguration|KubeletConfiguration)([^A-Za-z]|$)|client-certificate-data|/etc/kubernetes/(pki|manifests)|tls-curve-preferences|tlsCurvePreferences|k8s\.io/client-go		Kubernetes workload, kubeconfig, kubeadm or kubelet config, client-go
+kubernetes	pattern	aws_eks_cluster|google_container_cluster|azurerm_kubernetes_cluster|\.eks\.amazonaws\.com|\.azmk8s\.io		Managed control plane: EKS, GKE or AKS
+kubernetes	check	When kubectl exists: `kubectl version -o json` for client and server gitVersion (v1.33+ passes), `go version -m "$(command -v kubectl)" | grep -c tlsmlkem=0` (0 passes), then both endpoint probes against the server URL from `kubectl config view --minify`.
+etcd	bin	etcd	--version
+etcd	bin	etcdctl	version
+etcd	pattern	(registry\.k8s\.io|quay\.io/coreos|gcr\.io/etcd-development)/etcd:|--listen-(client|peer)-urls|ETCD_(CIPHER_SUITES|PEER_CERT_FILE|CERT_FILE)|etcd\.(local\.imageTag|external\.endpoints)		etcd image, flags or kubeadm etcd settings
+cert-manager	bin	cmctl	version --client
+cert-manager	pattern	cert-manager\.io/(v1|cluster-issuer|issuer)|jetstack/cert-manager-(controller|webhook|cainjector)|charts\.jetstack\.io|MLDSAPrivateKeys		cert-manager install, Certificate, Issuer or annotation
+containerd	bin	containerd	--version
+containerd	bin	nerdctl	--version	nerdctl pulls in its own process
+containerd	file	hosts.toml
+containerd	pattern	io\.containerd\.(grpc\.v1\.cri|cri\.v1\.images)|config_path[[:space:]]*=[[:space:]]*["']?/etc/containerd/certs\.d|\[host\."https?://|containerd://[0-9]		containerd CRI registry config, hosts.toml mirror or node runtime version
+containerd	check	containerd build info: `go version -m "$(command -v containerd)"` or `strings "$(command -v containerd)" | grep -c tlsmlkem=0`. A tlsmlkem=0 default, or any 2.0.x release, is classical. Also read GODEBUG in `systemctl show containerd -p Environment | grep -o 'GODEBUG=[^ ]*'` (never unfiltered).
+docker	bin	docker	--version
+docker	bin	dockerd	--version
+docker	file	docker-bake.hcl buildkitd.toml
+docker	pattern	DOCKER_HOST=?["']?tcp://|tcp://[^[:space:]"']+:2376|"tlsverify"|moby/buildkit|docker[[:space:]]+buildx[[:space:]]+create|production\.cloud(front|flare)\.docker\.com		Docker remote daemon over TLS, BuildKit builder or Docker Hub layer CDN
+docker	check	Docker CLI build info: `strings "$(command -v docker)" | grep -c tlsmlkem=0`. Above 0 is classical. CLI 29.10.1 and older are built in GOPATH mode and embed it. Also read `docker version` for the server and GODEBUG in `systemctl show docker -p Environment | grep -o 'GODEBUG=[^ ]*'` (never unfiltered).
+quay	pattern	(image:[[:space:]]*|FROM[[:space:]]+)["']?(quay\.io|registry\.redhat\.io|registry\.access\.redhat\.com)/		image pulled from quay.io or a Red Hat registry
+quay	pattern	projectquay/quay|quay/quay-rhel[0-9]|kind:[[:space:]]*QuayRegistry|SSL_ECDH_CURVES		self-hosted Quay
+harbor	file	harbor.yml harbor.yml.tmpl
+harbor	pattern	goharbor/|internal_tls:|internalTLS:|strong_ssl_ciphers|helm\.goharbor\.io		Harbor install, internal TLS or chart
+envoy	bin	envoy	--version
+envoy	file	envoy.yaml envoy.yml
+envoy	pattern	ecdh_curves|pqc_default_ecdh_curves|envoyproxy/envoy[:@-]|envoy\.extensions\.transport_sockets\.tls		Envoy image or Envoy TLS setting
+envoy-gateway	bin	egctl	version --remote=false
+envoy-gateway	pattern	kind:[[:space:]]*(EnvoyProxy|ClientTrafficPolicy)|gateway\.envoyproxy\.io|envoyproxy/gateway(-helm)?([:@[:space:]]|$)|envoy-gateway-system		Envoy Gateway resource, controller or chart
+istio	bin	istioctl	version --remote=false
+istio	pattern	istio-system|(networking|security|install)\.istio\.io|kind:[[:space:]]*IstioOperator|COMPLIANCE_POLICY|istio\.io/(rev|dataplane-mode)|istio-injection|tlsDefaults		Istio install, mesh config or label
+linkerd	bin	linkerd	version --client --short
+linkerd	pattern	linkerd\.io/inject|config\.linkerd\.io/|cr\.l5d\.io/linkerd|linkerd-control-plane|identity\.linkerd\.cluster\.local		Linkerd injection, proxy image, chart or trust anchor
+linkerd	check	When kubectl reaches a cluster with Linkerd: `linkerd version --proxy --short` for every proxy version, and `linkerd diagnostics proxy-metrics -n <ns> deploy/<name> | grep ^rustls_info`. tls_kx_groups must start with X25519MLKEM768 and tls_fips must be false. Proxies older than edge-25.8.4 or 2.19 are classical.
+cilium	bin	cilium	version --client --skip-update-check
+cilium	pattern	encryption\.type=|enable-(wireguard|ipsec|ztunnel)|cilium\.io/v2|cilium\.io/tls-ecdh-curves|cilium-ipsec-keys|quay\.io/cilium/|(gateway|ingress)ClassName:[[:space:]]*["']?cilium		Cilium encryption mode, CRD, Gateway or image
+cilium	check	When kubectl reaches a cluster with Cilium: `kubectl -n kube-system get cm cilium-config -o yaml | grep -E "enable-(wireguard|ipsec|ztunnel):"`. WireGuard mode is classical. ztunnel is classical unless its DaemonSet sets COMPLIANCE_POLICY=pqc. Gateway listeners need cilium.io/tls-ecdh-curves with X25519MLKEM768, from 1.21.
+ingress-nginx	pattern	ingressClassName:[[:space:]]*["']?nginx["']?([[:space:]]|$)|nginx\.ingress\.kubernetes\.io/|registry\.k8s\.io/ingress-nginx|(^|[^/a-z])ssl-ecdh-curve|webapprouting\.kubernetes\.azure\.com		Community ingress-nginx class, annotation, image or ssl-ecdh-curve key. ingressClassName nginx is also the F5 controller default
+ingress-nginx	check	When kubectl reaches a cluster: `kubectl get pods -A -l app.kubernetes.io/name=ingress-nginx -o jsonpath='{..image}'`. Controller images below v1.11.8, v1.12.4 and v1.13.0 ship OpenSSL 3.3 and are classical. Also report an ssl-ecdh-curve in the controller ConfigMap without an ML-KEM group. The project is archived since 24 March 2026. Probe each ingress host.
+nginx-ingress-controller	pattern	k8s\.nginx\.org/v1|kind:[[:space:]]*(VirtualServer|VirtualServerRoute|TransportServer)[[:space:]]*$|nginx/nginx-ingress|nginx-plus-ingress|nginx\.org/(ssl-services|server-snippets|location-snippets|mergeable-ingress-type)		F5 NGINX Ingress Controller image, CRD or nginx.org annotation
+nginx-ingress-controller	check	When kubectl reaches a cluster: `kubectl get pods -A -l app.kubernetes.io/name=nginx-ingress -o jsonpath='{..image}'`. nginx/nginx-ingress below 5.3.0 (Debian) or below 5.1.1-alpine ships OpenSSL 3.0 or 3.3 and is classical. Also report ssl_ecdh_curve in http-snippets or server-snippets without an ML-KEM group. Probe each host.
+nginx-gateway-fabric	pattern	gateway\.nginx\.org/|nginx-gateway-fabric|nginx\.org/ssl-ecdh-curve|gatewayClassName:[[:space:]]*["']?nginx["']?([[:space:]]|$)|kind:[[:space:]]*(NginxProxy|SnippetsFilter|SnippetsPolicy|ClientSettingsPolicy)[[:space:]]*$		NGINX Gateway Fabric class, CRD, image or listener curve option
+nginx-gateway-fabric	check	When kubectl reaches a cluster: list pod images and find nginx-gateway-fabric/nginx. Data plane images below 2.1.0 ship OpenSSL 3.3 and are classical. Also report a nginx.org/ssl-ecdh-curve listener option without an ML-KEM group. Probe each Gateway listener host.
+1password	bin	op	--version	op 2.43.0 is built with go1.26.10. Check go version -m for tlsmlkem=0
+1password	file	1password-credentials.json		1Password Connect credentials file. Connect before 1.8.3 serves classical TLS. Never print it
+1password	pattern	(^|[^a-z])op://[^/"' ]+/[^/"' ]+/|OP_(SERVICE_ACCOUNT_TOKEN|CONNECT_HOST|CONNECT_TOKEN)|1password/(connect-api|connect-sync|load-secrets-action|install-cli-action)|kind: *OnePasswordItem		1Password secret reference, env var name, Connect image or action
+1password	pattern	@1password/(sdk|connect)|onepassword-sdk|github\.com/1[Pp]assword/(onepassword-sdk-go|connect-sdk-go)		1Password SDK
+bitwarden	bin	bw	--version	standalone bw 2026.11.1 bundles Node 22.15.1 and OpenSSL 3.0.16, classical. The npm build follows your Node
+bitwarden	bin	bws	--version	bws 2.1.0 uses rustls with ring, classical client
+bitwarden	pattern	BWS_ACCESS_TOKEN|BW_(SESSION|CLIENTID|CLIENTSECRET)|bitwarden/sm-action|kind: *BitwardenSecret|[a-z]+\.bitwarden\.(com|eu)		Bitwarden env var name, action, CRD or host
+bitwarden	pattern	@bitwarden/(cli|sdk-napi)|bitwarden-sdk|github\.com/bitwarden/sdk-go|bitwarden\.sh|vaultwarden/server|ROCKET_TLS		Bitwarden CLI, SDK, self-hosted install or Vaultwarden
+infisical	bin	infisical	--version	Go binary. Check go version -m for tlsmlkem=0
+infisical	file	.infisical.json		Infisical CLI project file
+infisical	pattern	(app|us|eu)\.infisical\.com|INFISICAL_(TOKEN|API_URL|UNIVERSAL_AUTH_CLIENT_ID|UNIVERSAL_AUTH_CLIENT_SECRET)|kind: *InfisicalSecret|Infisical/secrets-action|infisical/infisical		Infisical host, env var name, CRD, action or self-hosted image
+infisical	pattern	@infisical/sdk|infisicalsdk|infisical-python|github\.com/infisical/go-sdk|com\.infisical:sdk|Infisical\.Sdk		Infisical SDK
+doppler	bin	doppler	--version	below 3.72.1 is built with Go below 1.24, classical
+doppler	file	doppler.yaml		Doppler setup file
+doppler	pattern	doppler run|DOPPLER_(TOKEN|PROJECT|CONFIG)|dopplerhq/(cli|cli-action|secrets-fetch-action)|kind: *DopplerSecret|api\.doppler\.com		Doppler CLI use, env var name, image, action, CRD or host
+doppler	pattern	@dopplerhq/node-sdk|doppler-sdk|DopplerHQ/doppler		Doppler SDK or Terraform provider
+teleport	bin	tsh	version	client. Hybrid by default on supported versions outside FIPS mode
+teleport	bin	tctl	version	tctl status lists each CA and its key algorithm
+teleport	file	teleport.yaml teleport.yml		Teleport config. Look for kex_algos, signature_algorithm_suite and fips
+teleport	pattern	kex_algos:|signature_algorithm_suite:|[a-z0-9-]+\.teleport\.sh|TELEPORT_(PROXY|AUTH_SERVER|IDENTITY_FILE)|teleport-actions/(setup|auth)|teleport-(cluster|kube-agent)		Teleport config key, Cloud tenant, env var name, action or Helm chart
+teleport	pattern	github\.com/gravitational/teleport|terraform\.releases\.teleport\.dev		Teleport Go API or Terraform provider
+anthropic-api	pattern	api\.anthropic\.com|"@anthropic-ai/sdk": *"|^anthropic *([=<>~!]=|\[|$)|anthropic-sdk-go|com\.anthropic:anthropic-java		Anthropic API host or SDK
+aws-bedrock	pattern	bedrock(-agent)?-runtime|bedrock-mantle|@aws-sdk/client-bedrock|@anthropic-ai/bedrock-sdk|AWS_BEARER_TOKEN_BEDROCK|CLAUDE_CODE_USE_BEDROCK		Amazon Bedrock client or host
+azure-openai	pattern	[a-z0-9-]+\.(openai\.azure\.com|services\.ai\.azure\.com|cognitiveservices\.azure\.com)|AZURE_OPENAI_(ENDPOINT|API_KEY)|AzureOpenAI\(		Azure OpenAI or Foundry endpoint
+braintrust	pattern	braintrust\.dev|BRAINTRUST_API_KEY		Braintrust logging
+chroma	pattern	trychroma\.com|chromadb/chroma|CHROMA_API_KEY|chromadb\.(Http|Cloud)Client		Chroma Cloud or server
+claude-code	bin	claude	--version
+claude-code	file	CLAUDE.md
+claude-code	pattern	ANTHROPIC_BASE_URL|apiKeyHelper|CLAUDE_CODE_CLIENT_(CERT|KEY)|anthropics/claude-code-action		Claude Code base URL, key helper or mTLS setting
+claude-code	check	In ~/.claude.json, ~/.claude/settings.json and .claude/settings.json, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file.
+codex-cli	bin	codex	--version
+codex-cli	pattern	"@openai/codex"|openai/codex-action		Codex CLI package or action
+codex-cli	check	In ~/.codex/config.toml, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file. Also report uname -s: Codex on Darwin uses Secure Transport.
+cursor	bin	cursor	--version
+cursor	bin	cursor-agent	--version
+cursor	file	.cursorrules
+cursor	check	In ~/.cursor/mcp.json and .cursor/mcp.json, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file. Also check for /Applications/Cursor.app.
+dashscope	pattern	dashscope(-intl)?\.aliyuncs\.com|maas\.aliyuncs\.com|DASHSCOPE_API_KEY		Alibaba Model Studio host
+daytona	pattern	daytona\.(io|work)|@daytona(io)?/sdk|DAYTONA_API_KEY		Daytona sandbox SDK or host
+deepinfra	pattern	api\.deepinfra\.com|DEEPINFRA_API_KEY		DeepInfra host
+deepseek-api	pattern	api\.deepseek\.com|DEEPSEEK_API_KEY		DeepSeek API host or key name
+e2b	pattern	e2b\.(app|dev)|@e2b/code-interpreter|e2b-code-interpreter|E2B_API_KEY		E2B sandbox SDK or host
+fireworks-ai	pattern	api\.fireworks\.ai|^fireworks-ai|FIREWORKS_API_KEY		Fireworks AI host or SDK
+gemini-api	pattern	generativelanguage\.googleapis\.com|aiplatform(\.[a-z]+\.rep)?\.googleapis\.com|"@google/genai": *"|^google-genai|google\.golang\.org/genai|GEMINI_API_KEY		Gemini API or Vertex AI host or SDK
+gemini-cli	bin	gemini	--version
+gemini-cli	file	GEMINI.md
+gemini-cli	pattern	"@google/gemini-cli"|GOOGLE_GEMINI_BASE_URL|google-github-actions/run-gemini-cli		Gemini CLI package or base URL
+gemini-cli	check	In ~/.gemini/settings.json and .gemini/settings.json, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file.
+github-copilot	bin	copilot	--version
+github-copilot	file	copilot-instructions.md mcp-config.json
+github-copilot	pattern	api\.(individual\.|business\.|enterprise\.)?githubcopilot\.com|models\.github\.ai|"@github/copilot"		Copilot or GitHub Models host
+groq	pattern	api\.groq\.com|"groq-sdk"|^groq *([=<>~!]=|$)|GROQ_API_KEY		Groq API host or SDK
+helicone	pattern	helicone\.ai|Helicone-Auth|HELICONE_API_KEY		Helicone gateway or API
+huggingface	pattern	from_pretrained\(|snapshot_download\(|hf_hub_download\(|HF_ENDPOINT|model_signing		Hugging Face model download or model signing
+langfuse	pattern	LANGFUSE_(BASE_URL|HOST|SECRET_KEY)|cloud\.langfuse\.com|langfuse/langfuse		Langfuse tracing or self-hosted image
+langsmith	pattern	(LANGSMITH|LANGCHAIN)_(API_KEY|ENDPOINT)|smith\.langchain\.com		LangSmith tracing
+llama-cpp	bin	llama-server	--version
+llama-cpp	pattern	llama-server|ggml-org/llama\.cpp:server|LLAMA_ARG_(HOST|PORT|SSL_KEY_FILE)		llama.cpp server command, image or env
+llama-cpp	check	Listening address of llama-server (default port 9931, 8080 before October 2026). 127.0.0.1 only means loopback.
+lm-studio	pattern	:1234/v1|@lmstudio/sdk|LMS_SERVER_HOST|lms server start		LM Studio server or client
+lm-studio	check	Look for /Applications/LM Studio.app or lms on PATH, then the listening address of the LM Studio server port (default 1234). 127.0.0.1 only means loopback, list under Not in use.
+mcp	file	.mcp.json mcp.json
+mcp	pattern	@modelcontextprotocol|"mcpServers"|\[mcp_servers\.|StreamableHTTPServerTransport|streamable_http_app|fastmcp		MCP client config or server code
+mcp	check	In .mcp.json, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file. List remote MCP hosts by name only and run the endpoint check on each.
+mistral-api	pattern	(api(\.eu|\.us)?|codestral)\.mistral\.ai|"@mistralai/mistralai"|^mistralai|MISTRAL_API_KEY		Mistral API host or SDK
+modal	pattern	\.modal\.run|api\.modal\.com|MODAL_TOKEN_ID|^import modal|^from modal import		Modal client or web endpoint
+moonshot	pattern	api\.moonshot\.(ai|cn)|MOONSHOT_API_KEY		Moonshot Kimi API host
+novita	pattern	api\.novita\.ai|NOVITA_API_KEY		Novita AI host
+nvidia-nim	pattern	(integrate|ai)\.api\.nvidia\.com|nvcr\.io/nim/|NIM_SSL_MODE|NVIDIA_API_KEY		NVIDIA NIM host, image or TLS setting
+ollama	bin	ollama	--version
+ollama	pattern	OLLAMA_HOST|:11434|ollama pull|ollama/ollama		Ollama server, client URL or image
+ollama	check	Listening address of port 11434 (lsof -nP -iTCP:11434 -sTCP:LISTEN). 127.0.0.1 or [::1] only means loopback, list under Not in use. Any other address is a finding.
+openai-api	pattern	(us\.|eu\.|mtls\.)?api\.openai\.com|"openai": *"|^openai *([=<>~!]=|\[|$)|openai/openai-go|com\.openai:openai-java|OPENAI_BASE_URL		OpenAI API host, SDK or base URL override
+openrouter	pattern	openrouter\.ai|OPENROUTER_API_KEY|@openrouter/ai-sdk-provider		OpenRouter base URL or key name
+pi	bin	pi	--version
+pi	pattern	@earendil-works/pi-coding-agent|@mariozechner/pi-coding-agent		pi coding agent package
+pi	check	In ~/.pi/agent/models.json, ~/.pi/agent/mcp.json and .pi/mcp.json, count http:// URLs whose host is not localhost, 127.0.0.1 or [::1]. Report the file and the count. Never print the file, and never open auth.json or mcp-auth.json.
+pinecone	pattern	pinecone\.io|@pinecone-database/pinecone|PINECONE_API_KEY		Pinecone host or SDK
+qdrant	pattern	cloud\.qdrant\.io|qdrant/qdrant|qdrant-client|@qdrant/js-client|QDRANT__SERVICE__		Qdrant Cloud, client or server image
+sambanova	pattern	api\.sambanova\.ai|SAMBANOVA_API_KEY		SambaNova Cloud host
+together-ai	pattern	api\.together\.(ai|xyz)|"together-ai"|^together *([=<>~!]=|$)|TOGETHER_API_KEY		Together AI host or SDK
+vllm	bin	vllm	--version
+vllm	pattern	vllm serve|vllm/vllm-openai|--ssl-(keyfile|certfile)		vLLM server command, image or TLS flags
+vllm	check	Listening address of port 8000 when a vllm process runs. vLLM binds every interface by default. 127.0.0.1 only means loopback.
+weaviate	pattern	weaviate\.cloud|weaviate-client|WEAVIATE_(URL|API_KEY)|semitechnologies/weaviate|cr\.weaviate\.io		Weaviate Cloud, client or server image
+xai-api	pattern	api\.x\.ai|^xai-sdk|XAI_API_KEY		xAI API host or SDK
+z-ai	pattern	api\.z\.ai|open\.bigmodel\.cn|zai-sdk|Z(AI|HIPUAI)_API_KEY		Z.ai or Zhipu host or SDK
+circleci	bin	circleci	version	CircleCI CLI, a Go binary
+circleci	file	circleci-runner-config.yaml		self-hosted machine runner config
+circleci	pattern	image:[[:space:]]*['"]?(cimg/[a-z0-9-]+:[A-Za-z0-9._-]+|ubuntu-2[024]04:[A-Za-z0-9._-]+)		executor image. cimg images are Ubuntu 24.04 with OpenSSL 3.0 unless the tag ends in -26.04
+circleci	pattern	CIRCLE_OIDC_TOKEN(_V2)?|CIRCLECI_CLI_TOKEN|(runner|oidc|app)\.circleci\.com|circleci\.com/api/v[12]|^[[:space:]]*-[[:space:]]*add_ssh_keys		CircleCI host, token name or SSH key step. OIDC tokens are RS256
+buildkite	bin	buildkite-agent	--version	Go binary. 3.100.0 and older have a go.mod below Go 1.24
+buildkite	file	buildkite-agent.cfg		agent config with the endpoint and signing key settings
+buildkite	pattern	(api|graphql|agent|agent-edge|packages)\.buildkite\.com|buildkiteartifacts\.com|BUILDKITE_(AGENT|API)_TOKEN|buildkite-agent (oidc request-token|tool (sign|keygen)|pipeline upload)|image:[[:space:]]*['"]?buildkite/agent		Buildkite host, token name, agent command or agent image
+buildkite	pattern	^[[:space:]]*-?[[:space:]]*[a-z0-9/_-]+#v[0-9]+\.[0-9]+\.[0-9]+:		Buildkite plugin line in a pipeline file. Plugins are cloned from GitHub over HTTPS
+kong	bin	kong	version	Four-part 3.x.y.z is Enterprise. Hybrid needs bundled OpenSSL 3.5 and a non-FIPS build
+kong	file	kong.conf kong.yml kong.yaml		Kong config or declarative file. Look for ssl_ecdh_curve, ssl_conf_command, ssl_cipher_suite and fips
+kong	pattern	KONG_(NGINX_[A-Z_]*SSL[A-Z_]*|SSL_CIPHER_SUITE|FIPS|CLUSTER_CONTROL_PLANE|PG_HOST)|nginx_(http|stream)_[a-z_]*ssl_(ecdh_curve|conf_command)|kong/kong-gateway|kong-enterprise-edition|kong-ai-gateway|image:[[:space:]]*["']?kong[:/]|FROM kong[:/]|konghq\.com/(strip-path|plugins|protocols)|kind:[[:space:]]*Kong(Plugin|ClusterPlugin|Ingress|Consumer)		Kong image, package, TLS setting or Kubernetes resource
+kong	pattern	[a-z0-9-]+\.(api|cp0?|tp0?)\.konghq\.com|cloud\.konghq\.com|\.gateways\.konggateway\.com|\.kongportals\.com		Konnect API, control plane, telemetry, Dedicated Cloud Gateway or portal host
+cockroachdb	bin	cockroach	version --build-tag	v26.2 and later offer the hybrid by default
+cockroachdb	pattern	cockroachlabs\.cloud|cockroachdb(\+[a-z0-9]+)?://|:26257([^0-9]|$)|cockroachdb/cockroach|cockroach_cluster|COCKROACH_(URL|CERTS_DIR|API_KEY)		CockroachDB host, port, image or env var name. Report hosts only
+cockroachdb	pattern	sqlalchemy-cockroachdb|django-cockroachdb|cockroachdb/cockroach-go|activerecord-cockroachdb-adapter		CockroachDB driver or adapter
+oracle-database	bin	sqlplus	-V	Oracle client. Run sqlplus -V and read the Version line for the Release Update
+oracle-database	bin	lsnrctl	version	Oracle Net listener
+oracle-database	file	sqlnet.ora listener.ora tnsnames.ora		Oracle Net config
+oracle-database	pattern	jdbc:oracle:(thin|oci)|\((PROTOCOL|protocol) *= *[Tt][Cc][Pp][Ss]?\)|TLS_KEY_EXCHANGE_GROUPS|SQLNET\.ENCRYPTION_(SERVER|CLIENT)|adb\.[a-z0-9-]+\.oraclecloud\.com		Oracle Database connection or setting. Report hosts only
+oracle-database	pattern	^oracledb([=<>~!]|$)|^cx[_-]Oracle([=<>~!]|$)|"oracledb":|com\.oracle\.database\.jdbc|ojdbc[0-9]+|Oracle\.ManagedDataAccess|godror/godror|sijms/go-ora|ruby-oci8		Oracle Database driver
+clickhouse	bin	clickhouse	--version	Bundles its own OpenSSL. 25.11+ and 25.8.23+ prefer the hybrid
+clickhouse	bin	clickhouse-server	--version	Bundles its own OpenSSL. 25.11+ and 25.8.23+ prefer the hybrid
+clickhouse	bin	clickhouse-client	--version	25.11+ offers the hybrid first
+clickhouse	pattern	[a-z0-9-]+\.[a-z0-9-]+\.(aws|gcp|azure)\.clickhouse\.cloud|jdbc:clickhouse:|<tcp_port_secure>|<interserver_https_port>|<ecdhCurve>|clickhouse/clickhouse-(server|keeper)|CLICKHOUSE_HOST		ClickHouse endpoint, setting or image
+clickhouse	pattern	clickhouse-connect|clickhouse-driver|"@clickhouse/client(-web)?":|ClickHouse/clickhouse-go|ClickHouse/ch-go|com\.clickhouse|clickhouse-jdbc		ClickHouse client. The runtime under it decides
+snowflake	bin	snow	--version	Snowflake CLI, carries its own Python connector
+snowflake	bin	snowsql	-v	SnowSQL, carries its own Python connector
+snowflake	pattern	[A-Za-z0-9_-]+\.snowflakecomputing\.com|app\.snowflake\.com|jdbc:snowflake://|SNOWFLAKE_ACCOUNT|SNOWSQL_ACCOUNT|tls_prefer_post_quantum		Snowflake account host, key name or key share setting
+snowflake	pattern	snowflake-connector-python|snowflake-sqlalchemy|snowflake-snowpark-python|dbt-snowflake|snowflake-jdbc|"snowflake-sdk":|snowflakedb/gosnowflake|Snowflake\.Data		Snowflake driver. Python 5.3.0+, JDBC 5.0.0+ and ODBC 4.5.0 send X25519 first
+snowflake	check	When a repo or config names a Snowflake account host (*.snowflakecomputing.com), run the three endpoint probes from snowflake.md on that host and read the driver version. Report the host only, never the connection string. A Universal Core driver (Python 5.3.0+, JDBC 5.0.0+, ODBC 4.5.0) without tls_prefer_post_quantum is classical with owner you.
+databricks	bin	databricks	--version	Databricks CLI, built with Go. v0.250.0 and later offer the hybrid
+databricks	file	.databrickscfg databricks.yml		Databricks CLI profile or bundle. A profile can hold a token, report the name only
+databricks	pattern	[a-z0-9-]+\.cloud\.databricks\.(com|us)|[a-z0-9.-]+\.azuredatabricks\.net|[a-z0-9.-]+\.gcp\.databricks\.com|jdbc:databricks://|DATABRICKS_HOST|DATABRICKS_SERVER_HOSTNAME		Databricks workspace host or key name
+databricks	pattern	databricks-sql-connector|databricks-connect|databricks-sdk|dbt-databricks|databricks-jdbc|"@databricks/sql":|databricks/databricks-sql-go|databricks/databricks-sdk-go		Databricks driver or SDK. The runtime under it decides
+digitalocean	bin	doctl	version	doctl, a Go binary. 2.17.0 is built with Go 1.26.10
+digitalocean	pattern	[a-z0-9-]+\.digitaloceanspaces\.com|\.ondigitalocean\.(app|com)|(api|registry)\.digitalocean\.com|\.doserverless\.co		DigitalOcean host. Spaces origin endpoints refuse the hybrid
+digitalocean	pattern	digitalocean_(spaces_bucket|loadbalancer|database_cluster|app|kubernetes_cluster|container_registry|droplet)\b|digitalocean/godo|^pydo *([=<>~!]=|$)|DIGITALOCEAN_(ACCESS_)?TOKEN|SPACES_(ACCESS_KEY_ID|SECRET_ACCESS_KEY)		DigitalOcean Terraform resource, SDK or key name
+hetzner	bin	hcloud	version	hcloud, a Go binary. 1.72.1 has go 1.26.10 in go.mod
+hetzner	pattern	[a-z0-9-]+\.your-objectstorage\.com|[a-z0-9-]+\.your-storagebox\.de|robot-ws\.your-server\.de|api\.hetzner\.(cloud|com)		Hetzner host. Object Storage and the Robot API refuse the hybrid
+hetzner	pattern	hcloud_(load_balancer[a-z_]*|server|managed_certificate|uploaded_certificate)\b|hetznercloud/hcloud-go|^hcloud *([=<>~!]=|$)|HCLOUD_TOKEN		Hetzner Terraform resource, SDK or token name
+honeycomb	bin	refinery		Honeycomb Refinery, built with Go
+honeycomb	pattern	api(\.eu1)?\.honeycomb\.io|x-honeycomb-team|HONEYCOMB_API_(KEY|ENDPOINT)		Honeycomb API host, header or key name. TLS 1.2 only
+honeycomb	pattern	"@honeycombio/[a-z-]+": *"|^honeycomb-(opentelemetry|beeline) *([=<>~!]=|$)|honeycombio/(otel-config-go|beeline-go|libhoney-go)|io\.honeycomb:honeycomb-opentelemetry		Honeycomb SDK
+splunk	bin	splunk	version	Splunk Enterprise or Universal Forwarder. Bundles its own OpenSSL
+splunk	file	inputs.conf outputs.conf		Splunk input or forwarding config
+splunk	pattern	[a-z0-9-]+\.splunkcloud\.com|[a-z0-9-]+\.signalfx\.com|SPLUNK_(HEC_TOKEN|HEC_URL|ACCESS_TOKEN|REALM)|sslVersions(ForClient)? *=|ecdhCurves *=		Splunk Cloud or Observability host, key name or TLS setting
+splunk	pattern	"splunk-logging": *"|"@splunk/otel": *"|^splunk-(sdk|opentelemetry) *([=<>~!\[]|$)|splunk-library-javalogging|splunk-otel-collector|log-driver[= ]+"?splunk|image: *splunk/(splunk|universalforwarder)		Splunk sender, Collector or image
+pagerduty	pattern	(api|events|app)(\.eu)?\.pagerduty\.com|pagerduty_configs|PAGERDUTY_(TOKEN|USER_TOKEN|CLIENT_SECRET|SERVICE_REGION)		PagerDuty host, Alertmanager receiver or key name
+pagerduty	pattern	"@pagerduty/pdjs": *"|^(pagerduty|pdpyras) *([=<>~!]=|$)|PagerDuty/go-pagerduty|source *= *"PagerDuty/pagerduty"		PagerDuty SDK or Terraform provider
+segment	pattern	api\.segment\.io|(events\.eu1|(eu1\.)?api|fn)\.segmentapis\.com|profiles(\.euw1)?\.segment\.com|cdn(-settings)?\.segment\.com		Segment Tracking, Public or Profile API host. Classical except the CDN hosts
+segment	pattern	"@segment/analytics-[a-z-]+": *"|"analytics-node": *"|^segment-analytics-python *([=<>~!]=|$)|segmentio/analytics-(go|php)|com\.segment\.analytics|gem ['"]analytics-ruby['"]|Segment\.Analytics\.CSharp|\bSEGMENT_WRITE_KEY\b		Segment SDK or write key name
+amplitude	file	ampli.json		Amplitude Ampli tracking plan config
+amplitude	pattern	(api2?|api-sr|analytics|data-api|profile-api|core|privacy|experiment|developer-api|(api|flag|cohort-v2)\.lab)(\.eu)?\.amplitude\.com|amplitude\.com/api/[23]		Amplitude API host. Ingestion and query hosts are classical, Experiment hosts are hybrid
+amplitude	pattern	"@amplitude/[a-z-]+": *"|"amplitude-js": *"|^amplitude-(analytics|experiment) *([=<>~!]=|$)|amplitude/analytics-go|com\.amplitude:|\bAMPLITUDE_API_KEY\b		Amplitude SDK or key name
+fivetran	file	hdagent.sh		Fivetran Hybrid Deployment Agent installer
+fivetran	pattern	(api|webhooks|gateway|hdt\.gateway|(ldp|hdt)\.orchestrator)\.fivetran\.com|fivetran\.com/dashboard|prod-eng-fivetran-ldp		Fivetran API, webhook or agent control host. Classical, owner vendor
+fivetran	pattern	fivetran_(connector|destination|group|webhook)[a-z_]*|fivetran/fivetran|^fivetran[-_]connector[-_]sdk *([=<>~!]=|$)|airflow-provider-fivetran|\bFIVETRAN_API_?(KEY|SECRET)\b		Fivetran Terraform resource, SDK or key name
+fivetran	check	When Fivetran reaches a database or bastion you run: check that server with postgresql.md, mysql.md or openssh.md. Fivetran's client half of the hop stays unknown.
+dbt-cloud	bin	dbt	--version	dbt Core (Python), the Rust engine or the dbt platform CLI
+dbt-cloud	file	dbt_project.yml dbt_cloud.yml		dbt project or dbt platform CLI config
+dbt-cloud	pattern	cloud\.getdbt\.com|(^|[^a-z0-9-])(emea|au|(us|eu|au|jp)[0-9])\.dbt\.com|dbtcloud_[a-z_]+|dbt-labs/dbtcloud|\bDBT_CLOUD_(TOKEN|ACCOUNT_ID|HOST_URL)\b		dbt platform host, Terraform resource or key name. Classical, owner vendor
+dbt-cloud	pattern	^dbt-(core|postgres|snowflake|bigquery|redshift|databricks) *([=<>~!]=|$)		dbt Core adapter. The adapter's driver decides the warehouse hop
+airtable	pattern	(api|content)\.airtable\.com|airtableusercontent\.com|airtable\.com/oauth2/		Airtable API, upload or attachment host. The API hosts are TLS 1.2 only
+airtable	pattern	"airtable": *"|"@airtable/blocks[a-z-]*": *"|^pyairtable *([=<>~!]=|$)|\bAIRTABLE_(API_KEY|TOKEN|ACCESS_TOKEN|PAT|BASE_ID)\b		Airtable SDK or key name
+vonage	bin	vonage		Vonage CLI
+vonage	file	.vonagerc		Vonage CLI config. Can hold an application private key
+vonage	pattern	(api|rest)(-[a-z]+)?\.nexmo\.com|api(-(us|eu|ap)(-[0-9])?)?\.vonage\.com|video\.api\.vonage\.com|api\.opentok\.com|sip-(us|eu|ap)\.vonage\.com|VONAGE_(API_KEY|API_SECRET|APPLICATION_ID|PRIVATE_KEY)		Vonage API or SIP host, or key name
+vonage	pattern	"@vonage/[a-z-]+": *"|"(nexmo|opentok)": *"|^(vonage|opentok) *([=<>~!]=|$)|vonage/vonage-go-sdk|"vonage/client(-core)?"|com\.vonage:(client|server-sdk)		Vonage or OpenTok SDK
+wasabi	pattern	[a-z0-9.-]+\.wasabisys\.com		Wasabi S3 endpoint or service host
+wasabi	pattern	provider *= *Wasabi		rclone remote on Wasabi
+netbird	bin	netbird	version	0.85.0+ can run the ML-KEM exchange, off by default. 0.60.3+ offers hybrid TLS
+netbird	pattern	netbirdio/[a-z]|NB_(SETUP_KEY|MANAGEMENT_URL|ENABLE_PQ_MLKEM|PQ_MLKEM_STRICT)|netbird (up|service) |[a-z0-9-]+\.netbird\.(io|cloud)|\.netbird\.services		NetBird image, env var name, command or host
+netbird	check	When netbird is not on PATH, look for the NetBird desktop app (in /Applications on macOS, in installed programs on Windows) and the state directory /var/lib/netbird. Report that it exists. Never read a profile file, it holds the private key.
+npm	bin	npm	--version	runs on Node. The Node that runs it decides the key exchange
+npm	file	.npmrc .yarnrc.yml package-lock.json npm-shrinkwrap.json pnpm-lock.yaml yarn.lock
+npm	pattern	^(@[A-Za-z0-9._-]+:)?registry *= *https?://|npmRegistryServer:|NPM_CONFIG_REGISTRY|COREPACK_NPM_REGISTRY|npm\.pkg\.github\.com|registry\.npmmirror\.com|repo\.yarnpkg\.com		registry override, mirror or a classical registry host
+pypi	bin	pip	--version	prints the Python that runs it. That Python's OpenSSL decides
+pypi	bin	pip3	--version	prints the Python that runs it. That Python's OpenSSL decides
+pypi	bin	uv	--version	a Rust binary with its own TLS. 0.12.4+ sends the hybrid first
+pypi	file	pip.conf .pypirc uv.toml uv.lock poetry.lock .condarc environment.yml
+pypi	pattern	^(--index-url|--extra-index-url|--trusted-host)[ =]+[^ ]|^\[\[tool\.(uv\.index|poetry\.source)\]\]|PIP_(EXTRA_)?INDEX_URL|PIP_TRUSTED_HOST|UV_(DEFAULT_INDEX|INDEX_URL|INSECURE_HOST)|pypa/gh-action-pypi-publish|bootstrap\.pypa\.io		index mirror, insecure host flag, Trusted Publishing or get-pip download
+crates-io	bin	rustup	--version	1.29.3 and older do not send the hybrid first
+crates-io	file	Cargo.lock rust-toolchain.toml rust-toolchain
+crates-io	pattern	^\[(registries|source)\.[A-Za-z0-9_-]+\]|replace-with *=|git-fetch-with-cli|CARGO_REGISTRIES_[A-Z0-9_]+_INDEX|CARGO_HTTP_SSL_VERSION|RUSTUP_DIST_SERVER|sh\.rustup\.rs|git *= *"ssh://		alternative registry, source replacement, rustup bootstrap or SSH Git dependency
+crates-io	check	When cargo exists: the libcurl line of `cargo --version --verbose`. `system ssl:(SecureTransport) LibreSSL` (macOS) and Schannel (Windows) are classical. `vendored ssl:OpenSSL/3.5` or later sends the hybrid. Ignore the separate ssl line.
+maven-central	bin	mvn	-v	Maven. The JDK it runs on decides. JDK 25.0.5+ or 27+ sends the hybrid
+maven-central	file	settings.xml gradle-wrapper.properties maven-wrapper.properties gradle-daemon-jvm.properties settings.gradle settings.gradle.kts build.sbt ivysettings.xml
+maven-central	pattern	(services|downloads|plugins|repo)\.gradle\.org|gradlePluginPortal\(\)|<mirrorOf>|jitpack\.io|repo\.spring\.io|maven\.pkg\.github\.com|https\.protocols=|toolchainVersion=		Gradle host (TLS 1.2 only), classical repository, mirror or a pinned build JVM
+oracle-cloud	bin	oci	--version	OCI CLI, runs on Python
+oracle-cloud	pattern	[a-z0-9.-]+\.(oraclecloud\.com|oci\.customer-oci\.com|ocir\.io|oraclegovcloud\.com)		OCI host. Object Storage needs a SecP256r1MLKEM768 key share
+oracle-cloud	pattern	oci_(core|load_balancer|objectstorage|kms|identity|containerengine)_[a-z_]+|oracle/oci"|oracle/oci-go-sdk|"oci-sdk"|com\.oracle\.oci\.sdk|^oci *([=<>~!]=|$)|OCI_CLI_(USER|TENANCY|KEY_FILE|REGION|PROFILE)		OCI Terraform resource, SDK or CLI variable name
+ibm-cloud	bin	ibmcloud	--version	IBM Cloud CLI
+ibm-cloud	pattern	[a-z0-9.-]+\.(cloud\.ibm\.com|appdomain\.cloud)|\b([a-z]{2}\.)?icr\.io/		IBM Cloud host. Object Storage and icr.io are classical
+ibm-cloud	pattern	qsc\.[a-z-]+\.kms\.cloud\.ibm\.com|ClientQSCConfig|KP_QSC_ALGO_|build-oqssa|opt/oqssa		Key Protect qsc endpoint or old OQS Kyber build. qsc accepts pure ML-KEM only
+ibm-cloud	pattern	IBM-Cloud/ibm"|"ibm-cloud-sdk-core"|"ibm-cos-sdk"|"@ibm-cloud/|^(ibm-cloud-sdk-core|ibm-cos-sdk|ibm-platform-services|ibm-vpc) *([=<>~!]=|$)|github\.com/IBM/(go-sdk-core|keyprotect-go-client|ibm-cos-sdk-go)|IBMCLOUD_API_KEY|(^|[^A-Z])IC_API_KEY		IBM Cloud Terraform provider, SDK or key name
+alibaba-cloud	bin	aliyun	version	Alibaba Cloud CLI, built with Go
+alibaba-cloud	bin	ossutil	version	OSS CLI. OSS region endpoints are TLS 1.2 only
+alibaba-cloud	pattern	\b(oss|ecs|kms|sts|ram|vpc|slb|alb|nlb|rds|registry(-intl)?)[a-z0-9.-]*\.aliyuncs\.com		Alibaba Cloud service host. All classical on 13 December 2026
+alibaba-cloud	pattern	alicloud_[a-z_]+|aliyun/alicloud|"@alicloud/|"ali-oss"|^(oss2|aliyun-python-sdk-[a-z0-9-]+|alibabacloud[-_][a-z0-9_-]+) *([=<>~!]=|$)|aliyun/(alibaba-cloud-sdk-go|aliyun-oss-go-sdk)|ALIBABA_CLOUD_ACCESS_KEY_ID|ALICLOUD_ACCESS_KEY		Alibaba Cloud Terraform resource, SDK or key name
+ovhcloud	bin	ovhcloud	version	OVHcloud CLI, built with Go
+ovhcloud	file	ovh.conf		python-ovh config. Report the file, never its values
+ovhcloud	pattern	\b((eu|ca)\.)?api\.ovh\.com|api\.us\.ovhcloud\.com|[a-z0-9.-]+\.(cloud|okms|k8s|container-registry)\.ovh\.(net|us)		OVHcloud host. API is TLS 1.2 only, Object Storage differs by region
+ovhcloud	pattern	ovh_cloud_project_[a-z_]+|"ovh/ovh"|github\.com/ovh/go-ovh|"@ovhcloud/node-ovh"|^ovh *([=<>~!]=|$)|OVH_(ENDPOINT|APPLICATION_KEY|APPLICATION_SECRET|CONSUMER_KEY)		OVHcloud Terraform resource, SDK or key name
