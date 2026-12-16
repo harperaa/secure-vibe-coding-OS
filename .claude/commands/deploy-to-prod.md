@@ -48,24 +48,31 @@ Parse these before Phase 1. Each argument is `--name=value`; `--headless` is a b
 
 Rules for every question in this command:
 
-1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
+1. **Argument given:** use it as the answer and do not ask. An invalid value is never used: see rule 5.
 2. **Not given, headless off:** ask exactly as written below (in a batch, only the questions still unanswered).
 3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default. In legacy mode, delete `.env.deploy-prod` (`rm -f .env.deploy-prod`) before stopping, as for any early stop.
-4. In headless mode, check before Phase 1 what every run needs (`confirm-prereqs`, `domain`, `convex-key`, and a source for the Clerk production keys, see below) and print one `MISSING_ARG` line for each that is missing, then STOP.
+4. **Headless pre-flight.** In headless mode, before Phase 1 and before any step that creates or changes anything (no secret stored, no key generated, no repo, webhook or Vercel project created, no file written), check every argument the chosen path needs. Print one `MISSING_ARG <name>` line for each that is missing, then STOP. The checks below only read:
+   - Always: `confirm-prereqs`, `domain`, `convex-key`, `push` (Phase 10 Step 1 always rewrites `vercel.json`, so Step 2 always has a change to commit), and a source for the Clerk production keys (see below; with `--from-doppler=prd`, each key must be present in Doppler `prd`: `doppler secrets get <NAME> --config prd --plain >/dev/null 2>&1 && echo present || echo absent`, never printed).
+   - `repo` when `git remote get-url origin` still points at the template repository (Phase 2 must create a repo), and `github-auth` when `gh auth status` then fails.
+   - `admin-email` when it is not given and `.env.local` has no `ADMIN_EMAIL`.
+   - `stripe` with `--stripe=now`; `CLAUDE_CODE_OAUTH_TOKEN` with `--claude-ci=push` and the variable unset.
+   - `CONVEX_DEPLOY_KEY` with `--convex-key=existing` when the key is neither in the environment nor (with `--from-doppler=prd`) in Doppler `prd`.
+   - `vercel-scope` when it is not given and `vercel teams ls` lists more than one team; a Vercel auth error there prints `MISSING_ARG vercel-login`.
+5. **Validate every argument value before Phase 1, in any mode, and before rule 4.** The whole value must match the pattern, or be one of the listed values, in the "Values" column, as given (nothing trimmed or rewritten). In headless mode or with `--repo`, `<REPO_NAME>` read back from origin in Phase 10 Step 3 must match the `--repo` pattern too (`INVALID_ARG repo`). On a mismatch print `INVALID_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further (in legacy mode there is no `.env.deploy-prod` yet to delete). A value that passes still never goes into a shell command as bare text: write it in double quotes as one separate argument (`--repo-name="<NAME>"`, `--admin-email="<ADMIN_EMAIL>"`, `--project="<REPO_NAME>"`, `--scope="<SCOPE>"`), never through `eval`, `sh -c`, `bash -c` or an unquoted expansion. The patterns admit no quote, `$`, backtick, `;`, `|`, `&`, `<`, `>`, `\` or newline, so a quoted value cannot leave its argument.
 
 | Argument | Answers | Values | Headless default |
 |---|---|---|---|
 | `--confirm-prereqs=yes` | Phase 1 "Prerequisites" | `yes` = "Yes, I'm ready to proceed" | none |
 | `--stripe=skip\|now\|configured` | Phase 1 "Stripe billing" and Phase 5 "Stripe done" | `skip` = "Skip Stripe for now" (`<SKIP_STRIPE>` true); `now` = "Set up Stripe now" (the Phase 5 walkthrough runs and asks "Stripe done"; interactive only, in headless mode it prints `MISSING_ARG stripe`); `configured` = Stripe is already connected in Clerk production: `<SKIP_STRIPE>` false, skip the walkthrough, `<STRIPE_STATUS>` = `"configured"` | `skip` |
-| `--repo=<name>` | Phase 2 "GitHub repo" and "Repo name" (asked only when origin is still the template) | "Yes, create a private repo for me" with this name (`github-setup --repo-name`) | none |
+| `--repo=<name>` | Phase 2 "GitHub repo" and "Repo name" (asked only when origin is still the template) | "Yes, create a private repo for me" with this name (`github-setup --repo-name`); matches `^[A-Za-z0-9_.-]{1,100}$`, not `.` or `..` | none |
 | `--claude-ci=skip\|push` | Phase 2b "Claude CI" (same as `/deploy-to-dev`) | `skip` = "Skip for now"; `push` = "Push my existing token", only if `CLAUDE_CODE_OAUTH_TOKEN` is set in the shell (otherwise it counts as not given; in headless mode that prints `MISSING_ARG CLAUDE_CODE_OAUTH_TOKEN`) | `skip` |
-| `--domain=<domain>` | Phase 3 "Domain" | a domain without scheme or path, not `*.vercel.app` | none |
+| `--domain=<domain>` | Phase 3 "Domain" | a domain without scheme or path: matches `^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`, contains a `.`, and does not end in `.vercel.app` | none |
 | `--from-doppler=prd` | Phase 3 "Clerk prod", "Keys ready", "Clerk PK", "Clerk SK" (and, with `--convex-key=existing`, the Phase 6 key) | Doppler mode only (`.doppler.yaml` must exist; otherwise STOP). Only `prd` is accepted: the deploy scripts read production secrets from Doppler `prd`. The keys are already in Doppler `prd`: skip collecting and storing them | none |
 | `--google-oauth=skip\|configured` | Phase 4 "Google OAuth" | `skip` = "Skip for now", `configured` = "Already configured" ("Yes, walk me through it" is interactive only) | `skip` |
 | `--convex-key=generate\|existing` | Phase 6 "Convex key" | `generate` = "Generate it for me"; `existing` = the key is already in Doppler `prd` (with `--from-doppler=prd`) or in the `CONVEX_DEPLOY_KEY` environment variable | none (security: creates a credential) |
-| `--admin-email=<email>` | Phase 9 admin email (passed as `--admin-email` to `prod-webhook` and `convex-prod-env`) | must contain `@` and `.`; wins over the value in `.env.local` | the value in `.env.local`, as today; none if not found |
-| `--push=yes\|no` | Phase 10 Step 2 commit and push | `yes` = commit `vercel.json` and push `main`; `no` = leave it for the user to handle | none (pushes to `main`) |
-| `--vercel-scope=<team>` | Phase 10 Step 3 Vercel team | a team id or slug from `vercel teams ls`; used as `<SCOPE>` even when there is only one team | none (only needed with more than one team) |
+| `--admin-email=<email>` | Phase 9 admin email (passed as `--admin-email` to `prod-webhook` and `convex-prod-env`) | matches `^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$`; wins over the value in `.env.local` | the value in `.env.local`, as today; none if not found |
+| `--push=yes\|no` | Phase 10 Step 2 commit and push | `yes` = commit `vercel.json` and push `main`; `no` = leave it for the user to handle | none (always needed: Phase 10 always rewrites `vercel.json`) |
+| `--vercel-scope=<team>` | Phase 10 Step 3 Vercel team | matches `^[A-Za-z0-9_-]{1,64}$` and is a team id or slug from `vercel teams ls`; used as `<SCOPE>` even when there is only one team | none (only needed with more than one team) |
 
 **Secret values are never arguments.** `--clerk-pk`, `--clerk-sk`, `--deploy-key` and `--webhook-secret` are not accepted, here or on the script command lines. In headless mode no question asks for a secret; each one is taken from where it already is:
 
@@ -479,21 +486,21 @@ Derive the Vercel project name from the GitHub repo name (NOT the directory name
    Run: `vercel teams ls`
    - Exactly one team → use its id as `<SCOPE>`.
    - More than one → ask the user which team with AskUserQuestion, then use that id.
-3. Run: `vercel project add <REPO_NAME> --scope=<SCOPE> 2>&1 || true` (creates the project on Vercel with the correct name; ignore errors if it already exists)
-4. Run: `vercel link --yes --project=<REPO_NAME> --scope=<SCOPE>`
+3. Run: `vercel project add "<REPO_NAME>" --scope="<SCOPE>" 2>&1 || true` (creates the project on Vercel with the correct name; ignore errors if it already exists)
+4. Run: `vercel link --yes --project="<REPO_NAME>" --scope="<SCOPE>"`
 If auth error: tell user to run `vercel login`, AskUserQuestion to confirm, retry.
 5. Connect the GitHub repo for automatic deployments on push.
    ALWAYS pass the origin URL explicitly:
-   Run: `vercel git connect "$(git remote get-url origin)" --yes --scope=<SCOPE>`
+   Run: `vercel git connect "$(git remote get-url origin)" --yes --scope="<SCOPE>"`
    This enables Vercel to auto-rebuild and redeploy when you `git push origin main`.
    The explicit URL is REQUIRED: this repo may carry both an `origin` (the user's repo) and
    an `upstream` (the template). A bare `vercel git connect --yes` can bind the PRODUCTION
    project to the template repository — shipping template code to a live site.
 
    Then VERIFY before continuing:
-   Run: `vercel project inspect <REPO_NAME> --scope=<SCOPE>` and confirm the connected
+   Run: `vercel project inspect "<REPO_NAME>" --scope="<SCOPE>"` and confirm the connected
    repo matches the `origin` basename. If it shows the template, run
-   `vercel git disconnect --yes --scope=<SCOPE>` and redo the connect.
+   `vercel git disconnect --yes --scope="<SCOPE>"` and redo the connect.
 
    If the connect itself fails, show a warning but continue — the CLI deploy will still work. User can connect manually in Vercel Dashboard → Settings → Git.
 

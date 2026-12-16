@@ -1,5 +1,6 @@
 ---
 name: security-assessment
+argument-hint: [--headless] [--mode=fresh|reassessment|auto] [--deepsec=on|off|auto] [--install-pnpm=yes|no] [extra instructions for the orchestrator]
 description: Run a comprehensive security assessment of the codebase by invoking the security orchestrator agent. Covers OWASP Top 10, authentication, authorization, injection risks, secrets exposure, dependency vulnerabilities, and secure coding patterns. Use before opening any PR, after adding new endpoints or authentication logic, or on a regular cadence. Triggers on "security assessment", "security review", "run security check", "assess security", "security scan".
 ---
 
@@ -17,9 +18,10 @@ Parse these before Step 0. Only `--headless` and the options in the table below 
 
 Rules for every question in this command:
 
-1. **Argument given:** use it as the answer and do not ask. An invalid value counts as not given.
+1. **Argument given:** use it as the answer and do not ask. The value must be exactly one of the listed values; anything else prints `INVALID_ARG <name>` on its own line and STOPS with failure, in any mode, before Step 0.
 2. **Not given, headless off:** ask exactly as written below.
 3. **Not given, headless on:** print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Every question here is a security choice (it decides what gets installed or how much of the code is scanned), so none has a headless default.
+4. **The extra instructions are text for the orchestrator, never shell input.** They are passed on only inside the orchestrator instruction; never put them, or anything taken from them, into a shell command.
 
 | Argument | Answers | Values |
 |---|---|---|

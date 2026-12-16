@@ -20,19 +20,20 @@ Parse these before Phase 1. Each argument is `--name=value`; `--headless` is a b
 
 Rules for every question in this command:
 
-1. **Argument given:** use it as the answer and do not ask. Validate it as the answer would be validated; an invalid value counts as not given.
+1. **Argument given:** use it as the answer and do not ask. An invalid value is never used: see rule 6.
 2. **Not given, headless off:** ask exactly as written below (only the questions that are still unanswered; if a batch has none left, skip the call).
 3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Security choices never have a headless default.
 4. In headless mode, check the arguments that every run needs (`admin-email`, `secrets`) before Phase 1 and print one `MISSING_ARG` line for each that is missing, then STOP.
 5. **Secret values are never arguments.** Never accept a key, secret or token on the command line, even if one is passed. To bring your own Clerk app, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` in the environment (or in Doppler `dev` of the project named after the site name, which `doppler-bootstrap` pins, with `--secrets=doppler`, or `.env.local` with `--secrets=env`) before running; `init` reads them from there. In headless mode the "Bring your own Clerk keys" questions are never asked.
+6. **Validate every argument value before Phase 1, in any mode, and before rule 4.** The whole value must match the pattern, or be one of the listed values, in the "Values" column, as given (nothing trimmed or rewritten); a headless default taken from the directory basename must match it too. On a mismatch print `INVALID_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. A value that passes still never goes into a shell command as bare text: write it in double quotes as one separate argument (`--site-name="<SITE_NAME>"`), never through `eval`, `sh -c`, `bash -c` or an unquoted expansion. The patterns admit no quote, `$`, backtick, `;`, `|`, `&`, `<`, `>`, `\` or newline, so a quoted value cannot leave its argument.
 
 | Argument | Answers | Values | Headless default |
 |---|---|---|---|
-| `--site-name=<name>` | Phase 2 "Site name" | any non-empty text | directory basename |
-| `--admin-email=<email>` | Phase 2 "Admin email" | must contain `@` and `.` | none (security) |
+| `--site-name=<name>` | Phase 2 "Site name" | matches `^[A-Za-z0-9 _.-]{1,64}$` | directory basename |
+| `--admin-email=<email>` | Phase 2 "Admin email" | matches `^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$` | none (security) |
 | `--secrets=doppler\|env` | Phase 2 "Secrets mgmt" | `doppler` = Doppler (`<USE_DOPPLER>` true), `env` = legacy `.env.local` | none (security) |
-| `--modules=none\|all\|<csv>` | Phase 2 "App shell" and the module picker | `none` = Minimal shell, `all` = All modules, or a comma list of `homepage-content`, `blog`, `dashboard-sample`, `pricing` (= "Let me pick modules" with those selected; the picker is not shown) | `none` |
-| `--convex-team=<slug>` | Phase 4 "Convex team" | a Convex team slug; when given, add `--team="<slug>"` to every `convex-setup` call in Phase 4 | none (only needed when `needsTeamSelection: true`) |
+| `--modules=none\|all\|<csv>` | Phase 2 "App shell" and the module picker | `none` = Minimal shell, `all` = All modules, or a comma list of `homepage-content`, `blog`, `dashboard-sample`, `pricing` (= "Let me pick modules" with those selected; the picker is not shown). Any other value is invalid | `none` |
+| `--convex-team=<slug>` | Phase 4 "Convex team" | a Convex team slug matching `^[a-z0-9][a-z0-9-]{0,63}$`; when given, add `--team="<slug>"` to every `convex-setup` call in Phase 4 | none (only needed when `needsTeamSelection: true`) |
 
 Questions with no argument. In headless mode each one prints the `MISSING_ARG` name shown and STOPS; the steps are interactive by nature:
 

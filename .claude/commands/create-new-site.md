@@ -45,15 +45,15 @@ Parse these before the resume check. Arguments of the form `--name=value` (and t
 
 | Argument | Answers | Values | Headless default |
 |---|---|---|---|
-| `--spec=<path>` | 0.2 "PRD file", with this path (normalized and checked as written there) | a readable PRD file in any text format (markdown or JSON); unreadable counts as not given | none |
-| `--phase=<n>` | which phase to run, then stop as if "Pause here, I'll come back later" was chosen (update `Status:` and `Notes for resume`) | `0` = Phase 0 only (elicit, write `docs/BUILD-PLAN.md`, get it approved); `1`..`N` = that phase only. It must be the next open phase of an existing plan: earlier phases accepted, this one not. Otherwise STOP with failure and say which phase is next | none: run from the next open phase to the end, as today |
+| `--spec=<path>` | 0.2 "PRD file", with this path (normalized and checked as written there) | a path matching `^[A-Za-z0-9 _./~-]{1,255}$` to a readable PRD file in any text format (markdown or JSON); unreadable counts as not given | none |
+| `--phase=<n>` | which phase to run, then stop as if "Pause here, I'll come back later" was chosen (update `Status:` and `Notes for resume`) | matches `^[0-9]{1,2}$`: `0` = Phase 0 only (elicit, write `docs/BUILD-PLAN.md`, get it approved); `1`..`N` = that phase only. It must be the next open phase of an existing plan: earlier phases accepted, this one not. Otherwise STOP with failure and say which phase is next | none: run from the next open phase to the end, as today |
 | `--auto-accept=yes` | every confirmation gate (see below) | `yes` only | none |
 
 Confirmation gates answered by `--auto-accept=yes`: the PRD extraction check (0.2 "Looks accurate"), 0.8 "Looks correct, draft the plan", 0.9 "Approve and start Phase 1", the per-phase plan confirmation (hard rule 7 and the Phase 4+ page plan), "Module X isn't installed — install it now?" (yes), the hero banner check (1.3 "Looks good — wire it in"), the headline pick (1.4: the first candidate), the blog topic list (2.3 "Approve all 10"), and the no-blog question in Phase 2 (the Recommended option). The user test gate is NOT a confirmation gate: only a person who tested the phase can accept it, so it is never auto-accepted. In headless mode it is handled like "Pause here, I'll come back later", with `Status:` set to `Awaiting user test of Phase <N>` and `Notes for resume` pointing at the Phase `<N>` user test gate (not Phase `<N+1>`), then prints `MISSING_ARG user-test` and STOPS; a later interactive run records the acceptance. In headless mode `--auto-accept=yes` also takes the option marked (Recommended) for a product question the spec leaves open, unless that question is a security choice.
 
 Rules:
 
-1. **Argument given:** use it as the answer and do not ask.
+1. **Argument given:** use it as the answer and do not ask. An invalid value is never used: see rule 7.
 2. **Not given, headless off:** ask exactly as written below.
 3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Names: `spec` (no PRD and no plan to continue), `auto-accept` (a confirmation gate), and `spec:<question header>` for a Batch A–E question the spec does not answer (e.g. `MISSING_ARG spec:Auth model`). List every `spec:` gap at once before stopping.
 4. **Security choices come only from the spec.** Auth model, payments, integrations, and each backend page's visibility, primary action and per-row authorization (0.4 and 0.7) are never filled by a default or by `--auto-accept`. An insecure deviation (hard rule 3) is never auto-approved: in headless mode it prints `MISSING_ARG deviation:<what>` and STOPS.
@@ -62,6 +62,7 @@ Rules:
    - Resume check with an existing plan: "Continue this plan" if `--spec` was not given; with `--spec`, `MISSING_ARG existing-plan`. "Start over" (destructive) is never chosen in headless mode.
    - 0.1 `NOT_INSTALLED` or `NO_ENV`: the recommended answer, abort: STOP with failure and say to run `/install` first.
    - "When you're unsure" and the 4.B clarifications: answer from the spec; anything it does not cover is `MISSING_ARG spec:<topic>`.
+7. **Validate every argument value before the resume check, in any mode.** The whole value must match the pattern, or be one of the listed values, in the "Values" column, as given (nothing trimmed or rewritten); a pitch, when given, must match `` ^[^\x00-\x1f"$`\\<>|]{1,500}$ `` (no control characters, quote, `$`, backtick, `\`, `<`, `>` or `|`). On a mismatch print `INVALID_ARG <name>` on its own line (`INVALID_ARG pitch` for the pitch) and STOP with failure: ask nothing, run nothing further. A value that passes still never goes into a shell command as bare text: the `--spec` path goes in double quotes as one value (`RAW="<path>"` in 0.2), never through `eval`, `sh -c`, `bash -c` or an unquoted expansion. The pitch, and any text taken from it or from the spec (product name, style, palette), is never written into a shell command at all: where a command needs it (the 1.3 hero prompt), Write the text to a file made with `mktemp`, pass it as `"$(cat "$PROMPT_FILE")"`, and delete the file afterwards.
 
 ## Living plan document
 
