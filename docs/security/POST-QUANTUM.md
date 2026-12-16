@@ -83,7 +83,7 @@ Timelines for context:
 
 So outbound from our functions is **expected** to be hybrid, but that is not confirmed: Vercel's rollout is still in progress, and we have not run a handshake from inside a Vercel Function. Until a probe route in a preview deployment (issue 1) or Vercel's completed rollout confirms it, treat rows 8 to 11 on Vercel as "expected hybrid, unconfirmed". Only the workstation measurement is confirmed.
 
-**Mesh.** This framework and its docs use no Tailscale, WireGuard or service mesh (`grep -ri 'tailscale|wireguard|istio|linkerd'` finds nothing). The practical meaning of "mesh" here is *hybrid PQ on every link in the table above*. Teams that add Tailscale get hybrid ML-KEM peer handshakes from v1.106 ([Tailscale](https://tailscale.com/docs/concepts/post-quantum-cryptography)).
+**Mesh.** This framework and its docs use no Tailscale, WireGuard or service mesh (`grep -rilE 'tailscale|wireguard|istio|linkerd' --exclude-dir=.claude --exclude-dir=node_modules --exclude-dir=.git .` lists only this file; `.claude/` is excluded because the vendored pq-migrate cookbooks describe those tools for other people's infrastructure). The practical meaning of "mesh" here is *hybrid PQ on every link in the table above*. Teams that add Tailscale get hybrid ML-KEM peer handshakes from v1.106 ([Tailscale](https://tailscale.com/docs/concepts/post-quantum-cryptography)).
 
 ## Changes we can make in this repo
 
