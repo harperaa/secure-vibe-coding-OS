@@ -1,6 +1,6 @@
 ---
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, AskUserQuestion
-argument-hint: [product-name-or-pitch] (optional)
+argument-hint: [product-name-or-pitch] [--headless] [--spec=<prd-file>] [--phase=<n>] [--auto-accept=yes] (all optional)
 description: Build a brand-new product on this Secure Vibe Coding OS install — homepage, blog, dashboard, and backend pages — by eliciting requirements from the user
 ---
 
@@ -10,7 +10,7 @@ You are building a brand-new product on this repo (a Secure Vibe Coding OS insta
 
 ## Hard rules (apply to every phase)
 
-1. **Never make assumptions about behavior, data, or auth.** When in doubt, stop and `AskUserQuestion`. The whole point of this command is that the answers are coming from the user, not your guesses.
+1. **Never make assumptions about behavior, data, or auth.** When in doubt, stop and `AskUserQuestion`. The whole point of this command is that the answers are coming from the user, not your guesses. (In headless mode the answers come from the arguments and the spec; see "Arguments". Gaps stop the run, they are never guessed.)
 2. **Default to this repo's stack** (Next.js App Router, Convex, Clerk, Tailwind, shadcn/ui, Doppler/.env.local for secrets). If the user asks for a different stack (Postgres directly, NextAuth, custom Node server, etc.), explain that the OS is built around Convex+Clerk and propose the Convex+Clerk equivalent — only deviate on explicit approval.
 3. **Always recommend the more secure option.** If the user asks for something that weakens posture (disable CSRF, skip auth on a route, embed arbitrary third-party scripts, hardcode secrets, accept raw HTML, public-by-default storage, etc.), explain the risk, propose the secure alternative, and only proceed with the insecure path on explicit confirmation — and log the deviation in the plan doc's `Deviations` section.
 4. **Consult the security skills** in `.claude/skills/security/` for every change that touches an attack surface. Map work to skills:
@@ -34,6 +34,35 @@ You are building a brand-new product on this repo (a Secure Vibe Coding OS insta
 ```
 
 The argument is **optional**. If provided, treat it as either a product name or a short elevator pitch — Phase 0 will use it to seed the first round of elicitation. If omitted, Phase 0 starts with a blank slate.
+
+## Arguments
+
+Raw arguments: `$ARGUMENTS`
+
+Parse these before the resume check. Arguments of the form `--name=value` (and the bare switch `--headless`) are options; the rest of the text is the pitch described above, and everywhere below "`$ARGUMENTS`" means that pitch without the options. With no options and headless mode off, run every phase exactly as written below.
+
+**Headless mode** is on when `--headless` is present or `printenv SVCOS_HEADLESS` prints `1`.
+
+| Argument | Answers | Values | Headless default |
+|---|---|---|---|
+| `--spec=<path>` | 0.2 "PRD file", with this path (normalized and checked as written there) | a path matching `^[A-Za-z0-9 _./~-]{1,255}$` to a readable PRD file in any text format (markdown or JSON); unreadable counts as not given | none |
+| `--phase=<n>` | which phase to run, then stop as if "Pause here, I'll come back later" was chosen (update `Status:` and `Notes for resume`) | matches `^[0-9]{1,2}$`: `0` = Phase 0 only (elicit, write `docs/BUILD-PLAN.md`, get it approved); `1`..`N` = that phase only. `0` needs no existing plan (it creates `docs/BUILD-PLAN.md`); with a plan already there, Phase 0 must still be open. `1`..`N` must be the next open phase of an existing plan: earlier phases accepted, this one not. Otherwise STOP with failure and say which phase is next | none: run from the next open phase to the end, as today |
+| `--auto-accept=yes` | every confirmation gate (see below) | `yes` only | none |
+
+Confirmation gates answered by `--auto-accept=yes`: the PRD extraction check (0.2 "Looks accurate"), 0.8 "Looks correct, draft the plan", 0.9 "Approve and start Phase 1", the per-phase plan confirmation (hard rule 7 and the Phase 4+ page plan), "Module X isn't installed — install it now?" (yes), the hero banner check (1.3 "Looks good — wire it in"), the headline pick (1.4: the first candidate), the blog topic list (2.3 "Approve all 10"), and the no-blog question in Phase 2 (the Recommended option). The user test gate is NOT a confirmation gate: only a person who tested the phase can accept it, so it is never auto-accepted. In headless mode it is handled like "Pause here, I'll come back later", with `Status:` set to `Awaiting user test of Phase <N>` and `Notes for resume` pointing at the Phase `<N>` user test gate (not Phase `<N+1>`), then prints `MISSING_ARG user-test` and STOPS; a later interactive run records the acceptance. In headless mode `--auto-accept=yes` also takes the option marked (Recommended) for a product question the spec leaves open, unless that question is a security choice.
+
+Rules:
+
+1. **Argument given:** use it as the answer and do not ask. An invalid value is never used: see rule 7.
+2. **Not given, headless off:** ask exactly as written below.
+3. **Not given, headless on:** use the "Headless default" from the table if there is one. Otherwise print `MISSING_ARG <name>` on its own line and STOP with failure: ask nothing, run nothing further. Names: `spec` (no PRD and no plan to continue), `auto-accept` (a confirmation gate), and `spec:<question header>` for a Batch A–E question the spec does not answer (e.g. `MISSING_ARG spec:Auth model`). List every `spec:` gap at once before stopping.
+4. **Security choices come only from the spec.** Auth model, payments, integrations, and each backend page's visibility, primary action and per-row authorization (0.4 and 0.7) are never filled by a default or by `--auto-accept`. An insecure deviation (hard rule 3) is never auto-approved: in headless mode it prints `MISSING_ARG deviation:<what>` and STOPS.
+5. **Secrets are never arguments.** A missing `GEMINI_API_KEY` in headless mode prints `MISSING_ARG GEMINI_API_KEY` (set it in Doppler or `.env.local`).
+6. Headless answers for the other questions with no argument:
+   - Resume check with an existing plan: "Continue this plan" if `--spec` was not given; with `--spec`, `MISSING_ARG existing-plan`. "Start over" (destructive) is never chosen in headless mode.
+   - 0.1 `NOT_INSTALLED` or `NO_ENV`: the recommended answer, abort: STOP with failure and say to run `/install` first.
+   - "When you're unsure" and the 4.B clarifications: answer from the spec; anything it does not cover is `MISSING_ARG spec:<topic>`.
+7. **Validate every argument value before the resume check, in any mode.** The whole value must match the pattern, or be one of the listed values, in the "Values" column, as given (nothing trimmed or rewritten, except that one matched pair of outer double quotes around the pitch, as in the Usage examples, is a delimiter and is removed first); a pitch, when given, must match `` ^[^\x00-\x1f"$`\\<>|]{1,500}$ `` (no control characters, quote, `$`, backtick, `\`, `<`, `>` or `|`). On a mismatch print `INVALID_ARG <name>` on its own line (`INVALID_ARG pitch` for the pitch) and STOP with failure: ask nothing, run nothing further. A value that passes still never goes into a shell command as bare text: the `--spec` path goes in double quotes as one value (`RAW="<path>"` in 0.2), never through `eval`, `sh -c`, `bash -c` or an unquoted expansion. The pitch, and any text taken from it or from the spec (product name, style, palette), is never written into a shell command at all: where a command needs it (the 1.3 hero prompt), Write the text to a file made with `mktemp`, pass it as `"$(cat "$PROMPT_FILE")"`, and delete the file afterward.
 
 ## Living plan document
 
@@ -481,12 +510,24 @@ git checkout -b feat/build-1-homepage
 
 Use the exact prompt persisted in `docs/BUILD-PLAN.md` under "Hero banner plan". Prompt template (fill from the plan):
 
+```text
+<product-name> <style from D.1> — <backend hint from D.3>, <palette from D.2>, 16:9, no text in image, clean modern composition
+```
+
+The prompt is text from the user, the pitch or the PRD, so in every mode it never goes into the command line itself (see "Arguments" rule 7):
+
+1. Run `mktemp` and note the path it prints as `<PROMPT_FILE>`.
+2. Write the filled-in prompt into `<PROMPT_FILE>` with the Write tool (not with `echo`, `printf` or a heredoc).
+3. Run:
+
 ```bash
 # Doppler mode
-doppler run -- node scripts/generate-image.js "<product-name> <style from D.1> — <backend hint from D.3>, <palette from D.2>, 16:9, no text in image, clean modern composition" "public/landing/hero.jpg" --aspect-ratio 16:9
+doppler run -- node scripts/generate-image.js "$(cat "<PROMPT_FILE>")" "public/landing/hero.jpg" --aspect-ratio 16:9
 # Legacy mode
-node scripts/generate-image.js "<...same prompt...>" "public/landing/hero.jpg" --aspect-ratio 16:9
+node scripts/generate-image.js "$(cat "<PROMPT_FILE>")" "public/landing/hero.jpg" --aspect-ratio 16:9
 ```
+
+4. After the hero is accepted or skipped, `rm -f "<PROMPT_FILE>"`. A "Regenerate with a tweak" edits the same file.
 
 If the script reports `GEMINI_API_KEY is not set`, follow the missing-key flow documented in `.claude/commands/create-blog.md` (offer "I'll add it" or "I'll paste it here, you handle it" — never echo the key back in chat).
 
