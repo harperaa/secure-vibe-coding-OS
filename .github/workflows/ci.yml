@@ -150,3 +150,48 @@ jobs:
       - name: Build (legacy)
         if: github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && env.DOPPLER_TOKEN == ''
         run: npm run build
+
+  # ■■ Job 5: Semgrep static analysis (runs immediately, in parallel) ■■
+  # Deterministic per-PR version of the Semgrep pass the security-scanner agent
+  # runs during /security-assessment. `p/default` is the registry's recommended
+  # ruleset — the same rules `--config=auto` picks for this repo, without the
+  # metrics upload that `auto` requires. Only ERROR severity fails the job.
+  # Silence a confirmed false positive with a `// nosemgrep: <rule-id>` comment
+  # that says why, never by widening the rule selection.
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned to full commit SHAs, not tags (see the Doppler step in `build`).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - run: pip install semgrep==1.188.0
+      - name: Semgrep (ERROR severity fails)
+        run: semgrep scan --config p/default --severity ERROR --error --metrics off
+
+  # ■■ Job 6: Secrets scan (runs immediately, in parallel) ■■■■■■■■■■■■
+  # Same check as the Husky pre-commit hook from /setup-hooks, over every
+  # tracked file. Known example values (teaching content, test fixtures) are
+  # recorded in .secrets.baseline; .claude/, docs/ and templates/ are excluded
+  # there. A new secret fails the job. To accept a reviewed false positive:
+  #   detect-secrets scan --baseline .secrets.baseline && detect-secrets audit .secrets.baseline
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - run: pip install detect-secrets==1.5.0
+      - name: detect-secrets (new secrets fail)
+        run: |
+          git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline && exit 0
+          # The hook also exits 1 when it only refreshed the line numbers of
+          # already-baselined examples (an edit above them moved them). That is
+          # not a new secret, so re-check against the refreshed baseline: any
+          # new secret still fails here.
+          if git diff --quiet -- .secrets.baseline; then exit 1; fi
+          echo "::warning file=.secrets.baseline::Line numbers in .secrets.baseline are stale. Refresh with: detect-secrets scan --baseline .secrets.baseline"
+          git add .secrets.baseline
+          git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
