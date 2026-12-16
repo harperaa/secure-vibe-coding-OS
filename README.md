@@ -25,6 +25,7 @@ See two sample course modules, in the docs folder.
 - 👑 **Admin Pages** - Environment-based admin role with Security Monitoring dashboard (admin-only access)
 - 🔒 **CSRF Protection** - Built-in Cross-Site Request Forgery protection with HMAC-SHA256
 - 🔐 **Security Headers** - Automatic security headers (CSP, X-Frame-Options, HSTS)
+- 🧬 **Post-quantum readiness** - Hybrid post-quantum key exchange (`X25519MLKEM768`) where the platform supports it; which links are hybrid, which are still classical and vendor-dependent, and the plan are in [`docs/security/POST-QUANTUM.md`](docs/security/POST-QUANTUM.md)
 - 🚦 **Rate Limiting** - IP-based rate limiting (5 requests/minute) to prevent abuse
 - ✅ **Input Validation** - Zod-based validation with XSS sanitization
 - 🛡️ **Secure Error Handling** - Environment-aware error responses (no data leakage)
