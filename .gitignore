@@ -87,3 +87,9 @@ packages/*/node_modules
 # inherited DEPLOYMENT-DEV.md would look "already deployed".
 docs/INSTALL.md
 docs/DEPLOYMENT-DEV.md
+
+# Post-quantum status tracker (scripts/pq-status.mjs). It lists this site's
+# classical-only links, so it stays local by default. A team with a private
+# repo may remove these two lines to share tracking.
+docs/security/pq-status.json
+docs/security/PQ-STATUS.md

@@ -422,7 +422,7 @@ Your application will be available at `http://localhost:3000`.
 
 ## 🔀 Git Workflow Commands
 
-Secure Vibe Coding OS ships with 11 slash commands that cover the full development lifecycle. Run them from Claude Code (`claude` in your terminal).
+Secure Vibe Coding OS ships with 12 slash commands that cover the full development lifecycle. Run them from Claude Code (`claude` in your terminal).
 
 ```
 /create-feature-branch [purpose]   Start new work from latest main
@@ -436,6 +436,10 @@ Secure Vibe Coding OS ships with 11 slash commands that cover the full developme
 /sync-testing-branch               Merge main into testing (safe for shared branch)
 /status                            Plain-English summary of current state
 /security-assessment               Run comprehensive security assessment via agents
+                                   (includes a read-only post-quantum phase; --pq=off skips it)
+/pq-migrate [scan|migrate]         Post-quantum key exchange check of the site, vendors and repo:
+                                   scan is read-only, migrate applies only fixes you confirm;
+                                   results tracked in docs/security/pq-status.json (gitignored)
 ```
 
 ### Everyday Workflow
