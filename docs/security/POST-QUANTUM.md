@@ -33,7 +33,7 @@ Measured state of a Secure Vibe Coding OS site on 2026-12-15:
 
 | Claim | Finding | Source |
 |---|---|---|
-| "Frontier AI labs found weaknesses in RSA/ECC" | **Unverified, and the primary sources say something different.** In late November 2026 Anthropic published AI-found theoretical results on Module-LWE, the lattice problem behind ML-KEM and ML-DSA. They are not results on RSA/ECC. Anthropic and OpenAI say the results "do not affect NIST's post-quantum standards and they aren't an immediate threat". NCSC and Cloudflare say the same. | [Anthropic/OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) (2026-12-05), [NCSC](https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research) (2026-12-01), [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) (2026-12-01) |
+| "Frontier AI labs found weaknesses in RSA/ECC" | **Unverified: no primary source names RSA or ECC.** Two separate things happened. (1) Anthropic and OpenAI's joint statement (2026-12-05) says their models found weaknesses that "are in the underlying mathematics and have always existed", that they "do not affect NIST's post-quantum standards and they aren't an immediate threat", and moves their own migration to the first half of 2027. It does not name the affected algorithms. (2) Separately, in late November 2026 Anthropic published theoretical results on Module-LWE, the lattice problem behind ML-KEM and ML-DSA. NCSC and Cloudflare say those do not threaten deployed systems. | [Anthropic/OpenAI joint statement](https://www.anthropic.com/news/joint-statement-cryptography) (2026-12-05), [NCSC](https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research) (2026-12-01), [Cloudflare](https://blog.cloudflare.com/pq-is-still-safe/) (2026-12-01) |
 | "Industry urged immediate PQ migration" | **True.** ONCD/NSA/CISA joint statement (2026-12-02): speed up PQC readiness, with no "immediate and widespread threat". Industry joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Meta, Microsoft, OpenAI and Oracle: "accelerate the migration as soon as possible". NIST: a more aggressive deprecation timeline is coming "soon". | [CISA](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities), [industry statement](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography), [NIST pqc-forum](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/Aq0IjvQM0yg/m/0D7l-sDIDgAJ) (2026-12-03) |
 | "Chromium shipped hybrid PQ" | **True.** On by default from Chrome 124 (Kyber); Chrome 131 switched to ML-KEM. Firefox 132+ and Apple OS 26 also offer `X25519MLKEM768`. | [blink-dev intent](https://groups.google.com/a/chromium.org/g/blink-dev/c/6xfaov3Z4yo), [Google security blog](https://security.googleblog.com/2024/09/a-new-path-for-kyber-on-web.html), [Apple](https://support.apple.com/en-us/122756) |
 | "Cloudflare plans full PQ by end of 2027" | **True.** The target moved from 2029 to 2027, including authentication. | [Project Quantum Leap](https://blog.cloudflare.com/project-quantum-leap/) (2026-12-03), [Cloudflare docs](https://developers.cloudflare.com/ssl/post-quantum-cryptography/) |
@@ -45,7 +45,7 @@ Timelines for context:
 
 ## Exposure map
 
-"Measured" means a real handshake on 2026-12-15 (method below). "Inferred" means it follows from a measured fact plus a cited vendor statement. Hosts in the repo are placeholders, so `secure-vibe-coding-os.vercel.app` (the reference site) stands in for "our site", and `example.convex.cloud` / `example.clerk.accounts.dev` stand in for per-project hosts. Those resolve to the same vendor edge as every project.
+"Measured" means a real handshake on 2026-12-15 (method below). The "hybrid+X25519" probe sends both key shares, as browsers do. "Inferred" means it follows from a measured fact plus a cited vendor statement. Hosts in the repo are placeholders, so `secure-vibe-coding-os.vercel.app` (the reference site) stands in for "our site", and `example.convex.cloud` / `example.clerk.accounts.dev` stand in for per-project hosts. Those resolve to the same vendor edge as every project.
 
 | # | Link / component | Current algorithm | Hybrid-PQ status | Who controls it | Action for us | Priority |
 |---|---|---|---|---|---|---|
@@ -55,7 +55,7 @@ Timelines for context:
 | 4 | Browser → Cloudflare Turnstile (`challenges.cloudflare.com`, used by Clerk bot protection) | **Measured:** `X25519MLKEM768` | ✅ Hybrid | Cloudflare | None | Low |
 | 5 | Browser → Stripe.js / Checkout (`js.stripe.com`, `checkout.stripe.com`, `m.stripe.com`) | **Measured:** `X25519MLKEM768` | ✅ Hybrid | Stripe | None | Low |
 | 6 | Browser → Stripe API (`api.stripe.com`, which Stripe.js calls for card entry; allowed in our CSP `connect-src`) | **Measured:** hybrid-only offer refused (alert 40); falls back to `X25519` | ❌ Classical | Stripe ([blog](https://stripe.com/blog/pqc): PQ on API and Dashboard "by end of 2026") | Track; re-measure in January 2027 (issue 4) | **High** (payment data), vendor-blocked |
-| 7 | Browser → `hooks.stripe.com` (3-D Secure frames, CSP `frame-src`) | **Measured:** accepts a hybrid-only offer, but **picked `X25519` when offered both** (one earlier hybrid-only probe was refused: inconsistent across edges) | ⚠️ Partial | Stripe | Track with row 6 | Medium, vendor-blocked |
+| 7 | Browser → `hooks.stripe.com` (3-D Secure frames, CSP `frame-src`) | **Measured, inconsistent across Stripe's edges:** a hybrid-only offer was accepted in 1 of 3 runs and refused (alert 40) in 2; whenever `X25519` was also offered, it **picked `X25519`** | ⚠️ Partial | Stripe | Track with row 6 | Medium, vendor-blocked |
 | 8 | Vercel Function (Node 24) → Clerk Backend API (`api.clerk.com`) | **Measured** with Node 24.22.1 default client: `X25519MLKEM768`. Vercel runtime itself: **inferred** (below) | ✅ Hybrid | Us (Node version) + Clerk | Keep the Node floor (issue 3) | Medium |
 | 9 | Vercel Function / build → Doppler (`api.doppler.com`; `lib/secrets.ts` runtime fetch, `scripts/vercel-prebuild.mjs`) | **Measured** (Node 24 client): `X25519MLKEM768` | ✅ Hybrid | Us (Node) + Doppler | None; this link carries every secret, so keep it in `pq-check` | Medium |
 | 10 | Vercel Function → Convex (`ConvexHttpClient`, `fetchQuery`) | **Measured** (Node 24 client): `X25519MLKEM768` | ✅ Hybrid | Us (Node) + Convex | None | Low |
@@ -64,7 +64,7 @@ Timelines for context:
 | 13 | Clerk/Svix → our webhook (`<deployment>.convex.site/clerk-users-webhook`) | Our endpoint **measured** `X25519MLKEM768` (`example.convex.site`); the Svix sender's client stack is unknown | ❓ Unknown (sender side) | Svix/Clerk | Track | Low |
 | 14 | Clerk Billing → Stripe (vendor to vendor) | Not observable | ❓ Unknown | Clerk + Stripe | Track with row 6 | Low |
 | 15 | Clerk session JWT (`RS256`), verified by Convex and `@clerk/nextjs` | **Measured** JWKS (`clerk.clerk.com`): two `RS256` keys, RSA 2048 and RSA 3072. Convex JWT template lifetime 300 s (`scripts/setup.mjs`) | Signature; not HNDL | Clerk ([PQ session tokens planned Q1 2027](https://clerk.com/docs/guides/how-clerk-works/security/post-quantum-cryptography); [RSA 3072 for new apps](https://clerk.com/changelog/2026-12-04-rsa-3072-signing-keys)) | Don't pin `CLERK_JWT_KEY`; keep tokens short-lived; track (issue 5) | Low now |
-| 16 | Webhook signatures: Svix (Clerk) `v1` HMAC-SHA256 ([docs](https://docs.svix.com/receiving/verifying-payloads/how)); Stripe `Stripe-Signature` v1 HMAC-SHA256 ([docs](https://docs.stripe.com/webhooks/signature)) | Symmetric | ✅ PQ-adequate | Vendors + us (secret storage) | Keep `whsec_` secrets in Doppler only | None |
+| 16 | Webhook signatures: Svix (Clerk) `v1` HMAC-SHA256 ([docs](https://docs.svix.com/receiving/verifying-payloads/how)); Stripe `Stripe-Signature` v1 HMAC-SHA256 ([docs](https://docs.stripe.com/webhooks/signature)) | Symmetric | ✅ PQ-adequate | Vendors + us (secret storage) | Keep `whsec_` secrets out of code and logs. Doppler is the source of truth, but Convex verifies Clerk webhooks with `CLERK_WEBHOOK_SECRET` from its **own** environment (`convex/http.ts`), so the secret must also be mirrored to Convex (`/install` and `scripts/sync-convex-env.mjs` do this) | None |
 | 17 | TLS certificates (all hosts above) | **Measured** signatures: RSA-PSS (Vercel, Stripe, GitHub objects), ECDSA P-256 (Clerk, Convex, Cloudflare, npm, GitHub), ECDSA P-384 (Doppler) | Signature; not HNDL | CAs and vendors. Chrome stops trusting P-256 *CA* keys on [2027-03-15](https://groups.google.com/a/ccadb.org/g/public/c/E4M_IG6VT_o) (leaf keys unaffected) | None; track WebPKI ML-DSA | Low |
 | 18 | App crypto: CSRF token (`packages/secure-vibe-runtime/src/csrf.ts`) | HMAC-SHA256 over a 32-byte random nonce; `CSRF_SECRET` must be ≥32 chars, generated as 32 random bytes (`scripts/deploy.mjs`) | ✅ PQ-adequate | Us | None | None |
 | 19 | App secrets (`SECURITY_LOG_KEY`, `SESSION_SECRET`, revalidate token) | `crypto.randomBytes(32)` = 256 bits; constant-time comparison (`convex/security.ts`) | ✅ PQ-adequate | Us | None | None |
@@ -81,7 +81,7 @@ Timelines for context:
 - [OpenSSL 3.5's default key shares are `X25519MLKEM768` and `X25519`](https://openssl-library.org/news/openssl-3.5-notes).
 - Vercel [says](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography) (2026-12-03) it is "gradually enabling" hybrid outbound for its managed Node runtimes and has patched earlier Node 22/24 builds.
 
-So outbound from our functions is hybrid by inference, not by a handshake from inside Vercel. A probe route in a preview deployment would confirm it; that is optional (issue 1).
+So outbound from our functions is **expected** to be hybrid, but that is not confirmed: Vercel's rollout is still in progress, and we have not run a handshake from inside a Vercel Function. Until a probe route in a preview deployment (issue 1) or Vercel's completed rollout confirms it, treat rows 8 to 11 on Vercel as "expected hybrid, unconfirmed". Only the workstation measurement is confirmed.
 
 **Mesh.** This framework and its docs use no Tailscale, WireGuard or service mesh (`grep -ri 'tailscale|wireguard|istio|linkerd'` finds nothing). The practical meaning of "mesh" here is *hybrid PQ on every link in the table above*. Teams that add Tailscale get hybrid ML-KEM peer handshakes from v1.106 ([Tailscale](https://tailscale.com/docs/concepts/post-quantum-cryptography)).
 
@@ -90,7 +90,7 @@ So outbound from our functions is hybrid by inference, not by a handshake from i
 | Change | Size | Notes |
 |---|---|---|
 | Keep `engines.node` at `>=24.15.0` (OpenSSL 3.5.5), never lower than 24.5.0 / 22.20.0; add a `.nvmrc` with `24` so local machines match | Small | Already true; this documents *why* the floor is a PQ control. No `ecdhCurve`/groups option anywhere (setting one replaces Node's hybrid default) |
-| `scripts/pq-check.mjs`: real handshakes to the deployed site and each vendor host, reporting the negotiated group. Non-zero exit only for classical links we control; vendor links are reported | Medium | No new dependencies (`node:tls` `getEphemeralKeyInfo()` returns `{"type":"TLSGroup","name":"X25519MLKEM768"}` on Node 24) |
+| `scripts/pq-check.mjs`: real handshakes to the deployed site and each vendor host, reporting the negotiated group. Non-zero exit only for classical links we control; vendor links are reported | Medium | No new dependencies. `node:tls` `getEphemeralKeyInfo()` names the hybrid group (`{"type":"TLSGroup","name":"X25519MLKEM768"}`) only from [Node 24.19.0](https://github.com/nodejs/node/pull/64119) ("tls: report negotiated TLS groups"). On Node 24.15 to 24.18 (our floor is 24.15.0) it cannot name a hybrid group, so the check must report such a result as "unknown: run on Node ≥24.19 to confirm", never as classical |
 | SSH guidance for developers: add `KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512` under `Host *` in `~/.ssh/config` (macOS overrides Apple's `apple.conf` order); verify with `ssh -v -T git@github.com 2>&1 \| grep 'kex: algorithm'` | Small | Developer opt-in doc change; we never edit a user's SSH config automatically |
 | Prefer git over SSH for GitHub remotes in setup docs | Small | GitHub HTTPS is classical; SSH is hybrid |
 | CSP, HSTS, security headers | None | Unaffected by key exchange |
@@ -102,7 +102,7 @@ Not proposed (speculative or not ours): forcing hybrid-only on outbound calls (b
 
 | Item | Vendor status | Re-check |
 |---|---|---|
-| Stripe API hybrid key exchange (`api.stripe.com`, `files.stripe.com`, `hooks.stripe.com` preference) | [stripe.com/blog/pqc](https://stripe.com/blog/pqc): "by end of 2026" | January 2027 |
+| Stripe API hybrid key exchange (`api.stripe.com`; `files.stripe.com` and `hooks.stripe.com` behave inconsistently across edges) | [stripe.com/blog/pqc](https://stripe.com/blog/pqc): "by end of 2026" | January 2027 |
 | Clerk PQ session-token signatures | [Clerk PQ page](https://clerk.com/docs/guides/how-clerk-works/security/post-quantum-cryptography): planned Q1 2027 | Q1 2027; confirm Convex accepts the new `alg` |
 | GitHub HTTPS hybrid key exchange | None published; SSH done ([changelog](https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/)) | Quarterly |
 | Vercel Functions outbound rollout; PQ certificates (2027) | [Vercel NSA response](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography) | Quarterly |
@@ -153,13 +153,15 @@ Repo [`disler/post-quantum-cryptography-migrator`](https://github.com/disler/pos
 Tools: Homebrew OpenSSL 4.1.0, Node v24.22.1 (OpenSSL 3.5.9), OpenSSH 10.3p1 (macOS). Probes were TLS/SSH handshakes to public hostnames only.
 
 ```bash
-# Server support (hybrid-only offer) and what a modern client gets (hybrid + X25519)
+# Server support (hybrid-only offer) and what a browser-like client gets (both key shares sent;
+# a plain "A:B" list sends only the first key share, hence the '*' markers)
 openssl s_client -connect HOST:443 -servername HOST -tls1_3 -groups X25519MLKEM768 -brief </dev/null
-openssl s_client -connect HOST:443 -servername HOST -tls1_3 -groups X25519MLKEM768:X25519 -brief </dev/null
+openssl s_client -connect HOST:443 -servername HOST -tls1_3 -groups '*X25519MLKEM768:*X25519' -brief </dev/null
 # -> "Negotiated TLS1.3 group: X25519MLKEM768"  or  "Peer Temp Key: X25519" / "SSL alert number 40"
 
 # Node's default client (no TLS options): tls.connect({host, servername: host, port: 443}),
 # then socket.getEphemeralKeyInfo() -> {"type":"TLSGroup","name":"X25519MLKEM768"} or {"type":"ECDH","name":"X25519"}
+# (the TLSGroup form needs Node >= 24.19.0)
 
 # SSH
 ssh -v -T -o BatchMode=yes git@github.com 2>&1 | grep 'kex: algorithm'
