@@ -36,7 +36,7 @@ grep -nE '"destination": *"https?://' vercel.json  # rewrites to origins outside
 
 ## Verify
 
-Rerun the endpoint check against each custom domain. For functions, deploy a preview with a temporary route that returns `process.versions.openssl` and the `kex=` line from `fetch('https://www.cloudflare.com/cdn-cgi/trace')`. `kex=X25519MLKEM768` is `pq`. Remove the route after.
+Rerun the endpoint check against each custom domain. For functions (`remote`, ask first: this creates a deployment), deploy a preview with a temporary route that returns `process.versions.openssl` and the `kex=` line from `fetch('https://www.cloudflare.com/cdn-cgi/trace')`. `kex=X25519MLKEM768` is `pq`. Remove the route after.
 
 ## Quiet failures
 

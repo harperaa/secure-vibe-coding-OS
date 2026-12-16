@@ -99,6 +99,15 @@ brand-new repo. A real prior DeepSec finding shows up as
     `revalidate` them and `process --diff` only the changed files; Semgrep still runs
     a full scan, and threat modeling, tracing, and reporting still run fresh.
 
+**Step 2b — Post-quantum phase (`--pq=on|off`, default on).**
+
+If `$ARGUMENTS` contains `--pq=off`, append ` — PQ: OFF` to the Step 3 instruction;
+otherwise append ` — PQ: ON`. With PQ on, the orchestrator runs the read-only pq-migrate
+scan (site + repo, never machine-wide) after vulnerability discovery, updates
+`docs/security/PQ-STATUS.md`, and the report gets a "Post-quantum readiness" section. It
+runs even when DeepSec or Semgrep is skipped. Set `PQ_SITE_URLS` (space-separated URLs)
+to include your deployed site; without it only vendor links and this runtime are checked.
+
 **Step 3 — Invoke the orchestrator with the chosen mode.**
 
 Invoke the security orchestrator agent with exactly one of these instructions:

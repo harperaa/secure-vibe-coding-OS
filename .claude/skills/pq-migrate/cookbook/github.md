@@ -47,7 +47,7 @@ Hosts, 8 December 2026, hybrid-only offer with `-tls1_3`:
 ## Fix
 
 1. `local` Workflows on `ubuntu-24.04`, `ubuntu-22.04` or `macos-15`: move to `ubuntu-26.04` or `ubuntu-latest`. Show the diff. Jobs with `container:` need a base image with OpenSSL 3.5+ and OpenSSH 9.9+.
-2. `local` macOS runners and laptops: add `KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512` to `~/.ssh/config` in a job step, as in [openssh.md](openssh.md) fix 3.
+2. `local` macOS runners and laptops: add `KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512` to `~/.ssh/config` in a job step, as in [openssh.md](openssh.md) fix 3. On a laptop, show the line, back up `~/.ssh/config` and add it only after the user confirms.
 3. `local` Git over HTTPS to GitHub stays classical on any client. Switch remotes to SSH as in [curl-git-https.md](curl-git-https.md) fix 2.
 4. `key` `actions/checkout` clones over HTTPS. To clone over SSH, create an Ed25519 deploy key, store it as a secret and pass it as `ssh-key:`. Weigh this against a long-lived secret in CI `[inferred]`.
 5. `remote` Enterprise Server: upgrade to 3.24 when it ships. Take a backup-utils snapshot first. Rollback is restoring that snapshot `[inferred]`.

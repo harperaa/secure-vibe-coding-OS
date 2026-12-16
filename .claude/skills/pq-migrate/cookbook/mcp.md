@@ -14,7 +14,7 @@ MCP has two transports. stdio runs the server as a local child process and sends
 ## Check
 
 ```bash
-grep -rhoE 'https?://[^/"'"'"' ]+' .mcp.json ~/.claude.json ~/.codex/config.toml ~/.cursor/mcp.json ~/.gemini/settings.json 2>/dev/null | sort | uniq -c   # remote MCP hosts and plain-http URLs
+grep -rhoE 'https?://[^/"'"'"' ]+' .mcp.json ~/.claude.json ~/.codex/config.toml ~/.cursor/mcp.json ~/.gemini/settings.json 2>/dev/null | sed -E 's#//[^/@]*@#//; s#[?#].*##' | sort | uniq -c   # remote MCP hosts and plain-http URLs
 for h in <mcp-host>; do for g in X25519MLKEM768 X25519MLKEM768:X25519; do printf '%s %s: ' $h $g; openssl s_client -connect $h:443 -servername $h -tls1_3 -groups $g </dev/null 2>&1 | grep -m1 -E 'Negotiated TLS1.3 group|Peer Temp Key' || echo 'no handshake'; done; done
 lsof -nP -iTCP -sTCP:LISTEN | grep -iE 'node|python|uvx|mcp'   # self-hosted servers: 127.0.0.1 or ::1 only = loopback
 ```

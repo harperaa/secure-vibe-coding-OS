@@ -16,7 +16,7 @@ Heroku's routers offer `X25519MLKEM768`, `SecP256r1MLKEM768` and `SecP384r1MLKEM
 openssl s_client -connect <your-domain>:443 -servername <your-domain> -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
 heroku stack -a <app>                              # heroku-24 = OpenSSL 3.0, heroku-26 = OpenSSL 3.5
 heroku features -a <app> | grep spaces-tls         # Cedar Private Spaces only
-heroku config:get DATABASE_URL -a <app> | sed -E 's|.*@([^:/]+):?([0-9]*)/.*|\1 \2|'   # host and port only
+heroku config:get DATABASE_URL -a <app> | sed -nE 's|.*@([^:/]+):?([0-9]*)/.*|\1 \2|p'   # host and port only; prints nothing if the pattern misses
 openssl s_client -starttls postgres -connect <db-host>:5432 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'
 ```
 

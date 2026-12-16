@@ -44,6 +44,7 @@ openssl s_client -connect <git-host>:443 -tls1_3 -groups X25519MLKEM768 </dev/nu
    ```bash
    git config --global url."git@github.com:".insteadOf https://github.com/
    ```
+   This changes global git config: show the command and add it only after the user confirms. Per repo instead: `git remote set-url origin git@github.com:<owner>/<repo>.git`. Rollback: `git config --global --unset url.git@github.com:.insteadOf`.
 3. `local` Debian 13: its `git` links `libcurl3t64-gnutls`, and GnuTLS has no ML-KEM group in its default `NORMAL` priority on any version. Debian's build is `[inferred]` to have none either. Use SSH remotes.
 4. `local` Remove `--curves` pins that list only classical groups. `--curves` works only on OpenSSL and wolfSSL builds.
 5. `local` cargo links the system libcurl for HTTPS and libssh2 for SSH Git dependencies. libssh2 has no released ML-KEM. Set `[net] git-fetch-with-cli = true` in `~/.cargo/config.toml` so cargo uses the `git` and `ssh` you just fixed.

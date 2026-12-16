@@ -40,7 +40,7 @@ openssl s_client -connect <host>:443 -tls1_3 -groups X25519MLKEM768 </dev/null 2
 - nginx inside Kubernetes is packaged by a controller that picks the OpenSSL. See [ingress-nginx.md](ingress-nginx.md), [nginx-ingress-controller.md](nginx-ingress-controller.md) and [nginx-gateway-fabric.md](nginx-gateway-fabric.md).
 - `nginx -V` shows two lines when the build library and the runtime library differ. The runtime one decides.
 - A pinned `ssl_ecdh_curve X25519:P-256` copied from an old hardening guide.
-- System crypto policy. On RHEL 9 and its clones nginx stays classical until `sudo update-crypto-policies --set DEFAULT:PQ`. On Amazon Linux 2023 set `ssl_ecdh_curve` explicitly.
+- System crypto policy. On RHEL 9 and its clones nginx stays classical until `sudo update-crypto-policies --set DEFAULT:PQ` (an `os` change the engineer runs, with confirmation and rollback: [os-defaults.md](os-defaults.md) fix 3). On Amazon Linux 2023 set `ssl_ecdh_curve` explicitly.
 - The hop behind nginx. `proxy_pass https://...` to a backend is a separate TLS connection. Check it too.
 
 ## Sources

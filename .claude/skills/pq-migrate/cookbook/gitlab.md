@@ -17,7 +17,7 @@ ssh -o KexAlgorithms=mlkem768x25519-sha256 -o BatchMode=yes -v -T git@<host> 2>&
 openssl s_client -connect <host>:443 -servername <host> -tls1_3 -groups X25519MLKEM768 -brief </dev/null 2>&1 | grep -E 'Negotiated TLS1.3 group|alert'
 grep -nE '^\s*image:|id_tokens:' .gitlab-ci.yml
 head -1 /opt/gitlab/version-manifest.txt; /opt/gitlab/embedded/bin/openssl version       # self-managed: GitLab and bundled OpenSSL
-sudo grep -nE "ssl_ecdh_curve|gitlab_sshd\['(enable|kex_algorithms)'\]" /etc/gitlab/gitlab.rb   # pins and SSH daemon choice
+sudo grep -nE "ssl_ecdh_curve|gitlab_sshd\['(enable|kex_algorithms)'\]" /etc/gitlab/gitlab.rb   # ENGINEER-RUN (needs root; gitlab.rb holds secrets, never widen the pattern)
 ssh -V                                                                                     # on the server, when gitlab-sshd is off
 ```
 

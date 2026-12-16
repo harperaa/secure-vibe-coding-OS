@@ -24,8 +24,8 @@ Current OpenSSH already negotiates hybrid post-quantum key exchange. The work is
 ```bash
 ssh -Q kex | grep -E 'mlkem|sntrup'            # empty = client cannot do PQ key exchange
 ssh -G <host> | grep -i '^kexalgorithms'        # effective order for that host, pins included
-ssh -v -o BatchMode=yes -o ConnectTimeout=5 <host> exit 2>&1 | grep 'kex: algorithm'
-sudo sshd -T | grep -i '^kexalgorithms'         # on a server you own
+ssh -v -o BatchMode=yes -o PreferredAuthentications=none -o ConnectTimeout=5 <host> exit 2>&1 | grep 'kex: algorithm'
+sudo sshd -T | grep -i '^kexalgorithms'         # ENGINEER-RUN (needs root, on a server you own)
 ssh -Q key | grep -i mldsa                      # does this build have PQ signature keys yet?
 ```
 
@@ -37,7 +37,7 @@ ssh -Q key | grep -i mldsa                      # does this build have PQ signat
 
 1. `os` Client below 9.9. The engineer runs this: upgrade OpenSSH with the system package manager, or on macOS update the OS. Rollback: the previous package version. Never replace the system `ssh` binary with a source build. Versions 9.0 to 9.8 only have `sntrup761`, which GitLab and Bitbucket refuse (checked 8 December 2026). Versions 8.5 to 8.9 list sntrup after the classical methods, so they negotiate curve25519 even with GitHub.
 2. `local` Pinned `KexAlgorithms` in a client config: delete the line, or put the PQ algorithms first. Show the diff.
-3. `local` macOS system default. `/etc/ssh/crypto/apple.conf` puts `ecdh-sha2-nistp256` ahead of the post-quantum algorithms, so the client negotiates classical key exchange even on OpenSSH 10. Observed on Darwin 25.6 with OpenSSH 10.3. Do not edit the system file. Override it in `~/.ssh/config`, which is read first:
+3. `local` macOS system default. `/etc/ssh/crypto/apple.conf` puts `ecdh-sha2-nistp256` ahead of the post-quantum algorithms, so the client negotiates classical key exchange even on OpenSSH 10. Observed on Darwin 25.6 with OpenSSH 10.3. Do not edit the system file. Override it in `~/.ssh/config`, which is read first. Show the line, back up the file (`cp ~/.ssh/config ~/.ssh/config.bak-pq`), and add it only after the user confirms. Rollback: restore the backup:
    ```
    Host *
      KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
@@ -55,7 +55,7 @@ ssh -Q key | grep -i mldsa                      # does this build have PQ signat
 Before you make a post-quantum key for a host, check that the host accepts the type. A 10.6+ client prints the server's accepted signature types:
 
 ```bash
-ssh -vv -o BatchMode=yes <host> exit 2>&1 | grep -m1 server-sig-algs | tr ',<>' '\n\n\n' | grep -i mldsa   # pass: ssh-mldsa44-ed25519
+ssh -vv -o BatchMode=yes -o PreferredAuthentications=none <host> exit 2>&1 | grep -m1 server-sig-algs | tr ',<>' '\n\n\n' | grep -i mldsa   # pass: ssh-mldsa44-ed25519
 ```
 
 Seen 9 December 2026: github.com and bitbucket.org list no `mldsa` type. exe.dev lists `ssh-mldsa44-ed25519` and pure `ssh-mldsa-44/65/87`. Use the hybrid `ssh-mldsa44-ed25519` (hybrid first); the pure types are for National Security Systems work.
@@ -68,7 +68,7 @@ Rerun the `ssh -v` check for every host. The negotiated algorithm must be in the
 
 - A new client version does not mean a post-quantum connection. The effective order after every `Include` decides. Always read `ssh -G <host>`, not only the version.
 - Hardening guides that pinned `KexAlgorithms curve25519-sha256`. This silently disables post-quantum key exchange.
-- Your Git host: `ssh -v -o BatchMode=yes git@<host> exit 2>&1 | grep 'kex: algorithm'`.
+- Your Git host: `ssh -v -o BatchMode=yes -o PreferredAuthentications=none git@<host> exit 2>&1 | grep 'kex: algorithm'`.
 - Jump hosts and bastions. Check every hop, not only the last one.
 - `WarnWeakCrypto no` in a config hides the 10.1 warning.
 

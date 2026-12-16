@@ -20,7 +20,7 @@ Uses the endpoint check from [openssl.md](openssl.md#check), with OpenSSL 3.5 or
 grep -rnoE '[a-z0-9.-]*\.fivetran\.com|fivetran_[a-z_]+|fivetran[-_]connector[-_]sdk|FIVETRAN_[A-Z_]+' --exclude-dir=node_modules . | cut -d: -f1,3 | sort -u
 for h in api.fivetran.com fivetran.com webhooks.fivetran.com gateway.fivetran.com hdt.gateway.fivetran.com; do for g in X25519MLKEM768 X25519MLKEM768:X25519; do printf '%s offer=%s ' $h $g; openssl s_client -connect $h:443 -servername $h -tls1_3 -groups $g </dev/null 2>&1 | grep -m1 -E 'Negotiated TLS1.3 group|Peer Temp Key' || echo 'no answer'; done; done
 openssl s_client -connect <your-db-host>:5432 -starttls postgres -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'   # a database Fivetran reads or writes
-sudo sshd -T | grep -i '^kexalgorithms'                                                                    # on the bastion Fivetran tunnels through
+sudo sshd -T | grep -i '^kexalgorithms'   # ENGINEER-RUN (needs root, on the bastion Fivetran tunnels through): show it, never run it
 ssh -o KexAlgorithms=mlkem768x25519-sha256 -o BatchMode=yes -v <fivetran-supplied-host> exit 2>&1 | grep 'kex: algorithm'   # reverse SSH tunnel only
 ```
 

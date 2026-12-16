@@ -41,7 +41,7 @@ Docker's 4 December 2026 post said `docker.io` pulls did not use the hybrid yet 
 
 1. `local` Until CLI 29.10.2 ships, run CLI commands that leave the machine with `GODEBUG=tlsmlkem=1` set, for example `GODEBUG=tlsmlkem=1 docker login` `[inferred]`. Then upgrade Docker Desktop or the `docker-ce-cli` package to 29.10.2 or later.
 2. `remote` Upgrade Docker Engine to 28.5.0 or later, current 29.x preferred. Rollback: reinstall the previous `docker-ce` version and restart.
-3. `remote` Remove `GODEBUG=tlsmlkem=0` from the docker unit or drop-in, then `sudo systemctl daemon-reload && sudo systemctl restart docker`. Rollback: restore the line.
+3. `remote` Remove `GODEBUG=tlsmlkem=0` from the docker unit or drop-in, then `sudo systemctl daemon-reload && sudo systemctl restart docker`. Restarting stops running containers: show the command and get confirmation first. Rollback: restore the line.
 4. `remote` docker-container builders: `docker buildx create --name pq --driver docker-container --driver-opt image=moby/buildkit:v0.35.1 --use`. Rollback: `docker buildx use <old-builder>`.
 5. `local` Remote daemons: prefer an `ssh://` Docker context. Then OpenSSH decides, see [openssh.md](openssh.md).
 

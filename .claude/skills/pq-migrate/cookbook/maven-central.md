@@ -19,7 +19,7 @@ Uses the endpoint check from [openssl.md](openssl.md#check), with OpenSSL 3.5 or
 
 ```bash
 mvn -v | grep -E 'Apache Maven|Java version'               # the JDK that runs Maven. 25.0.5+ or 27+ = sends the hybrid
-./gradlew --version | grep -E 'Gradle|JVM'                 # launcher JVM fetches the wrapper, daemon JVM fetches dependencies
+gradle --version 2>/dev/null | grep -E 'Gradle|JVM'       # never ./gradlew in Check: it runs a repo script and may download a distribution
 java -version 2>&1 | head -1                               # sbt and Ivy use the java from JAVA_HOME or PATH
 grep -nE 'toolchainVersion|distributionUrl' gradle/gradle-daemon-jvm.properties gradle/wrapper/gradle-wrapper.properties .mvn/wrapper/maven-wrapper.properties 2>/dev/null
 grep -rnE 'jdk\.tls\.namedGroups|https\.protocols|jdk\.tls\.client\.protocols' .mvn gradle.properties ~/.gradle/gradle.properties .sbtopts .jvmopts 2>/dev/null

@@ -31,7 +31,7 @@ Live results on 2026-12-08 from one network: Cloudflare (`one.one.one.one` DoT, 
 
 ## Fix
 
-1. `local` Point your stub at a resolver that passed, over DoT, DoH or DoQ, and turn off plain fallback. systemd-resolved: `DNS=<ip>#<resolver-host>` and `DNSOverTLS=yes` in `/etc/systemd/resolved.conf`. Show the diff. Rollback: restore the file and restart `systemd-resolved`.
+1. `os` Point your stub at a resolver that passed, over DoT, DoH or DoQ, and turn off plain fallback. systemd-resolved: `DNS=<ip>#<resolver-host>` and `DNSOverTLS=yes` in `/etc/systemd/resolved.conf`. The engineer runs this: back up the file, show the diff, apply after confirming. Rollback: restore the file and restart `systemd-resolved`.
 2. `local` The stub's own TLS library must offer the hybrid. See [os-defaults.md](os-defaults.md) and [openssl.md](openssl.md).
 3. `remote` DNSSEC zone with an RSA-1024 zone-signing key (the Google Cloud DNS default): move to algorithm 13. Cloud DNS changes algorithms only by turning DNSSEC off and on, so remove the DS at the registrar first and wait out its TTL `[inferred]`. Rollback: re-add the old DS.
 4. Post-quantum DNSSEC: nothing to deploy for a public zone. Cloudflare, Route 53 and Cloud DNS sign with classical algorithms only. Record `classical`, owner `vendor`. For a lab zone, BIND 9.21.28 (development branch) and PowerDNS Authoritative 5.2.0-alpha2 can sign algorithm 18 on OpenSSL 3.5.

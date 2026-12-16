@@ -45,7 +45,7 @@ openssl s_client -connect <clustermesh-or-gateway-host>:<port> -tls1_3 -groups X
 Rerun the endpoint check against the Gateway, Hubble on each node (4244) and the clustermesh-apiserver (2379). For ztunnel, capture on port 15008 and read the ServerHello group. `4588` is `X25519MLKEM768`.
 
 ```bash
-sudo tshark -i any -f 'tcp port 15008' -Y 'tls.handshake.type == 2' -T fields -e tls.handshake.extensions_key_share_group -c 5
+sudo tshark -i any -f 'tcp port 15008' -Y 'tls.handshake.type == 2' -T fields -e tls.handshake.extensions_key_share_group -c 5   # ENGINEER-RUN (packet capture, needs root)
 ```
 
 ## Quiet failures

@@ -36,6 +36,7 @@ Postfix logs `key-exchange <group>` for every TLS session. Counting them shows b
 1. `remote` Upgrade to Postfix 3.11 or later built against OpenSSL 3.5 or later, then `postfix reload`. No setting is needed after that.
 2. `remote` If you must stay on 3.6.17, 3.7.13, 3.8.8, 3.9.2, 3.10 or a later patch of those, on OpenSSL 3.5: hand group selection to OpenSSL by emptying both parameters.
    ```bash
+   # The engineer runs this after confirming; back up main.cf first (cp /etc/postfix/main.cf /etc/postfix/main.cf.bak-pq)
    sudo postconf -e 'tls_eecdh_auto_curves =' 'tls_ffdhe_auto_groups ='
    sudo postfix reload
    ```

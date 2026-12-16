@@ -73,7 +73,7 @@ openssh	check	Effective SSH client key exchange order: `ssh -G <any-host>` and r
 pins	check	KexAlgorithms lines in SSH config files. Report file and line number only. macOS and Linux: ~/.ssh/config, /etc/ssh/ssh_config, /etc/ssh/ssh_config.d/*, /etc/ssh/crypto/*.conf, /etc/ssh/sshd_config. Windows: %USERPROFILE%\.ssh\config and %ProgramData%\ssh\ssh_config.
 openssl	check	Every openssl on PATH, in PATH order, each with `openssl version`. The first one is what scripts get. LibreSSL cannot run the endpoint checks.
 nodejs	check	When node exists: `node -v` and `node -p process.versions.openssl`. Node bundles its own OpenSSL.
-python	check	When python3 or python exists: the OpenSSL it links, `python3 -c "import ssl; print(ssl.OPENSSL_VERSION)"`.
+python	check	When python3 or python exists: the OpenSSL it links, `python3 -I -c "import ssl; print(ssl.OPENSSL_VERSION)"`.
 java	check	When java exists: the first line of `java -version`. On macOS a stub answers without a JDK installed. Skip it when the line has no version.
 tailscale	check	When tailscale is not on PATH, look for the app: /Applications/Tailscale.app on macOS, "Tailscale" in installed programs on Windows.
 wireguard	check	WireGuard config directories: /etc/wireguard, /opt/homebrew/etc/wireguard, /usr/local/etc/wireguard. Report that the directory exists. Never read a key.
@@ -97,7 +97,7 @@ php	file	composer.json
 php	pattern	FROM ([^ ]*/)?php:		the tag suffix (-trixie, -bookworm, -alpine) decides the OpenSSL
 php	pattern	CURLOPT_SSL_EC_CURVES|CURL_SSLVERSION_MAX_TLSv1_2|STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT
 pins	pattern	CURLOPT_SSL_EC_CURVES
-php	check	When php exists: from `php -i`, the `OpenSSL Library Version` line and the `SSL Version` line of the curl section. Report both. The curl extension can link a different TLS library than the openssl extension.
+php	check	When php exists: from `php -i | grep -E '^(OpenSSL Library Version|SSL Version)'` (never the full output: it prints every environment variable), the `OpenSSL Library Version` line and the `SSL Version` line of the curl section. Report both. The curl extension can link a different TLS library than the openssl extension.
 ruby	bin	ruby	-ropenssl -e puts(RUBY_VERSION+'/'+OpenSSL::OPENSSL_LIBRARY_VERSION)	Ruby version / the OpenSSL its openssl extension loaded
 ruby	file	Gemfile *.gemspec .ruby-version
 ruby	pattern	FROM ([^ ]*/)?ruby:		the tag suffix (-trixie, -bookworm, -alpine) decides the OpenSSL
@@ -339,12 +339,12 @@ containerd	bin	containerd	--version
 containerd	bin	nerdctl	--version	nerdctl pulls in its own process
 containerd	file	hosts.toml
 containerd	pattern	io\.containerd\.(grpc\.v1\.cri|cri\.v1\.images)|config_path[[:space:]]*=[[:space:]]*["']?/etc/containerd/certs\.d|\[host\."https?://|containerd://[0-9]		containerd CRI registry config, hosts.toml mirror or node runtime version
-containerd	check	containerd build info: `go version -m "$(command -v containerd)"` or `strings "$(command -v containerd)" | grep -c tlsmlkem=0`. A tlsmlkem=0 default, or any 2.0.x release, is classical. Also read GODEBUG in `systemctl show containerd -p Environment`.
+containerd	check	containerd build info: `go version -m "$(command -v containerd)"` or `strings "$(command -v containerd)" | grep -c tlsmlkem=0`. A tlsmlkem=0 default, or any 2.0.x release, is classical. Also read GODEBUG in `systemctl show containerd -p Environment | grep -o 'GODEBUG=[^ ]*'` (never unfiltered).
 docker	bin	docker	--version
 docker	bin	dockerd	--version
 docker	file	docker-bake.hcl buildkitd.toml
 docker	pattern	DOCKER_HOST=?["']?tcp://|tcp://[^[:space:]"']+:2376|"tlsverify"|moby/buildkit|docker[[:space:]]+buildx[[:space:]]+create|production\.cloud(front|flare)\.docker\.com		Docker remote daemon over TLS, BuildKit builder or Docker Hub layer CDN
-docker	check	Docker CLI build info: `strings "$(command -v docker)" | grep -c tlsmlkem=0`. Above 0 is classical. CLI 29.10.1 and older are built in GOPATH mode and embed it. Also read `docker version` for the server and GODEBUG in `systemctl show docker -p Environment`.
+docker	check	Docker CLI build info: `strings "$(command -v docker)" | grep -c tlsmlkem=0`. Above 0 is classical. CLI 29.10.1 and older are built in GOPATH mode and embed it. Also read `docker version` for the server and GODEBUG in `systemctl show docker -p Environment | grep -o 'GODEBUG=[^ ]*'` (never unfiltered).
 quay	pattern	(image:[[:space:]]*|FROM[[:space:]]+)["']?(quay\.io|registry\.redhat\.io|registry\.access\.redhat\.com)/		image pulled from quay.io or a Red Hat registry
 quay	pattern	projectquay/quay|quay/quay-rhel[0-9]|kind:[[:space:]]*QuayRegistry|SSL_ECDH_CURVES		self-hosted Quay
 harbor	file	harbor.yml harbor.yml.tmpl

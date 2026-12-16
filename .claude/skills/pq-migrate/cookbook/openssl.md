@@ -47,7 +47,7 @@ openssl s_client -connect <host>:443 -servername <host> -tls1_3 -groups X25519ML
 For a runtime, library or app making outbound calls. The question is whether the client sends a hybrid key share in its first message, not whether it can complete a hybrid handshake.
 
 ```bash
-# Ask the client to fetch a page that echoes the ClientHello it received (host: tls.peet.ws). Node shown; use the runtime under test.
+# OPTIONAL, THIRD PARTY: tls.peet.ws is not a vendor you use; it sees your IP and ClientHello. Ask the user before running this. Node shown; use the runtime under test.
 node -e "fetch('https://tls.peet.ws/api/tls').then(r=>r.json()).then(j=>console.log(j.tls.extensions.find(e=>e.name.startsWith('key_share')).shared_keys.map(k=>Object.keys(k)[0].split(' ')[0]).join(' ')))"
 ```
 
@@ -84,7 +84,7 @@ Run the endpoint check against each service after the restart or redeploy.
 
 - Statically linked or vendored TLS ignores the system OpenSSL: Go binaries, Node's bundled OpenSSL, Rust with rustls, gRPC (BoringSSL), appliances.
 - Servers with their own group list. PostgreSQL uses `ssl_groups` and stays classical on every version until it is edited. MySQL through 9.7 and nats-server through 2.11 hard-code classical curves `[reported]`. Postfix 3.10 and earlier, OpenSMTPD portable on OpenSSL, and Exim on GnuTLS are classical the same way. See [postfix.md](postfix.md), [opensmtpd.md](opensmtpd.md) and [exim.md](exim.md).
-- System crypto policies. On RHEL 9, Alma, Rocky and Amazon Linux 2023, OpenSSL 3.5 stays classical until `sudo update-crypto-policies --set DEFAULT:PQ`. RHEL 10.1 has it on by default.
+- System crypto policies. On RHEL 9, Alma, Rocky and Amazon Linux 2023, OpenSSL 3.5 stays classical until `sudo update-crypto-policies --set DEFAULT:PQ` (an `os` change the engineer runs, with confirmation and rollback: [os-defaults.md](os-defaults.md) fix 3). RHEL 10.1 has it on by default.
 - macOS system tools. `/usr/bin/curl`, Apple Git over HTTPS and `/usr/bin/python3` link LibreSSL and are classical on a fully patched machine. Check with `curl -s https://www.cloudflare.com/cdn-cgi/trace | grep kex=`.
 - TLS 1.2 connections are always classical. Hybrid ML-KEM groups exist only in TLS 1.3.
 - A service that was not restarted after the upgrade.

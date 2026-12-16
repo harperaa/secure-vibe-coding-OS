@@ -382,6 +382,43 @@ roleDefinition: You are a comprehensive vulnerability discovery specialist who c
       )
       ```
 
+      ## POST-QUANTUM PHASE (only when invoked with `PQ PHASE ONLY`)
+
+      When the message starts with `PQ PHASE ONLY`, skip Steps 1-7 above and do only this.
+
+      1. Follow `.claude/skills/pq-migrate/SKILL.md` in **assessment mode** (its "Automation
+         contract"): scope `site` + `repo`, no questions, read-only. Never run machine-wide
+         checks, migrate mode, `sudo`, or any command a cookbook marks "engineer runs". The
+         only files you may write are `docs/security/pq-status.json`,
+         `docs/security/PQ-STATUS.md` and `security_context/pq_findings.json`.
+      2. The skill's site scan is `node scripts/pq-check.mjs --json --update-status` (plus
+         `--site <url>` for each URL in `PQ_SITE_URLS`, if set). It measures, merges into
+         the tracker, prints the measurements as JSON on stdout and the delta on stderr.
+         Keep both. Exit 1 means a link we control is classical (a finding, not a
+         failure of the phase). Then run `bash .claude/skills/pq-migrate/scripts/detect.sh --repo .`
+         and keep its `file:line` signals as `repo_signals` (context; not tracked).
+      3. Write `security_context/pq_findings.json`:
+         ```json
+         {
+           "pq_available": true,
+           "measured_at": "<ISO_TS>",
+           "delta": "<delta text from step 2, regressions first>",
+           "findings": [
+             { "id": "PQ-<component id>", "component": "...", "host": "...", "group": "...",
+               "status": "classical-ours | classical-vendor-blocked | regression | unknown",
+               "severity": "HIGH | MEDIUM | INFO", "controller": "...", "action": "...",
+               "category": "Post-quantum key exchange (harvest now, decrypt later)" }
+           ],
+           "repo_signals": ["<technology> <file:line>", "..."]
+         }
+         ```
+         Severity: a regression (was `pq-hybrid`, now classical) = HIGH; `classical-ours` =
+         MEDIUM; `classical-vendor-blocked` and `unknown` = INFO (track item, with the
+         vendor status link in `action`). `pq-hybrid` entries are not findings; list their
+         count only. If the check cannot run, write `{"pq_available": false, "reason": "..."}`.
+      4. Do NOT add these to `raw_findings.json`; the tracer does not trace them.
+      5. `attempt_completion(result="PQ phase: N hybrid, X classical-ours, Y vendor-blocked, Z regressions. Wrote security_context/pq_findings.json.")`
+
       ## ERROR HANDLING
 
       If scanning fails:

@@ -14,7 +14,7 @@ Plain WireGuard is classical and by design will not add new algorithms. The supp
 Never print a key. These commands report presence only.
 
 ```bash
-sudo wg show all dump | awk 'NF>=8 {print $1, $2, ($3=="(none)" ? "no-psk" : "psk")}'    # interface, peer public key, psk state
+sudo wg show all dump | awk 'NF>=8 {print $1, $2, ($3=="(none)" ? "no-psk" : "psk")}'    # ENGINEER-RUN (needs root). Never without the awk filter: the raw dump holds private keys and PSKs
 grep -c '^\[Peer\]' <file>.conf; grep -c '^PresharedKey' <file>.conf                       # the two counts must match
 ```
 
@@ -35,7 +35,7 @@ All steps are `key`. Print the commands. The user runs them.
    PresharedKey = <output of wg genpsk>
    AllowedIPs = 10.0.0.2/32
    ```
-4. Reload: `sudo bash -c 'wg syncconf <iface> <(wg-quick strip <iface>)'`. The whole command runs as root, because the config file is readable only by root.
+4. Reload: `sudo bash -c 'wg syncconf <iface> <(wg-quick strip <iface>)'`. The whole command runs as root, because the config file is readable only by root. The engineer runs it after confirming, with a backup of `/etc/wireguard/<iface>.conf`. Rollback: restore the backup and run the same command.
 5. Rotate the key on a schedule.
 
 ## Verify

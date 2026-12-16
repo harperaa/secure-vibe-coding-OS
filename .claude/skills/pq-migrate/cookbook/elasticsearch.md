@@ -18,7 +18,7 @@ First find where each local node listens. Nodes run as `java`, so match the port
 
 ```bash
 lsof -nP -iTCP -sTCP:LISTEN | grep -E 'java.*:(9200|9300)'           # macOS and Linux. ss -ltnp on Linux without lsof
-curl -su <user> 'https://<host>:9200/_nodes/jvm?filter_path=nodes.*.version,nodes.*.jvm.version,nodes.*.jvm.using_bundled_jdk'   # prompts for the password
+curl -su <user> 'https://<host>:9200/_nodes/jvm?filter_path=nodes.*.version,nodes.*.jvm.version,nodes.*.jvm.using_bundled_jdk'   # ENGINEER-RUN: prompts for a password; the agent never handles it
 openssl s_client -connect <host>:9200 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'   # HTTP
 openssl s_client -connect <host>:9300 -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1 | grep 'Negotiated TLS1.3 group'   # transport
 ```

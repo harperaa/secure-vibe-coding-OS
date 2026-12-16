@@ -27,7 +27,8 @@ openssl s_client -connect <host>:<port> -showcerts </dev/null 2>/dev/null | open
 
 1. `key` Pilot an ML-DSA internal CA for one service-to-service path where you own both ends:
    ```bash
-   openssl genpkey -algorithm ML-DSA-65 -out ca.key
+   # The engineer runs this in a directory OUTSIDE the repo; the key is encrypted and must never be committed
+   openssl genpkey -algorithm ML-DSA-65 -aes-256-cbc -out ca.key
    openssl req -x509 -new -key ca.key -subj "/CN=internal-pq-ca" -days 3650 -out ca.crt
    ```
 2. Before rollout, check that every client in the path can verify ML-DSA chains: Go (from 1.27 only), Java, Envoy, your service mesh, your load balancer. `[reported]` step-ca cannot issue ML-DSA certificates yet. cert-manager has it only behind the alpha gate `MLDSAPrivateKeys` in v1.22.0-alpha.0 ([cert-manager.md](cert-manager.md)). Kubernetes accepts ML-DSA certificate requests from v1.38, which is at rc.0 and due on 16 December 2026. Linkerd verifies only ECDSA, Ed25519 and RSA chains, and Istio 1.32 has no ML-DSA option for its CA ([linkerd.md](linkerd.md), [istio.md](istio.md)).

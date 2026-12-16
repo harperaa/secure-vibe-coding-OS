@@ -51,7 +51,7 @@ curl -s https://agent.buildkite.com/.well-known/openid-configuration | grep -o '
 2. `os` Agent hosts with OpenSSL below 3.5 or OpenSSH below 9.9. The engineer runs this: [openssl.md](openssl.md) fix 2 and [openssh.md](openssh.md) fix 1. For steps that run in containers, raise the base image as in [openssl.md](openssl.md) fix 3.
 3. `remote` Hosted agents: build a custom agent image on a base with OpenSSL 3.5+ and OpenSSH 9.9+ and assign it to the queue. Rollback: switch the queue back to the default image.
 4. `local` Checkout from GitHub over HTTPS stays classical on any client. On self-hosted agents, set the pipeline's repository URL to the SSH form once [openssh.md](openssh.md) passes on the agent host.
-5. `key` Signed pipelines on an `EdDSA` key: Buildkite's docs say to avoid `EdDSA` for new keys and to use `ES512`, or `PS512` at 3072 bits or more. This is still classical. Generate with `buildkite-agent tool keygen --alg ES512 --key-id <new-id>`, add the new keys to the existing key sets, switch `signing-jwks-key-id`, re-sign, then remove the old public key from verifying agents and restart them.
+5. `key` Signed pipelines on an `EdDSA` key: Buildkite's docs say to avoid `EdDSA` for new keys and to use `ES512`, or `PS512` at 3072 bits or more. This is still classical. Generate with `buildkite-agent tool keygen --alg ES512 --key-id <new-id>`, add the new keys to the existing key sets, switch `signing-jwks-key-id`, re-sign, then remove the old public key from verifying agents and restart them. Rollback: keep the old public key in the verification set until pipelines signed with the new key verify.
 6. `remote` OIDC tokens: no fix. Record them as `classical` with Buildkite as owner.
 
 ## Verify

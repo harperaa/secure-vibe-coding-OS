@@ -45,7 +45,7 @@ Certificates (bucket `auth-cert`): the trust anchor, issuer and every proxy cert
 Rerun `linkerd version --proxy` until no old proxy remains. For wire proof, capture on a node (root, read-only) and read the ServerHello group. `4588` is `X25519MLKEM768`, `29` is X25519.
 
 ```bash
-sudo tshark -i any -f 'tcp port 4143' -Y 'tls.handshake.type == 2' -T fields -e tls.handshake.extensions_key_share_group -c 5
+sudo tshark -i any -f 'tcp port 4143' -Y 'tls.handshake.type == 2' -T fields -e tls.handshake.extensions_key_share_group -c 5   # ENGINEER-RUN (packet capture, needs root)
 ```
 
 ## Quiet failures

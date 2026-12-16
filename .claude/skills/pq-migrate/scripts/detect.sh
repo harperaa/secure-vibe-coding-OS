@@ -70,7 +70,11 @@ rows() { # rows KIND -> technology, value, args, note joined by the unit separat
 }
 
 # ---------- machine ----------
-if [ "$MACHINE" = 1 ]; then
+if [ "$MACHINE" = 1 ]; then (
+  # Run version probes from / so a repo's rust-toolchain.toml, go.mod toolchain line or
+  # .mvn/jvm.config cannot make cargo, go or mvn download or run anything; no Go toolchain switch.
+  cd / || exit 3
+  export GOTOOLCHAIN=local
   # Programs on PATH and their versions. The first output line with a digit is the version line.
   while IFS="$US" read -r tech bin args note; do
     have "$bin" || continue
@@ -156,7 +160,7 @@ if [ "$MACHINE" = 1 ]; then
     fmt=$(git config --global --get gpg.format 2>/dev/null); sk=$(git config --global --get user.signingkey 2>/dev/null)
     [ -n "$fmt$sk" ] && emit watchlist machine "git signing configured, gpg.format=${fmt:-openpgp}"
   fi
-fi
+) fi
 
 # ---------- repos ----------
 # pq-migrate is pruned so a repo that carries this skill does not match the skill's own pattern list.
