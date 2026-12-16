@@ -18,7 +18,7 @@ registerHooks({
   },
 });
 
-const SECRET = "test-only-csrf-secret-0123456789abcdef";
+const SECRET = "test-only-csrf-secret-0123456789abcdef"; // pragma: allowlist secret
 process.env.CSRF_SECRET = SECRET;
 process.env.NEXT_PUBLIC_CONVEX_URL = "https://example.convex.cloud";
 delete process.env.SECURITY_LOG_KEY;
