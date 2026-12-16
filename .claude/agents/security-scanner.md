@@ -391,10 +391,13 @@ roleDefinition: You are a comprehensive vulnerability discovery specialist who c
          checks, migrate mode, `sudo`, or any command a cookbook marks "engineer runs". The
          only files you may write are `docs/security/pq-status.json`,
          `docs/security/PQ-STATUS.md` and `security_context/pq_findings.json`.
-      2. The skill's site scan is `node scripts/pq-check.mjs --json --update-status` (plus
-         `--site <url>` for each URL in `PQ_SITE_URLS`, if set). It measures, merges into
-         the tracker, prints the measurements as JSON on stdout and the delta on stderr.
-         Keep both. Exit 1 means a link we control is classical (a finding, not a
+      2. The skill's site scan is `node scripts/pq-check.mjs --json --update-status`. Do not
+         add `--site` and do not read `.env.local`: the script itself reads only
+         `PQ_SITE_URLS`, `NEXT_PUBLIC_CLERK_FRONTEND_API_URL` and `NEXT_PUBLIC_CONVEX_URL`
+         (if `.doppler.yaml` exists, run it as `doppler run -- node scripts/pq-check.mjs
+         --json --update-status` so the Clerk row is measured). It measures, merges into the
+         tracker, and prints one JSON document on stdout, `{ "measurements": [...], "delta":
+         {...} }`, plus the delta as text on stderr. Keep both. Exit 1 means a link we control is classical (a finding, not a
          failure of the phase). Then run `bash .claude/skills/pq-migrate/scripts/detect.sh --repo .`
          and keep its `file:line` signals as `repo_signals` (context; not tracked).
       3. Write `security_context/pq_findings.json`:
@@ -402,7 +405,7 @@ roleDefinition: You are a comprehensive vulnerability discovery specialist who c
          {
            "pq_available": true,
            "measured_at": "<ISO_TS>",
-           "delta": "<delta text from step 2, regressions first>",
+           "delta": "<delta text from stderr in step 2, regressions first>",
            "findings": [
              { "id": "PQ-<component id>", "component": "...", "host": "...", "group": "...",
                "status": "classical-ours | classical-vendor-blocked | regression | unknown",
@@ -412,6 +415,9 @@ roleDefinition: You are a comprehensive vulnerability discovery specialist who c
            "repo_signals": ["<technology> <file:line>", "..."]
          }
          ```
+         A measurement is a `regression` when its `id` appears in `delta.regressions[].to.id`.
+         `delta.inconclusive` entries were `unknown` this run and kept their last known
+         status; report them as INFO, not as changes.
          Severity: a regression (was `pq-hybrid`, now classical) = HIGH; `classical-ours` =
          MEDIUM; `classical-vendor-blocked` and `unknown` = INFO (track item, with the
          vendor status link in `action`). `pq-hybrid` entries are not findings; list their

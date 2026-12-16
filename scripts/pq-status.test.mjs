@@ -19,7 +19,7 @@ test('first scan: every component is new, history starts', () => {
   assert.deepEqual(delta.pending.map((p) => p.id), ['browser-stripe-api']);
   const s = state.components.find((c) => c.id === 'browser-site');
   assert.equal(s.first_seen, T0.toISOString());
-  assert.deepEqual(s.history, [{ at: T0.toISOString(), status: 'pq-hybrid', group: 'X25519MLKEM768' }]);
+  assert.deepEqual(s.history, [{ at: T0.toISOString(), status: 'pq-hybrid', group: 'X25519MLKEM768', host: 'example.vercel.app' }]);
 });
 
 test('unchanged measurement updates last_checked only', () => {
@@ -85,4 +85,57 @@ test('update writes the json and the generated markdown side by side', () => {
   assert.equal(delta.regressions.length, 1);
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).components[0].history.length, 2);
   assert.ok(existsSync(join(dir, 'PQ-STATUS.md')));
+});
+
+const T2 = new Date('2026-12-20T00:00:00Z');
+const unknownSite = { ...site, group: null, status: 'unknown', action: 'handshake failed (timeout); re-run' };
+
+test('an unknown result keeps the last known status and is listed as inconclusive', () => {
+  const { state: s0 } = mergeStatus(emptyState(), [site], T0);
+  const { state, delta } = mergeStatus(s0, [unknownSite], T1);
+  const s = state.components[0];
+  assert.equal(s.status, 'pq-hybrid');
+  assert.equal(s.group, 'X25519MLKEM768');
+  assert.equal(s.last_changed, T0.toISOString());
+  assert.equal(s.last_checked, T1.toISOString());
+  assert.equal(s.last_result.status, 'unknown');
+  assert.deepEqual(delta.inconclusive.map((c) => c.id), ['browser-site']);
+  assert.match(formatDelta(delta), /Inconclusive this run \(1\)/);
+});
+
+test('hybrid, unknown, then classical is still a regression', () => {
+  const { state: s0 } = mergeStatus(emptyState(), [site], T0);
+  const { state: s1 } = mergeStatus(s0, [unknownSite], T1);
+  const { state, delta } = mergeStatus(s1, [{ ...site, group: 'X25519', status: 'classical-ours' }], T2);
+  assert.equal(delta.regressions.length, 1);
+  assert.equal(state.components[0].last_result, undefined);
+});
+
+test('hybrid, timeout, hybrid again is not reported as an upgrade', () => {
+  const { state: s0 } = mergeStatus(emptyState(), [site], T0);
+  const { state: s1 } = mergeStatus(s0, [unknownSite], T1);
+  const { delta } = mergeStatus(s1, [site], T2);
+  assert.equal(delta.upgraded.length, 0);
+  assert.equal(formatDelta(delta), 'No changes.');
+});
+
+test('pending age keeps counting through an inconclusive run', () => {
+  const { state: s0 } = mergeStatus(emptyState(), [stripe], T0);
+  const { delta } = mergeStatus(s0, [{ ...stripe, group: null, status: 'unknown' }], T1);
+  assert.equal(delta.pending[0].ageDays, 14);
+});
+
+test('a host change on the same id is a recorded change', () => {
+  const { state: s0 } = mergeStatus(emptyState(), [site], T0);
+  const { state } = mergeStatus(s0, [{ ...site, host: 'other.vercel.app' }], T1);
+  assert.deepEqual(state.components[0].history.map((h) => h.host), ['example.vercel.app', 'other.vercel.app']);
+});
+
+test('update with a custom file name writes PQ-STATUS.md beside it, not over it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'pq-status-'));
+  const file = join(dir, 'status.json');
+  update([site], file, T0);
+  update([site], file, T1);
+  assert.equal(JSON.parse(readFileSync(file, 'utf8')).components.length, 1);
+  assert.match(readFileSync(join(dir, 'PQ-STATUS.md'), 'utf8'), /^# Post-quantum status/);
 });

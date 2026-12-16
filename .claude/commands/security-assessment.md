@@ -105,7 +105,7 @@ If `$ARGUMENTS` contains `--pq=off`, append ` — PQ: OFF` to the Step 3 instruc
 otherwise append ` — PQ: ON`. With PQ on, the orchestrator runs the read-only pq-migrate
 scan (site + repo, never machine-wide) after vulnerability discovery, updates
 `docs/security/PQ-STATUS.md`, and the report gets a "Post-quantum readiness" section. It
-runs even when DeepSec or Semgrep is skipped. Set `PQ_SITE_URLS` (space-separated URLs)
+runs even when DeepSec or Semgrep is skipped. Set `PQ_SITE_URLS` (space-separated URLs, in the environment, `.env.local` or Doppler)
 to include your deployed site; without it only vendor links and this runtime are checked.
 
 **Step 3 — Invoke the orchestrator with the chosen mode.**

@@ -11,7 +11,9 @@
  * measurements to `mergeStatus`, which updates entries without losing history
  * and returns the delta: regressions first, then upgrades, new components and
  * what is still pending. An entry only changes status through a measurement,
- * so "fixed" always means "re-measured and seen to be hybrid".
+ * so "fixed" always means "re-measured and seen to be hybrid". An `unknown`
+ * result (timeout, a client that cannot tell) never overwrites a known status:
+ * the entry keeps it, records `last_result`, and is listed as inconclusive.
  *
  * Usage:
  *   node scripts/pq-status.mjs update <measurements.json> [--file <status.json>]
@@ -22,7 +24,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const STATUS_FILE = 'docs/security/pq-status.json';
@@ -59,7 +61,7 @@ function validate(m) {
 export function mergeStatus(prev, measurements, now = new Date()) {
   const at = now.toISOString();
   const byId = new Map((prev?.components ?? []).map((c) => [c.id, structuredClone(c)]));
-  const delta = { regressions: [], upgraded: [], newComponents: [], pending: [], notChecked: [] };
+  const delta = { regressions: [], upgraded: [], newComponents: [], pending: [], inconclusive: [], notChecked: [] };
   const seen = new Set();
 
   for (const m of measurements) {
@@ -81,16 +83,23 @@ export function mergeStatus(prev, measurements, now = new Date()) {
         first_seen: at,
         last_checked: at,
         last_changed: at,
-        history: [{ at, status: m.status, group: fields.group }],
+        history: [{ at, status: m.status, group: fields.group, host: fields.host }],
       };
       byId.set(m.id, entry);
       delta.newComponents.push(entry);
+    } else if (m.status === 'unknown' && old.status !== 'unknown') {
+      // Inconclusive: keep the last known status, group and last_changed so a later
+      // classical result is still a regression and the pending age keeps counting.
+      const entry = { ...old, last_checked: at, last_result: { at, status: 'unknown', action: fields.action } };
+      byId.set(m.id, entry);
+      delta.inconclusive.push(entry);
     } else {
-      const changed = old.status !== m.status || old.group !== fields.group;
+      const changed = old.status !== m.status || old.group !== fields.group || old.host !== fields.host;
       const entry = { ...old, ...fields, last_checked: at };
+      delete entry.last_result;
       if (changed) {
         entry.last_changed = at;
-        entry.history = [...(old.history ?? []), { at, status: m.status, group: fields.group }].slice(
+        entry.history = [...(old.history ?? []), { at, status: m.status, group: fields.group, host: fields.host }].slice(
           -HISTORY_LIMIT
         );
         if (old.status === 'pq-hybrid' && isClassical(m.status)) delta.regressions.push({ from: old, to: entry });
@@ -133,6 +142,10 @@ export function formatDelta(delta) {
       out.push(`  - ${line(p)} [${p.status}, ${p.ageDays} days] ${p.action ?? ''}`.trimEnd());
     }
   }
+  if (delta.inconclusive.length) {
+    out.push(`Inconclusive this run (${delta.inconclusive.length}), last known status kept:`);
+    for (const c of delta.inconclusive) out.push(`  ? ${line(c)} [${c.status}] ${c.last_result.action ?? ''}`.trimEnd());
+  }
   if (delta.notChecked.length) out.push(`Not checked this run: ${delta.notChecked.map((c) => c.id).join(', ')}`);
   if (!out.length) out.push('No changes.');
   return out.join('\n');
@@ -168,7 +181,7 @@ export function loadState(file = STATUS_FILE) {
 export function saveState(state, file = STATUS_FILE) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, JSON.stringify(state, null, 2) + '\n');
-  writeFileSync(file.replace(/pq-status\.json$/, 'PQ-STATUS.md'), renderMarkdown(state));
+  writeFileSync(join(dirname(file), 'PQ-STATUS.md'), renderMarkdown(state));
 }
 
 /** Load, merge, save, and return the printable delta. */
@@ -179,9 +192,13 @@ export function update(measurements, file = STATUS_FILE, now = new Date()) {
 }
 
 function main(argv) {
-  const [cmd, input] = argv;
-  const i = argv.indexOf('--file');
-  const file = i >= 0 ? argv[i + 1] : STATUS_FILE;
+  let file = STATUS_FILE;
+  const args = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === '--file') file = argv[++i];
+    else args.push(argv[i]);
+  }
+  const [cmd, input] = args;
   if (cmd === 'update' && input) {
     const { text } = update(JSON.parse(readFileSync(input, 'utf8')), file);
     console.log(text);
