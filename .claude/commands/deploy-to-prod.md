@@ -536,10 +536,10 @@ Only if Phase 11 succeeded. Use the production values collected earlier: the pro
 `node scripts/pq-check.mjs --site <VERCEL_URL> --clerk <PROD_FRONTEND_API_URL> --convex <PROD_CONVEX_URL> --update-status`
 
 Add `--site https://<THEIR_DOMAIN>` too once its DNS points at Vercel. It makes one TLS handshake per host, prints the negotiated key exchange per link, and updates `docs/security/pq-status.json` (gitignored). Keep its output for the Display block. It never blocks the deployment:
-- Exit 0: no link we control is classical. Vendor links that are still classical are listed with their status page (see docs/security/POST-QUANTUM.md).
-- Exit 1: a link we control is classical, for example a custom domain served through a proxy that does not offer the hybrid. Show its action line and continue.
-- Exit 2, or a handshake error: say "post-quantum check could not run: <reason>" and continue; re-run it after DNS settles.
-- `??` rows are unknown, not classical: a handshake failed, or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps the last known status; re-run on Node >= 24.19.
+- Exit 0: no `FAIL` row. Every link is hybrid (`PQ`), a vendor link that is still classical (`VEND`, listed with its status page; expected, see docs/security/POST-QUANTUM.md), or unknown (`??`). Exit 0 does not mean every link was confirmed: check for `??` rows.
+- Exit 1: at least one `FAIL` row, a link we control that is classical. That is a site URL (for example a custom domain served through a proxy that does not offer the hybrid), or this Node runtime when its OpenSSL is older than 3.5 and cannot offer the hybrid (then every remote row is `??` too). Show each `FAIL` row's action line and continue.
+- Exit 2: the check did not run: a bad argument, or `.env.local` or `docs/security/pq-status.json` could not be read or written. No report is printed and the tracker may not be updated. Say "post-quantum check could not run: <the error line>" and continue.
+- `??` rows are unknown, not classical, and do not change the exit code. Either the handshake failed (timeout, DNS, refused; a custom domain fails until its DNS settles) or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps each link's last known status and lists it as inconclusive. Re-run later, on Node >= 24.19.
 
 ## Phase 12: Write Summary + Completion
 
