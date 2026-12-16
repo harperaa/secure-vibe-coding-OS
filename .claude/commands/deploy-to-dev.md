@@ -415,6 +415,18 @@ Parse JSON output:
 - Show the deployment URL and dashboard URL with checkmarks
 - If deploy fails, show error
 
+## Step 7.5: Post-quantum report (non-blocking)
+
+Only if Step 7 succeeded. Get the Clerk Frontend API URL and Convex URL as described under "Gathering values" in Step 8, then run:
+
+`node scripts/pq-check.mjs --site <PRODUCTION_URL or URL> --clerk <FRONTEND_URL> --convex <CONVEX_URL> --update-status`
+
+It makes one TLS handshake per host (the site, Clerk, Convex and the template's vendors), prints the negotiated key exchange per link, and updates `docs/security/pq-status.json` (gitignored) with the change since the last run. Keep its output for the Display block. It never blocks the deploy:
+- Exit 0: no `FAIL` row. Every link is hybrid (`PQ`), a vendor link that is still classical (`VEND`, listed with its status page; expected, see docs/security/POST-QUANTUM.md), or unknown (`??`). Exit 0 does not mean every link was confirmed: check for `??` rows.
+- Exit 1: at least one `FAIL` row, a link we control that is classical. That is the site, or this Node runtime when its OpenSSL is older than 3.5 and cannot offer the hybrid (then every remote row is `??` too). Show each `FAIL` row's action line and continue.
+- Exit 2: the check did not run: a bad argument, or `.env.local` or `docs/security/pq-status.json` could not be read or written. No report is printed and the tracker may not be updated. Say "post-quantum check could not run: <the error line>" and continue.
+- `??` rows are unknown, not classical, and do not change the exit code. Either the handshake failed (timeout, DNS, refused; a brand-new deployment can take a minute to answer) or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps each link's last known status and lists it as inconclusive. Re-run later, on Node >= 24.19.
+
 ## Step 8: Write Summary
 
 Run: `node scripts/deploy.mjs write-summary --deploy-type="dev" --vercel-url="<PRODUCTION_URL or URL>" --dashboard-url="<DASHBOARD_URL>" --repo-url="<REPO_URL>" --convex-prod-url="<CONVEX_URL>" --convex-site-url="<CONVEX_SITE_URL>" --frontend-api-url="<FRONTEND_URL>" --site-name="<NAME>" --admin-email="" --google-oauth="deferred" --webhook-url="" --completed-steps="GitHub repo created,<DOPPLER_TOKEN GitHub secret set — Doppler mode only, if 2.6a succeeded>,<Claude Code GitHub token set — only if Step 2.6b pushed or found it>,Vercel project linked,Vercel env vars set,Deployed to Vercel" --skipped-steps="<DOPPLER_TOKEN GitHub secret — Doppler mode only, if 2.6a failed or deferred>,<Claude Code GitHub token (CLAUDE_CODE_OAUTH_TOKEN) — if 2.6b was skipped or failed>,Clerk production (run /deploy-to-prod),Google OAuth (run /deploy-to-prod),Stripe billing (run /deploy-to-prod)"`
@@ -460,6 +472,10 @@ Full record saved to: **docs/DEPLOYMENT-DEV.md**
 - Your app uses Clerk **development** keys — there will be a small Clerk dev badge
 - Your app uses the Convex **dev** instance — same database as local development
 - Authentication, webhooks, and all features work normally
+
+### Post-quantum key exchange
+<pq-check output from Step 7.5: one line per link, PQ / VEND / FAIL / ??; or "not run: <reason>">
+Hybrid (X25519MLKEM768) where the platform supports it; vendor links marked VEND are still classical on the vendor's side. Details: docs/security/POST-QUANTUM.md
 
 ### Next Steps
 (Only if Step 2.6b was skipped or failed) Enable @claude and Claude PR reviews: in a separate terminal run `claude setup-token`, then `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <GH_REPO>` and paste the token. Full steps: DEPLOYMENT.md → GitHub Actions secrets.

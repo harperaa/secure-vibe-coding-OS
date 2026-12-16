@@ -193,6 +193,7 @@ This is **fully automated** — no manual steps required (assuming `gh` and `ver
 - Vercel project linking
 - All environment variables set on Vercel (read from `.env.local`)
 - Production deployment to Vercel
+- Post-deploy post-quantum report (`node scripts/pq-check.mjs`): new sites get hybrid post-quantum key exchange where the platform supports it (Node 24 pinned by `engines` and `.nvmrc`); the report shows which vendor links are still classical and never blocks the deploy
 
 **Prerequisites:** `gh auth login`, plus the Vercel CLI installed once globally **from outside this repo** (`cd ~ && npm i -g vercel`, then `vercel login`). The repo's `.npmrc` enforces `strict-allow-scripts`, which blocks `vercel` from installing the CLI inside the project. The command checks and tells you if either is missing.
 

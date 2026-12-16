@@ -98,6 +98,26 @@ So outbound from our functions is **expected** to be hybrid, but that is not con
 
 Not proposed (speculative or not ours): forcing hybrid-only on outbound calls (breaks Stripe and GitHub today), custom TLS stacks, application-layer ML-KEM encryption of payloads, rotating Clerk keys ourselves.
 
+## New sites
+
+A site built from this template uses hybrid post-quantum key exchange (`X25519MLKEM768`) where the platform supports it. Some links still depend on vendors, so a new site is **not** fully protected against harvest-now-decrypt-later yet.
+
+**Hybrid by default** (measured 2026-12-15; nothing to configure):
+- Browser → your site on Vercel (`*.vercel.app` and custom domains served by Vercel's edge).
+- Browser → Clerk Frontend API, Convex (`.convex.cloud`, `.convex.site`), Cloudflare Turnstile, Stripe.js (`js.stripe.com`).
+- Server and build (Node 24, OpenSSL 3.5) → Clerk Backend API, Convex, Doppler, npm registry. Node's default client offers the hybrid with an X25519 fallback, so nothing breaks against classical hosts.
+
+**What the template pins:** `engines.node` `>=24.15.0 <26` (it overrides the Node version in Vercel's Project Settings, [Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), so Vercel runs 24.x) and `.nvmrc` `24` for local machines. No TLS groups or `ecdhCurve` setting is added: Vercel exposes none for its edge, and setting one in Node replaces the hybrid default instead of adding to it.
+
+**Measured after every deploy:** `/deploy-to-dev` and `/deploy-to-prod` run `node scripts/pq-check.mjs` after deploying. It reports each link and records it in `docs/security/pq-status.json` (gitignored; private repos may commit it). It exits non-zero only when a link you control is classical; vendor links are reported, never blocking. Naming the negotiated hybrid group needs Node 24.19 or later; on older 24.x a link shows as unknown and keeps its last known status.
+
+**Depends on vendors** (classical today; see the [track list](#track-list-vendor-blocked)):
+- Stripe API (`api.stripe.com`): X25519. [Stripe](https://stripe.com/blog/pqc) plans hybrid "by end of 2026".
+- GitHub HTTPS (`github.com`, `api.github.com`): X25519. Use git over SSH, which is hybrid with the client setting under [Changes we can make in this repo](#changes-we-can-make-in-this-repo) ([GitHub](https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/)).
+- Vercel Functions outbound, Convex outbound and the Svix webhook sender: not confirmed ([Vercel](https://vercel.com/blog/vercels-response-to-the-nsa-guidance-on-post-quantum-cryptography)).
+
+**Limits:** visitors on browsers without hybrid support still negotiate X25519; certificates and session tokens are still RSA/ECDSA (a future forgery risk, not HNDL); and nothing here protects data at rest. See [What this does not protect](#what-this-does-not-protect).
+
 ## Track list (vendor-blocked)
 
 | Item | Vendor status | Re-check |

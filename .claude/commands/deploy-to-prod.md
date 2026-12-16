@@ -584,6 +584,18 @@ Parse JSON output:
 - Show the URL with checkmark
 - If deploy fails, show error and retry instructions
 
+## Phase 11b: Post-quantum report (non-blocking)
+
+Only if Phase 11 succeeded. Use the production values collected earlier: the production Clerk Frontend API URL (derived in Phase 7) and the production Convex URL (Phase 8 `prodUrl`). Run:
+
+`node scripts/pq-check.mjs --site <VERCEL_URL> --clerk <PROD_FRONTEND_API_URL> --convex <PROD_CONVEX_URL> --update-status`
+
+Add `--site https://<THEIR_DOMAIN>` too once its DNS points at Vercel. It makes one TLS handshake per host, prints the negotiated key exchange per link, and updates `docs/security/pq-status.json` (gitignored). Keep its output for the Display block. It never blocks the deployment:
+- Exit 0: no `FAIL` row. Every link is hybrid (`PQ`), a vendor link that is still classical (`VEND`, listed with its status page; expected, see docs/security/POST-QUANTUM.md), or unknown (`??`). Exit 0 does not mean every link was confirmed: check for `??` rows.
+- Exit 1: at least one `FAIL` row, a link we control that is classical. That is a site URL (for example a custom domain served through a proxy that does not offer the hybrid), or this Node runtime when its OpenSSL is older than 3.5 and cannot offer the hybrid (then every remote row is `??` too). Show each `FAIL` row's action line and continue.
+- Exit 2: the check did not run: a bad argument, or `.env.local` or `docs/security/pq-status.json` could not be read or written. No report is printed and the tracker may not be updated. Say "post-quantum check could not run: <the error line>" and continue.
+- `??` rows are unknown, not classical, and do not change the exit code. Either the handshake failed (timeout, DNS, refused; a custom domain fails until its DNS settles) or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps each link's last known status and lists it as inconclusive. Re-run later, on Node >= 24.19.
+
 ## Phase 12: Write Summary + Completion
 
 **Legacy mode:** delete the scratch file first: `rm -f .env.deploy-prod`. The production values now live in Vercel and Convex.
@@ -638,6 +650,10 @@ Full record saved to: **docs/DEPLOYMENT-PROD.md**
 2. Create a test account (Google login should work)
 3. Check Convex Dashboard → Production → Data → users table
 4. User should appear (confirms webhook is working)
+
+### Post-quantum key exchange
+<pq-check output from Phase 11b: one line per link, PQ / VEND / FAIL / ??; or "not run: <reason>">
+Hybrid (X25519MLKEM768) where the platform supports it; vendor links marked VEND are still classical on the vendor's side. Re-run after DNS for your domain settles. Details: docs/security/POST-QUANTUM.md
 
 ### Remaining Setup
 1. **Point your domain to Vercel**: Vercel Dashboard → Settings → Domains → Add <THEIR_DOMAIN>
