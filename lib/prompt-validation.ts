@@ -82,7 +82,7 @@ export const promptSchema = z.string()
   })
   .refine((prompt) => {
     // Check for repetitive patterns (potential DoS attack)
-    const words = prompt.split(/\s+/);
+    const words = prompt.split(/\s+/).filter(Boolean);
     const uniqueWords = new Set(words.map(w => w.toLowerCase()));
     
     // If less than 20% unique words in long prompts, likely spam
@@ -97,9 +97,9 @@ export const promptSchema = z.string()
   .transform((prompt) => {
     // Clean and normalize the prompt
     return prompt
-      .trim()
+      .replace(/[\u0000-\u0008\u000E-\u001F\u007F-\u009F]/g, '') // Remove control characters (tab, CR, LF, VT, FF become spaces below)
       .replace(/\s+/g, ' ')  // Normalize whitespace
-      .replace(/[\u0000-\u001F\u007F-\u009F]/g, ''); // Remove control characters
+      .trim();
   });
 
 // Additional validation for policy-related prompts (Chris AI)
@@ -199,7 +199,9 @@ export function validatePromptServer(
   
   const isSuspicious = suspiciousPatterns.some(pattern => pattern.test(prompt));
   if (isSuspicious && userContext?.userId) {
-    console.warn(`[SECURITY] Suspicious prompt from user ${userContext.userId}: ${prompt.substring(0, 100)}`);
+    // Log the sanitized prompt (no control characters or line breaks) to prevent log injection
+    const sanitized = clientValidation.data ?? '';
+    console.warn(`[SECURITY] Suspicious prompt from user ${userContext.userId}: ${sanitized.substring(0, 100)}`);
   }
   
   return clientValidation;

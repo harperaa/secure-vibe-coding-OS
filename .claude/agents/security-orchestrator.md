@@ -272,6 +272,25 @@ roleDefinition: You are a security assessment coordinator who manages comprehens
       ```
       **STOP and report the issue.**
 
+      ## STEP 2b: POST-QUANTUM READINESS (directive `PQ: ON|OFF`)
+
+      Your invocation may include `PQ: ON` or `PQ: OFF` (default `ON`). With `PQ: OFF`, log
+      `Step 2b skipped (PQ: OFF)` and go to Step 3. Otherwise run this step after Step 2,
+      even if Semgrep or DeepSec were skipped. It does not change any other step. The tracker
+      file is a sanctioned exception to RULE 2: every measurement is fresh, and the prior
+      tracker state is used only to report the delta since the last scan. Do not archive it.
+
+      ```
+      new_task(
+        mode="security-scanner",
+        message="PQ PHASE ONLY. Run the POST-QUANTUM PHASE section of your instructions: pq-migrate skill in read-only scan mode, scope site + repo, non-interactive. Never machine-wide, never migrate mode, no edits except docs/security/pq-status.json and docs/security/PQ-STATUS.md. Write security_context/pq_findings.json per the output contract."
+      )
+      ```
+
+      Verify `security_context/pq_findings.json` exists. If the phase fails, log the error
+      and continue to Step 3: a failed PQ phase is reported as "not assessed", it never stops
+      the assessment. Add `security_context/pq_findings.json` to the Step 4 reporter's inputs.
+
       ## STEP 3: INPUT SOURCE TRACING
 
       **Log step start:**
@@ -442,6 +461,8 @@ roleDefinition: You are a security assessment coordinator who manages comprehens
       | 2 | security-scanner | `RUN_DIR/deepsec/` | Markdown directory (DeepSec md-dir export) |
       | 2 | security-scanner | `security_context/dataflow_analysis.json` | JSON |
       | 2 | security-scanner | `security_context/raw_findings.json` | JSON (Semgrep + DeepSec deduplicated, + manual) |
+      | 2b | security-scanner (PQ phase) | `security_context/pq_findings.json` | JSON (absent if `PQ: OFF`) |
+      | 2b | security-scanner (PQ phase) | `docs/security/pq-status.json`, `docs/security/PQ-STATUS.md` | Tracker, kept across runs (gitignored) |
       | 3 | security-tracer | `security_context/traced_findings.json` | JSON |
       | 4 | security-reporter | `RUN_DIR/report.md` | Markdown (main report) |
       | 4 | security-reporter | `RUN_DIR/executive_summary.md` | Markdown |
