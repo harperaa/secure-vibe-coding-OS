@@ -391,6 +391,7 @@ It makes one TLS handshake per host (the site, Clerk, Convex and the template's 
 - Exit 0: no link we control is classical. Vendor links that are still classical are listed with their status page; that is expected (see docs/security/POST-QUANTUM.md).
 - Exit 1: a link we control (the site) is classical. Show its action line and continue.
 - Exit 2, or a handshake error: say "post-quantum check could not run: <reason>" and continue. A brand-new deployment can take a minute to answer; re-run the command later.
+- `??` rows are unknown, not classical: a handshake failed, or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps the last known status; re-run on Node >= 24.19.
 
 ## Step 8: Write Summary
 

@@ -109,7 +109,7 @@ A site built from this template uses hybrid post-quantum key exchange (`X25519ML
 
 **What the template pins:** `engines.node` `>=24.15.0 <26` (it overrides the Node version in Vercel's Project Settings, [Vercel](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions), so Vercel runs 24.x) and `.nvmrc` `24` for local machines. No TLS groups or `ecdhCurve` setting is added: Vercel exposes none for its edge, and setting one in Node replaces the hybrid default instead of adding to it.
 
-**Measured after every deploy:** `/deploy-to-dev` and `/deploy-to-prod` run `node scripts/pq-check.mjs` after deploying. It reports each link and records it in `docs/security/pq-status.json` (gitignored; private repos may commit it). It exits non-zero only when a link you control is classical; vendor links are reported, never blocking.
+**Measured after every deploy:** `/deploy-to-dev` and `/deploy-to-prod` run `node scripts/pq-check.mjs` after deploying. It reports each link and records it in `docs/security/pq-status.json` (gitignored; private repos may commit it). It exits non-zero only when a link you control is classical; vendor links are reported, never blocking. Naming the negotiated hybrid group needs Node 24.19 or later; on older 24.x a link shows as unknown and keeps its last known status.
 
 **Depends on vendors** (classical today; see the [track list](#track-list-vendor-blocked)):
 - Stripe API (`api.stripe.com`): X25519. [Stripe](https://stripe.com/blog/pqc) plans hybrid "by end of 2026".

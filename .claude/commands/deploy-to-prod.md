@@ -539,6 +539,7 @@ Add `--site https://<THEIR_DOMAIN>` too once its DNS points at Vercel. It makes 
 - Exit 0: no link we control is classical. Vendor links that are still classical are listed with their status page (see docs/security/POST-QUANTUM.md).
 - Exit 1: a link we control is classical, for example a custom domain served through a proxy that does not offer the hybrid. Show its action line and continue.
 - Exit 2, or a handshake error: say "post-quantum check could not run: <reason>" and continue; re-run it after DNS settles.
+- `??` rows are unknown, not classical: a handshake failed, or this Node is older than 24.19 and cannot name the hybrid group. The tracker keeps the last known status; re-run on Node >= 24.19.
 
 ## Phase 12: Write Summary + Completion
 
