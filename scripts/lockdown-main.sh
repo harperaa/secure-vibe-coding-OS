@@ -4,7 +4,7 @@
 #
 # Applies (team mode, default):
 #   - Required PR reviews (1 approval)
-#   - Required status checks (lint, test, security, build) — must be passing
+#   - Required status checks (lint, test, security, build, semgrep, secrets) — must be passing
 #   - Strict status checks (branch must be up to date with main before merging)
 #   - enforce_admins: true (no direct push, even by repo owner)
 #   - Block force pushes and deletions
@@ -71,7 +71,7 @@ apply_protection() {
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["lint", "test", "security", "build"]
+    "contexts": ["lint", "test", "security", "build", "semgrep", "secrets"]
   },
   "enforce_admins": true,
   "required_pull_request_reviews": {
@@ -97,7 +97,7 @@ JSON
   else
     echo "  - No approving reviews required (solo mode — you can self-merge)"
   fi
-  echo "  - Status checks required: lint, test, security, build"
+  echo "  - Status checks required: lint, test, security, build, semgrep, secrets"
   echo "  - Branch must be up to date with main before merging"
   echo "  - Conversations must be resolved before merging"
   echo "  - Force pushes blocked"
