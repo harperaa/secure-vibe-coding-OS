@@ -29,7 +29,7 @@ Rules for every question in this command:
 
 | Argument | Answers | Values | Headless default |
 |---|---|---|---|
-| `--site-name=<name>` | Phase 2 "Site name" | matches `^[A-Za-z0-9 _.-]{1,64}$` | directory basename |
+| `--site-name=<name>` | Phase 2 "Site name" | matches `^[A-Za-z0-9 _.-]{1,64}$` and contains at least one letter or digit (otherwise the Doppler/Convex project slug would be empty) | directory basename |
 | `--admin-email=<email>` | Phase 2 "Admin email" | matches `^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$` | none (security) |
 | `--secrets=doppler\|env` | Phase 2 "Secrets mgmt" | `doppler` = Doppler (`<USE_DOPPLER>` true), `env` = legacy `.env.local` | none (security) |
 | `--modules=none\|all\|<csv>` | Phase 2 "App shell" and the module picker | `none` = Minimal shell, `all` = All modules, or a comma list of `homepage-content`, `blog`, `dashboard-sample`, `pricing` (= "Let me pick modules" with those selected; the picker is not shown). Any other value is invalid | `none` |
