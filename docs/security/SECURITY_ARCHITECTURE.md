@@ -232,8 +232,9 @@ The architecture achieves a **90/100 OWASP Top 10 score**, placing it in the top
 
 1. **Content-Security-Policy (CSP):**
    - Restricts which scripts/styles can load and from where
-   - `script-src 'self' 'unsafe-inline' 'unsafe-eval' clerk_domain stripe_domain`
+   - `script-src 'self' 'unsafe-inline' clerk_domain stripe_domain` (plus `'unsafe-eval'` outside production, for `next dev`)
    - `style-src 'self' 'unsafe-inline'`
+   - `base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'`
    - Prevents XSS attacks from executing malicious scripts
 
 2. **X-Frame-Options: DENY:**

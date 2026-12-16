@@ -38,10 +38,15 @@ async function getHandler() {
     const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL || ''
     const convexDomain = convexUrl ? new URL(convexUrl).origin : ''
     const convexWss = convexUrl ? convexUrl.replace('https://', 'wss://') : ''
+    // React needs eval only for `next dev` debugging; production builds don't use it.
+    const unsafeEval = process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ''
 
+    // form-action 'self' is enough: Clerk's sign-in/sign-up forms submit via fetch
+    // (preventDefault), OAuth leaves the page by JS navigation, and Stripe's payment
+    // forms live inside js.stripe.com iframes, which this policy doesn't govern.
     response.headers.set(
       'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' ${clerkDomain} https://js.stripe.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' ${clerkDomain} ${convexDomain} ${convexWss} https://api.stripe.com https://clerk-telemetry.com https://challenges.cloudflare.com; frame-src 'self' ${clerkDomain} https://js.stripe.com https://hooks.stripe.com; img-src 'self' data: https:; worker-src blob:;`
+      `default-src 'self'; script-src 'self' 'unsafe-inline'${unsafeEval} ${clerkDomain} https://js.stripe.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; connect-src 'self' ${clerkDomain} ${convexDomain} ${convexWss} https://api.stripe.com https://clerk-telemetry.com https://challenges.cloudflare.com; frame-src 'self' ${clerkDomain} https://js.stripe.com https://hooks.stripe.com; img-src 'self' data: https:; worker-src blob:; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none';`
     )
 
     if (isProtectedRoute(req)) {
