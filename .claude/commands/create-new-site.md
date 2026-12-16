@@ -510,12 +510,24 @@ git checkout -b feat/build-1-homepage
 
 Use the exact prompt persisted in `docs/BUILD-PLAN.md` under "Hero banner plan". Prompt template (fill from the plan):
 
+```text
+<product-name> <style from D.1> — <backend hint from D.3>, <palette from D.2>, 16:9, no text in image, clean modern composition
+```
+
+The prompt is text from the user, the pitch or the PRD, so in every mode it never goes into the command line itself (see "Arguments" rule 7):
+
+1. Run `mktemp` and note the path it prints as `<PROMPT_FILE>`.
+2. Write the filled-in prompt into `<PROMPT_FILE>` with the Write tool (not with `echo`, `printf` or a heredoc).
+3. Run:
+
 ```bash
 # Doppler mode
-doppler run -- node scripts/generate-image.js "<product-name> <style from D.1> — <backend hint from D.3>, <palette from D.2>, 16:9, no text in image, clean modern composition" "public/landing/hero.jpg" --aspect-ratio 16:9
+doppler run -- node scripts/generate-image.js "$(cat "<PROMPT_FILE>")" "public/landing/hero.jpg" --aspect-ratio 16:9
 # Legacy mode
-node scripts/generate-image.js "<...same prompt...>" "public/landing/hero.jpg" --aspect-ratio 16:9
+node scripts/generate-image.js "$(cat "<PROMPT_FILE>")" "public/landing/hero.jpg" --aspect-ratio 16:9
 ```
+
+4. After the hero is accepted or skipped, `rm -f "<PROMPT_FILE>"`. A "Regenerate with a tweak" edits the same file.
 
 If the script reports `GEMINI_API_KEY is not set`, follow the missing-key flow documented in `.claude/commands/create-blog.md` (offer "I'll add it" or "I'll paste it here, you handle it" — never echo the key back in chat).
 
