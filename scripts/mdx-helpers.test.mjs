@@ -46,12 +46,20 @@ test('extractTableOfContents numbers a heading repeated twice like rehype-slug',
   );
 });
 
+test('extractTableOfContents counts h1 and h5-h6 duplicates like rehype-slug, without listing them', () => {
+  assert.deepEqual(
+    extractTableOfContents('# Setup\n## Setup\n##### Notes\n### Notes').map(({ id, level }) => [id, level]),
+    [['setup-1', 2], ['notes-1', 3]]
+  );
+});
+
 test('extractTableOfContents ids equal the ids rehype-slug renders', async () => {
   const { unified } = await import('unified');
   const { default: remarkParse } = await import('remark-parse');
   const { default: remarkRehype } = await import('remark-rehype');
   const { default: rehypeSlug } = await import('rehype-slug');
   const md = [
+    '# Setup',
     '## Why Node.js 24?',
     '## C++ & Rust',
     '### foo_bar',
@@ -62,6 +70,8 @@ test('extractTableOfContents ids equal the ids rehype-slug renders', async () =>
     '## Hello, World!',
     '## Step 1: Install',
     '## 日本語の見出し',
+    '###### Notes',
+    '### Notes',
   ].join('\n\n');
   const processor = unified().use(remarkParse).use(remarkRehype).use(rehypeSlug);
   const tree = await processor.run(processor.parse(md));
