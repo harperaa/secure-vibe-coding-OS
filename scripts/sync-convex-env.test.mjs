@@ -266,6 +266,8 @@ test('dev refuses to run while .env.local holds a production key as CONVEX_DEPLO
     'CONVEX_DEPLOY_KEY=prod:file-deploy-key\n',
     'export CONVEX_DEPLOY_KEY=prod:file-deploy-key\n',
     'CONVEX_DEPLOY_KEY=dev:fake-dev-1|x\nCONVEX_DEPLOY_KEY="prod:file-deploy-key"\n',
+    // A dev key inside a multiline quoted value is not an assignment (dotenv).
+    'CONVEX_DEPLOY_KEY=prod:file-deploy-key\nNOTE="example\nCONVEX_DEPLOY_KEY=dev:fake-dev-1|x\n"\n',
   ]) {
     const r = box.run({ envLocal, doppler: { ADMIN_EMAIL: 'a@example.com' } });
     assert.equal(r.status, 1, `${JSON.stringify(envLocal)}: ${r.output}`);

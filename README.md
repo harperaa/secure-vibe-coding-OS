@@ -1895,7 +1895,7 @@ You'll add these to Vercel later.
 3. **Left sidebar:** Click **"Settings"** → **"Deploy Keys"**
 4. **Click:** "Generate a production deploy key"
 5. **Copy the entire key** (format: `prod:xxx|yyy...`)
-6. **Save it in `.env.local`** on your own machine as `CONVEX_PROD_DEPLOY_KEY=prod:xxx|yyy...`
+6. **Save it in `.env.local`** on your own machine as `CONVEX_PROD_DEPLOY_KEY=prod:xxx|yyy...`, then run `chmod 600 .env.local` so only your account can read it
 
 **Important:** This key lets whoever holds it push code to your production backend. Keep it only on your machine: **never add it to Vercel or Doppler**, where the running app can read it, and never save it as `CONVEX_DEPLOY_KEY` in `.env.local` (the Convex CLI reads that name, so `npx convex dev` would push to production). The key is shown only once; if you lose it, generate a new one and revoke the old one.
 

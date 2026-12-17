@@ -32,24 +32,35 @@ export const isProdDeployKey = (v) => typeof v === 'string' && v.startsWith('pro
 /** A dotenv line assigning `name` (`NAME=...` or `export NAME=...`). */
 const assignment = (name) => new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=(.*)$`);
 
+// dotenv's parse rule (dotenv 16-18, BSD-2-Clause), the one the Convex CLI
+// bundles to load .env.local. Kept here, not imported, so these scripts run
+// without node_modules; convex-prod-key.test.mjs checks it against dotenv.
+const DOTENV_LINE = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg;
+
+/** Parse dotenv source exactly as dotenv.parse does. */
+export function parseDotenv(src) {
+  const obj = {};
+  const lines = String(src).replace(/\r\n?/mg, '\n');
+  let match;
+  DOTENV_LINE.lastIndex = 0;
+  while ((match = DOTENV_LINE.exec(lines)) != null) {
+    let value = (match[2] || '').trim();
+    const maybeQuote = value[0];
+    value = value.replace(/^(['"`])([\s\S]*)\1$/mg, '$2');
+    if (maybeQuote === '"') value = value.replace(/\\n/g, '\n').replace(/\\r/g, '\r');
+    obj[match[1]] = value;
+  }
+  return obj;
+}
+
 /**
- * The value of `name` in a dotenv-style file, or null. Follows dotenv (which
- * the Convex CLI uses): `export` prefixes are allowed, the last assignment
- * wins, quotes are stripped and an unquoted value ends at ` #`.
+ * The value of `name` in a dotenv-style file, or null, read exactly as the
+ * Convex CLI reads it: `export` prefixes, the last assignment winning, quotes,
+ * comments and multiline quoted values.
  */
 function readEnvLine(file, name) {
   if (!fs.existsSync(file)) return null;
-  const re = assignment(name);
-  let raw = null;
-  for (const l of fs.readFileSync(file, 'utf-8').split(/\r?\n/)) {
-    const m = l.match(re);
-    if (m) raw = m[1];
-  }
-  if (raw === null) return null;
-  raw = raw.trim();
-  const quoted = raw.match(/^(["'`])(.*)\1/);
-  const value = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '');
-  return value || null;
+  return parseDotenv(fs.readFileSync(file, 'utf-8'))[name] || null;
 }
 
 export const MISSING_KEY_HINT =
