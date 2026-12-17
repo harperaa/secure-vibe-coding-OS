@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { isolatedTestPath } from './lib/isolated-test-path.mjs';
+import { isolatedTestPath, ISOLATED_SYSTEM_PATH } from './lib/isolated-test-path.mjs';
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const TOKEN = 'dp.st.dev.synthetic-token-value';
@@ -50,7 +50,7 @@ process.exit(0);
  * present with project `my-product` when `doppler` is true, absent otherwise,
  * whatever the developer's checkout holds.
  */
-function runDriver(t, body, { doppler = true, envLocal, stubs = ['doppler', 'gh'], env = {} } = {}) {
+function runDriver(t, body, { doppler = true, envLocal, stubs = ['doppler', 'gh'], systemBins = true, env = {} } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'doppler-helpers-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   if (envLocal !== undefined) fs.writeFileSync(path.join(root, '.env.local'), envLocal);
@@ -77,7 +77,12 @@ ${body}
   );
 
   const log = path.join(root, 'calls.jsonl');
-  const childEnv = { ...process.env, STUB_LOG: log, PATH: isolatedTestPath([bin], t), ...env };
+  let PATH = isolatedTestPath([bin], t);
+  // GitHub's runners ship a real gh in /usr/bin (and /bin links to /usr/bin), so a
+  // test that needs gh to be absent leaves the system folders off. execSync runs
+  // /bin/sh by absolute path and `command -v` is a shell builtin.
+  if (!systemBins) PATH = PATH.slice(0, -(ISOLATED_SYSTEM_PATH.length + path.delimiter.length));
+  const childEnv = { ...process.env, STUB_LOG: log, PATH, ...env };
   // The helper reads these: never inherit them from the developer's shell.
   for (const k of ['GH_REPO', 'CLERK_SECRET_KEY', 'SYNTH_KEY', 'OTHER_KEY']) {
     if (!(k in env)) delete childEnv[k];
@@ -313,6 +318,7 @@ test('pushTokenToGithub without a resolved repo leaves -R off', (t) => {
 test('pushTokenToGithub without gh on PATH throws without the token', (t) => {
   const { result, calls } = runDriver(t, `out(attempt(() => d.pushTokenToGithub(${JSON.stringify(TOKEN)}, 'DOPPLER_TOKEN', 'o/r')));`, {
     stubs: ['doppler'],
+    systemBins: false,
   });
   assert.match(result.error, /GitHub CLI \(`gh`\) is required/);
   assert.ok(!result.error.includes(TOKEN));
