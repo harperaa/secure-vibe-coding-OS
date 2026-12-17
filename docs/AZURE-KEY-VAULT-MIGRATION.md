@@ -257,7 +257,6 @@ export const ENV_TO_AZURE = Object.freeze({
   CLERK_WEBHOOK_SECRET:               'CLERK-WEBHOOK-SECRET',
   CLERK_JWT_ISSUER_DOMAIN:            'CLERK-JWT-ISSUER-DOMAIN',
   CONVEX_DEPLOYMENT:                  'CONVEX-DEPLOYMENT',
-  CONVEX_DEPLOY_KEY:                  'CONVEX-DEPLOY-KEY',
   CSRF_SECRET:                        'CSRF-SECRET',
   SESSION_SECRET:                     'SESSION-SECRET',
   REVALIDATE_TOKEN:                   'REVALIDATE-TOKEN',
@@ -275,6 +274,9 @@ export const ENV_TO_AZURE = Object.freeze({
   NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL: 'NEXT-PUBLIC-CLERK-SIGN-UP-FALLBACK-REDIRECT-URL',
   // DOPPLER_PROJECT / DOPPLER_CONFIG / DOPPLER_ENVIRONMENT are intentionally
   // absent — R8 confirmed nothing reads them. Do not recreate them in Azure.
+  // CONVEX_DEPLOY_KEY / CONVEX_PROD_DEPLOY_KEY are intentionally absent: the
+  // Convex deploy key stays on the operator's machine (CONVEX_PROD_DEPLOY_KEY in
+  // .env.local), never in a store the running app reads. Do not add them.
 });
 
 export const AZURE_TO_ENV = Object.freeze(

@@ -151,19 +151,27 @@ printf '%s' "$NEW" | doppler secrets set SECURITY_LOG_KEY --config <DOPPLER_CONF
 
 This key gates writes to the Convex security log, so it must reach Convex too. Step 4 (`sync-convex-env.mjs`) mirrors it; until both Step 4 and Step 5 have run, security-log writes fail closed and the app logs `Invalid SECURITY_LOG_KEY` to the server console. Requests are unaffected.
 
-### 3.5 CONVEX_DEPLOY_KEY (only if applicable to <DOPPLER_CONFIG>=prd)
+### 3.5 Convex production deploy key (only if applicable to <DOPPLER_CONFIG>=prd)
+
+The production deploy key is not a Doppler secret: it lives only on the operator's machine, in `.env.local` as `CONVEX_PROD_DEPLOY_KEY` (or exported as `CONVEX_PROD_DEPLOY_KEY`). Rotate it at Convex and update it there:
 
 ```
-1. Convex Dashboard → Settings → Deploy Keys → revoke the existing one
-2. Create a new prod deploy key
-3. Copy the prod:...|... value
+1. Convex Dashboard → your project → Production deployment → Settings → Deploy Keys
+2. Generate a new production deploy key
+3. Revoke the old one
 ```
 
-Run Doppler's interactive prompt (or the dashboard). Do not put the value on the command line:
+Then have the user put the new `prod:...|...` value in `.env.local` as `CONVEX_PROD_DEPLOY_KEY=<NEW>` (replacing the old line), or run `node scripts/deploy.mjs convex-deploy-key`, which generates a key with the operator's Convex login and saves it there without printing it (the old key must still be revoked in the dashboard). Never paste it into chat and never store it in Doppler or Vercel. If `.env.local` holds it as `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY`: under the old name `npx convex dev` would push to production.
+
+Remove any stale copy the app could read (names only; never print a value). Ask the user before deleting:
 ```bash
-doppler secrets set CONVEX_DEPLOY_KEY --config prd
+doppler secrets get CONVEX_DEPLOY_KEY --config prd --plain >/dev/null 2>&1 && echo "in Doppler prd" || echo "not in Doppler prd"
+vercel env ls production 2>/dev/null | grep -q CONVEX_DEPLOY_KEY && echo "in Vercel production" || echo "not in Vercel production"
 ```
-Have the user paste `<NEW>` at the interactive prompt, then confirm when done.
+- In Doppler `prd`: `doppler secrets delete CONVEX_DEPLOY_KEY --config prd --yes`
+- In Vercel production: `vercel env rm CONVEX_DEPLOY_KEY production --yes` (if the Vercel CLI refuses removals from an agent session, ask the user to remove it in Vercel Dashboard → Settings → Environment Variables)
+
+Step 4 (`sync-convex-env.mjs --config prd`) reads the new key from `CONVEX_PROD_DEPLOY_KEY`; it never reads it from Doppler.
 
 ### 3.6 GEMINI_API_KEY (if used)
 

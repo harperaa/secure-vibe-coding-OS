@@ -1978,7 +1978,15 @@ async function runWriteSummary(args) {
   lines.push(`\`\`\`bash`);
   lines.push(`git push origin main`);
   lines.push(`\`\`\``);
-  lines.push(`Vercel auto-deploys on push, including Convex function updates (via \`vercel.json\` buildCommand).`);
+  lines.push(`Vercel auto-deploys the Next.js app on push. It does not deploy Convex: the Convex deploy key never leaves this machine.`);
+  if (isDev) {
+    lines.push(`For Convex function changes, run \`npx convex dev --once\` (or \`npm run convex\`).`);
+  } else {
+    lines.push(`When a change touches \`convex/\`, deploy the functions from this machine (the key is \`CONVEX_PROD_DEPLOY_KEY\` in \`.env.local\`):`);
+    lines.push(`\`\`\`bash`);
+    lines.push(`node scripts/deploy.mjs convex-deploy-functions`);
+    lines.push(`\`\`\``);
+  }
   lines.push(``);
 
   if (googleOAuth === 'deferred' || googleOAuth === 'skipped') {

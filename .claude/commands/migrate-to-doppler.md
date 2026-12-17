@@ -56,11 +56,18 @@ and STOP before Phase 2. The migrate step merges sources key by key, which is on
 
 If `inventory.vercel.ok` is `false`, show the reason (e.g. "Vercel CLI not installed" or "Project not linked"). Continue with whatever was found.
 
+**Convex deploy keys are never migrated.** `CONVEX_DEPLOY_KEY` and `CONVEX_PROD_DEPLOY_KEY` are operator-only: whoever holds one can push functions to that Convex deployment, and Doppler configs are downloaded by the running app. The script never copies them into Doppler and they are not counted above. The output's `operatorOnly` lists where each one sits (names and places, never values), and `warnings` repeats any problem with `.env.local`. Tell the user:
+
+- The production deploy key stays on this machine, in `.env.local` as `CONVEX_PROD_DEPLOY_KEY=prod:...` (or exported in the shell). A dev deploy key (`dev:...`) can stay in `.env.local` as `CONVEX_DEPLOY_KEY`.
+- If `.env.local` holds a production key as `CONVEX_DEPLOY_KEY=prod:...` (a `warnings` entry says so), they should rename that line to `CONVEX_PROD_DEPLOY_KEY`: under the old name `npx convex dev` pushes to production. Do not edit it for them.
+- If `operatorOnly.CONVEX_DEPLOY_KEY` includes a Vercel target, the running app could read it. Cleanup (Phase 5) removes it from Vercel. Before that: `vercel.json`'s `buildCommand` must not contain `convex deploy` (it should be `node scripts/vercel-prebuild.mjs && npm run build`; Convex is deployed from this machine), or the next Vercel build fails without the key. And treat that key as exposed: generate a new production key in the Convex dashboard (Production → Settings → Deploy Keys), revoke the old one, and save the new one in `.env.local` as `CONVEX_PROD_DEPLOY_KEY`.
+- Check whether an earlier migration already put it in Doppler, names only: `doppler secrets get CONVEX_DEPLOY_KEY --config prd --plain >/dev/null 2>&1 && echo present || echo absent` (and the same for `--config dev`). If present, tell the user to delete it (`doppler secrets delete CONVEX_DEPLOY_KEY --config <config>`) and rotate the key as above. Do not delete it yourself.
+
 ## Phase 2: Confirm migration
 
 Use AskUserQuestion:
 
-- Question: "Push these <total-key-count> keys into Doppler? (Doppler dev gets the union of .env.local + Convex + Vercel-Development + Vercel-Preview. Doppler prd gets Vercel-Production.) This step is non-destructive — sources are NOT removed yet."
+- Question: "Push these <total-key-count> keys into Doppler? (Doppler dev gets the union of .env.local + Convex + Vercel-Development + Vercel-Preview. Doppler prd gets Vercel-Production. Convex deploy keys are never pushed; they stay on this machine.) This step is non-destructive — sources are NOT removed yet."
 - Header: "Migrate to Doppler"
 - Options:
   - "Yes — push to Doppler" (description: "Idempotent. Cleanup is a separate step.")
@@ -95,7 +102,7 @@ The next step removes the migrated keys from `.env.local`, Convex env, and Verce
 
 Use AskUserQuestion:
 
-- Question: "Cleanup will: (1) `npx convex env unset` for migrated Convex keys EXCEPT the Convex-runtime allowlist (CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, ADMIN_EMAIL, SECURITY_LOG_KEY stay because Convex functions read them at runtime; CONVEX_DEPLOY_KEY also stays). (2) Strip migrated keys from .env.local (delete the file if it ends up empty). (3) `vercel env rm` for migrated Vercel keys in production / preview / development. After cleanup, only DOPPLER_TOKEN should remain in Vercel. Proceed?"
+- Question: "Cleanup will: (1) `npx convex env unset` for migrated Convex keys EXCEPT the Convex-runtime allowlist (CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, ADMIN_EMAIL, SECURITY_LOG_KEY stay because Convex functions read them at runtime). (2) Strip migrated keys from .env.local (delete the file if it ends up empty; CONVEX_PROD_DEPLOY_KEY and CONVEX_DEPLOY_KEY stay there). (3) `vercel env rm` for migrated Vercel keys in production / preview / development, and for CONVEX_DEPLOY_KEY wherever Vercel has it (the app must not hold a deploy key; check vercel.json has no `convex deploy` first). After cleanup, only DOPPLER_TOKEN should remain in Vercel. Proceed?"
 - Header: "Cleanup sources"
 - Options:
   - "Yes — remove from sources" (description: "Doppler now has everything; this removes the duplicates.")
@@ -127,7 +134,8 @@ Removed from Convex env: <count> keys
 Removed from Vercel Production: <count> keys
 Removed from Vercel Preview: <count> keys
 Removed from Vercel Development: <count> keys
-Skipped: <list> (e.g. CONVEX_DEPLOY_KEY kept in Convex)
+Skipped: <list> (e.g. convex:CLERK_WEBHOOK_SECRET kept — Convex runtime needs it)
+Kept on this machine (never migrated): CONVEX_PROD_DEPLOY_KEY / CONVEX_DEPLOY_KEY in .env.local
 ```
 
 ## Phase 6: Add DOPPLER_TOKEN to Vercel and GitHub
@@ -203,7 +211,7 @@ echo ""
 echo "Vercel env (should show only DOPPLER_TOKEN):"
 vercel env ls 2>&1 || echo "(skipped — vercel CLI not installed)"
 echo ""
-echo "Convex env (should contain only the allowlist: ADMIN_EMAIL, CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, SECURITY_LOG_KEY, plus CONVEX_DEPLOY_KEY if set):"
+echo "Convex env (should contain only the allowlist: ADMIN_EMAIL, CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, SECURITY_LOG_KEY):"
 # Wrap in `doppler run` because the Convex CLI needs CONVEX_DEPLOYMENT injected — it's no longer in .env.local after migration.
 doppler run -- npx convex env list 2>&1 || echo "(skipped — Convex not configured)"
 echo ""
@@ -219,7 +227,8 @@ ls -la .env.local 2>&1 || echo "(deleted — fully migrated)"
 - Doppler dev: <N> keys (was: .env.local + Convex + Vercel-Dev + Vercel-Preview)
 - Doppler prd: <N> keys (was: Vercel-Production)
 - Vercel env: cleaned (only DOPPLER_TOKEN remains for preview/development/production)
-- Convex env: cleaned (kept: CONVEX_DEPLOY_KEY)
+- Convex env: cleaned (kept: the Convex-runtime allowlist)
+- Convex deploy key: on this machine only (`CONVEX_PROD_DEPLOY_KEY` in .env.local), not in Doppler or Vercel
 - .env.local: <deleted | preserved with non-migrated entries>
 - GitHub Actions: DOPPLER_TOKEN secret set
 
@@ -237,5 +246,5 @@ ls -la .env.local 2>&1 || echo "(deleted — fully migrated)"
   rm /tmp/doppler-migration-inventory.json
   ```
 - If anything goes wrong mid-flight, the original sources are still intact until cleanup runs. The migrate phase is idempotent — re-run it freely.
-- Convex keeps `CONVEX_DEPLOY_KEY` because Convex needs it in its own env to authenticate deploys. It's not a Doppler-managed secret.
+- Convex deploy keys are not Doppler-managed secrets. The production key stays on the operator's machine (`CONVEX_PROD_DEPLOY_KEY` in `.env.local` or the shell); the deploy scripts pass it to Convex only for their own production calls. It must never be in Doppler or Vercel, where the running app can read it.
 - This command does not touch `.gitignore` or commit anything. Local file changes are uncommitted; review with `git status` and commit when satisfied.

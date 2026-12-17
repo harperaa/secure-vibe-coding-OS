@@ -1,5 +1,5 @@
 ---
-allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Edit, Write
+allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(grep -q *), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Edit, Write
 argument-hint: [--headless] [--confirm-prereqs=yes] [--domain=<domain>] [--from-doppler=prd] [--convex-key=generate|existing] [--stripe=skip|now|configured] [--google-oauth=skip|configured] [--admin-email=<email>] [--repo=<name>] [--push=yes|no] [--vercel-scope=<team>] [--claude-ci=skip|push]
 description: Full production deployment (Clerk prod + Convex prod + Vercel + Google OAuth + optional Stripe)
 ---
@@ -14,23 +14,33 @@ You are the production deployment assistant for Secure Vibe Coding OS. You will 
 
 If `.doppler.yaml` exists in the repo root, this deployment runs in **Doppler mode**. Secrets are sourced from the Doppler `prd` config rather than from `.env.local` and `vercel env`. The architectural differences:
 
-- The operator must populate the Doppler `prd` config **before** the corresponding phase runs. As you collect each production credential (Clerk prod keys in Phase 3, Stripe in Phase 5 **only when `<SKIP_STRIPE>` is false**, Convex deploy key in Phase 6, etc.), push it immediately to Doppler:
+- The operator must populate the Doppler `prd` config **before** the corresponding phase runs. As you collect each production credential (Clerk prod keys in Phase 3, Stripe in Phase 5 **only when `<SKIP_STRIPE>` is false**, the webhook secret in Phase 9, etc.), push it immediately to Doppler. The **Convex deploy key is the exception**: it never goes into Doppler (see "The Convex deploy key stays on this machine" below).
   ```
   printf '%s' "$SK" | doppler secrets set CLERK_SECRET_KEY --config prd
   ```
 - Phase 9 (Convex prod env): `sync-convex-env.mjs --config prd` is the source-of-truth path; the legacy `convex-prod-env` subcommand still works but the script supersedes it.
 - Phase 10 (Vercel env): `node scripts/deploy.mjs vercel-env` automatically delegates to `vercel-env-doppler`. Only `DOPPLER_TOKEN` and `REVALIDATE_TOKEN` end up in Vercel — production app values live exclusively in Doppler.
-- `vercel.json` must use the prebuild chain so Vercel's build machine fetches secrets from Doppler before `next build` inlines `NEXT_PUBLIC_*`. The repo's checked-in `vercel.json` does NOT satisfy this for production — it omits `convex deploy` and prepends the template-only `modules.mjs install --all`. Phase 10 Step 1 overwrites it; do not treat the checked-in file as already correct.
+- `vercel.json` must use the prebuild chain so Vercel's build machine fetches secrets from Doppler before `next build` inlines `NEXT_PUBLIC_*`. Vercel only builds the app; it never runs `convex deploy` (that needs the deploy key, which Vercel must not hold). Phase 10 Step 1 overwrites `vercel.json`; do not treat an existing file as already correct.
 - After deployment, run `/rotate` if any compromise is suspected — it revokes the Vercel-side `DOPPLER_TOKEN` in seconds.
 
 The legacy mode (`.env.local` → `vercel env add` → secrets stored in Vercel) is preserved as the default when `.doppler.yaml` is absent.
 
+## The Convex deploy key stays on this machine
+
+Whoever holds the production Convex deploy key can push their own functions to the production backend, so it never goes where the running app can read it: **never into Vercel env, never into Doppler** (the app downloads its whole Doppler config at runtime), in both modes. It lives only on the operator's machine:
+
+- in `.env.local` (gitignored) as `CONVEX_PROD_DEPLOY_KEY=prod:...`, or
+- exported as `CONVEX_PROD_DEPLOY_KEY` in the shell (it wins over `.env.local`).
+
+Never save it as `CONVEX_DEPLOY_KEY` in `.env.local`: the Convex CLI loads `.env.local` into every command and acts on that name, so `npx convex dev` would push work in progress to production. The CLI ignores `CONVEX_PROD_DEPLOY_KEY`; the deploy scripts hand the key to Convex as `CONVEX_DEPLOY_KEY` only in the environment of their own production `convex deploy` / `convex env set` calls. They never read it from Doppler, even with `--from-doppler=prd` or under `doppler run`. If `.env.local` already holds `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY` (do not edit it for them); leave a dev key (`dev:...`) alone. Vercel only builds the app; Convex functions are deployed from this machine (Phase 8, and `node scripts/deploy.mjs convex-deploy-functions` for later releases).
+
 ## Secret values never go on the command line
 
-`scripts/deploy.mjs` reads `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CONVEX_DEPLOY_KEY` and `CLERK_WEBHOOK_SECRET` without flags: from the environment, then Doppler `prd` (Doppler mode), then `.env.local` (legacy mode). Production subcommands skip any value that is not a production key (`sk_live_`, `pk_live_`, `prod:`), so the dev keys in `.env.local` are never used here. Do NOT pass `--clerk-pk`, `--clerk-sk`, `--deploy-key` or `--webhook-secret`. Store each secret as soon as it is collected:
+`scripts/deploy.mjs` reads `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_WEBHOOK_SECRET` without flags: from the environment, then Doppler `prd` (Doppler mode), then `.env.local` (legacy mode). Production subcommands skip any value that is not a production key (`sk_live_`, `pk_live_`), so the dev keys in `.env.local` are never used here. The Convex deploy key is read only from `CONVEX_PROD_DEPLOY_KEY` (shell, then `.env.local`) and must start with `prod:`. Do NOT pass `--clerk-pk`, `--clerk-sk`, `--deploy-key` or `--webhook-secret`. Store each secret as soon as it is collected:
 
 - **Doppler mode:** pipe it to Doppler on stdin, e.g. `printf '%s' '<SK>' | doppler secrets set CLERK_SECRET_KEY --config prd` (single bash call; `printf` is a shell builtin, so the value is never a process argument). Never use the `KEY=value` form for a secret.
-- **Legacy mode:** store it in the scratch file `.env.deploy-prod` in the repo root (gitignored by `.env*`). Create it with the Write tool, one `KEY='value'` line per secret with the value in single quotes (deploy keys contain `|`, which the shell would otherwise read as a pipe), then run `chmod 600 .env.deploy-prod`. Add later secrets with Edit. Phase 12 deletes the file; delete it too (`rm -f .env.deploy-prod`) if the deployment stops early.
+- **Legacy mode:** store it in the scratch file `.env.deploy-prod` in the repo root (gitignored by `.env*`). Create it with the Write tool, one `KEY='value'` line per secret with the value in single quotes, then run `chmod 600 .env.deploy-prod`. Add later secrets with Edit. Phase 12 deletes the file; delete it too (`rm -f .env.deploy-prod`) if the deployment stops early.
+- **Both modes, Convex deploy key only:** `.env.local` as `CONVEX_PROD_DEPLOY_KEY` (Phase 6), never Doppler and never `.env.deploy-prod`.
 
 `<PROD_ENV>` below is the prefix that loads those values for a command:
 - Doppler mode: empty (the script reads Doppler `prd` itself)
@@ -56,7 +66,7 @@ Rules for every question in this command:
    - From `node scripts/deploy.mjs check-tools` (read-only), with the same conditions as Phase 2: `repo` when `needsRepo` is true (a template maintainer's own checkout, `isTemplateMaintainer: true`, needs no repo); `github-auth` when `tools.ghAuth` is false and `isUpstreamTemplate` or `needsRepo` is true (without it, check-tools cannot tell a maintainer's checkout from a fresh clone). If `originAccessUnknown` is true with `gh` signed in, STOP with the Phase 2 message.
    - `admin-email` when it is not given and `.env.local` has no `ADMIN_EMAIL`.
    - `stripe` with `--stripe=now`; `CLAUDE_CODE_OAUTH_TOKEN` with `--claude-ci=push` and the variable unset.
-   - `CONVEX_DEPLOY_KEY` with `--convex-key=existing` when the key is neither in the environment nor (with `--from-doppler=prd`) in Doppler `prd`.
+   - `CONVEX_PROD_DEPLOY_KEY` with `--convex-key=existing` when the key is neither in the `CONVEX_PROD_DEPLOY_KEY` environment variable nor in `.env.local` under that name, or does not start with `prod:` (check presence and prefix only, e.g. `case "$CONVEX_PROD_DEPLOY_KEY" in prod:*) echo prod;; *) echo absent;; esac` and `grep -q '^CONVEX_PROD_DEPLOY_KEY=prod:' .env.local && echo prod || echo absent`, never print the value). Doppler `prd` never counts as a source. If `.env.local` has `CONVEX_DEPLOY_KEY=prod:...` instead, also print the rename instruction from "The Convex deploy key stays on this machine".
    - `convex-login` with `--convex-key=generate` when `~/.convex/config.json` is missing or has no `accessToken` (the same test `convex-deploy-key` makes; check presence only, e.g. `node -e "process.exit(require(require('os').homedir()+'/.convex/config.json').accessToken?0:1)" && echo present || echo absent`, never print the token).
    - `vercel-login` when `vercel whoami` fails, whether or not `--vercel-scope` is given (Phase 10 pushes `main` before it links the Vercel project).
    - `vercel-scope` when it is not given and `vercel teams ls` lists more than one team.
@@ -69,9 +79,9 @@ Rules for every question in this command:
 | `--repo=<name>` | Phase 2 "GitHub repo" and "Repo name" (asked only when origin is still the template) | "Yes, create a private repo for me" with this name (`github-setup --repo-name`); matches `^[A-Za-z0-9_.-]{1,100}$`, not `.` or `..` | none |
 | `--claude-ci=skip\|push` | Phase 2b "Claude CI" (same as `/deploy-to-dev`) | `skip` = "Skip for now"; `push` = "Push my existing token", only if `CLAUDE_CODE_OAUTH_TOKEN` is set in the shell (otherwise it counts as not given; in headless mode that prints `MISSING_ARG CLAUDE_CODE_OAUTH_TOKEN`) | `skip` |
 | `--domain=<domain>` | Phase 3 "Domain" | a domain without scheme or path: matches `^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$`, contains a `.`, and does not end in `.vercel.app` | none |
-| `--from-doppler=prd` | Phase 3 "Clerk prod", "Keys ready", "Clerk PK", "Clerk SK" (and, with `--convex-key=existing`, the Phase 6 key) | Doppler mode only (`.doppler.yaml` must exist; otherwise STOP). Only `prd` is accepted: the deploy scripts read production secrets from Doppler `prd`. The keys are already in Doppler `prd`: skip collecting and storing them | none |
+| `--from-doppler=prd` | Phase 3 "Clerk prod", "Keys ready", "Clerk PK", "Clerk SK" (never the Phase 6 Convex key, which is not in Doppler) | Doppler mode only (`.doppler.yaml` must exist; otherwise STOP). Only `prd` is accepted: the deploy scripts read production secrets from Doppler `prd`. The keys are already in Doppler `prd`: skip collecting and storing them | none |
 | `--google-oauth=skip\|configured` | Phase 4 "Google OAuth" | `skip` = "Skip for now", `configured` = "Already configured" ("Yes, walk me through it" is interactive only) | `skip` |
-| `--convex-key=generate\|existing` | Phase 6 "Convex key" | `generate` = "Generate it for me"; `existing` = the key is already in Doppler `prd` (with `--from-doppler=prd`) or in the `CONVEX_DEPLOY_KEY` environment variable | none (security: creates a credential) |
+| `--convex-key=generate\|existing` | Phase 6 "Convex key" | `generate` = "Generate it for me" (saved to `.env.local` as `CONVEX_PROD_DEPLOY_KEY`); `existing` = the production key is already on this machine: the `CONVEX_PROD_DEPLOY_KEY` environment variable or `CONVEX_PROD_DEPLOY_KEY=prod:...` in `.env.local` (never Doppler) | none (security: creates a credential) |
 | `--admin-email=<email>` | Phase 9 admin email (passed as `--admin-email` to `prod-webhook` and `convex-prod-env`) | matches `^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})+$`; wins over the value in `.env.local` | the value in `.env.local`, as today; none if not found |
 | `--push=yes\|no` | Phase 10 Step 2 commit and push | `yes` = commit `vercel.json` and push `main`; `no` = leave it for the user to handle | none (always needed: Phase 10 always rewrites `vercel.json`) |
 | `--vercel-scope=<team>` | Phase 10 Step 3 Vercel team | matches `^[A-Za-z0-9_-]{1,64}$` and is a team id or slug from `vercel teams ls`; used as `<SCOPE>` even when there is only one team | none (only needed with more than one team) |
@@ -79,17 +89,17 @@ Rules for every question in this command:
 **Secret values are never arguments.** `--clerk-pk`, `--clerk-sk`, `--deploy-key` and `--webhook-secret` are not accepted, here or on the script command lines. In headless mode no question asks for a secret; each one is taken from where it already is:
 
 - **Clerk production keys:** with `--from-doppler=prd`, from Doppler `prd`. Otherwise from the `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` environment variables: check each with `test -n "$NAME" && echo present || echo absent` (never print a value); a missing one prints `MISSING_ARG <NAME>`. Check the prefix in the same pre-flight, before any write: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` must start with `pk_live_` and `CLERK_SECRET_KEY` with `sk_live_` (e.g. `case "$CLERK_SECRET_KEY" in sk_live_*) echo live;; *) echo not-live;; esac`, never print the value). Any other prefix, such as a `pk_test_` key exported by `doppler run` on the dev config, prints `MISSING_ARG <NAME>` and STOPS, so a test key never reaches Doppler `prd`. In Doppler mode store them from the environment, e.g. `printf '%s' "$CLERK_SECRET_KEY" | doppler secrets set CLERK_SECRET_KEY --config prd`. In legacy mode leave them in the environment, where `deploy.mjs` reads them first; do not copy them into `.env.deploy-prod`. Still create that file at Phase 3 (Write an empty file, then `chmod 600 .env.deploy-prod`) so later phases can add to it and `<PROD_ENV>` works.
-- **Convex deploy key** (`--convex-key=existing`): the same way, from Doppler `prd` or the `CONVEX_DEPLOY_KEY` environment variable (left in the environment in legacy mode); else `MISSING_ARG CONVEX_DEPLOY_KEY`. A key from `--convex-key=generate` is stored as written in Phase 6.
+- **Convex deploy key** (`--convex-key=existing`): from the `CONVEX_PROD_DEPLOY_KEY` environment variable or `.env.local` (that name), in both modes, never from Doppler; else `MISSING_ARG CONVEX_PROD_DEPLOY_KEY`. Leave it where it is; do not copy it anywhere. A key from `--convex-key=generate` is saved by `convex-deploy-key` itself (Phase 6).
 - **Webhook signing secret:** only from a successful `prod-webhook` (Phase 9). If it fails, show its `manualSteps`, print `MISSING_ARG prod-webhook` and STOP: a signing secret without a verified endpoint would leave Clerk events with nowhere to go.
 - **Webhook secret in the environment (Doppler mode, when headless or with `--from-doppler=prd`):** Phase 9 creates a new signing secret and stores it in Doppler `prd`, but `convex-prod-env` reads the environment first, so an exported `CLERK_WEBHOOK_SECRET` would replace it with a stale value. Check it before Phase 1 (`test -n`, never printed); if it is set, STOP with failure and say to unset it.
-- **With `--from-doppler=prd`, Doppler must be the source.** The scripts read the environment before Doppler, so a value in the environment would win. Check `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CONVEX_DEPLOY_KEY` and `CLERK_WEBHOOK_SECRET` with `test -n "$NAME" && echo present || echo absent`; if any is set, STOP with failure and name it ("unset `<NAME>` or drop `--from-doppler`"), in interactive mode too.
+- **With `--from-doppler=prd`, Doppler must be the source** (for the Clerk keys and webhook secret; the Convex key never comes from Doppler). The scripts read the environment before Doppler, so a value in the environment would win. Check `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` and `CLERK_WEBHOOK_SECRET` with `test -n "$NAME" && echo present || echo absent`; if any is set, STOP with failure and name it ("unset `<NAME>` or drop `--from-doppler`"), in interactive mode too.
 - A key that a script reports as not found or not a production key (Phase 7 "offer to re-enter keys"), or listed in `missing[]` of `doppler_prd_incomplete` (Phase 10), prints `MISSING_ARG <KEY_NAME>` for each one, then STOP.
 
 Steps with no argument. In headless mode each one prints the `MISSING_ARG` name shown and STOPS, because it needs a person:
 
 - Phase 1 "I'm missing something" and Phase 2 "No, I'll set it up myself" are interactive only.
 - `gh` missing or not authenticated when Phase 2 must create the repo → `MISSING_ARG github-auth`.
-- Convex `not_logged_in` / `auth_expired` (Phase 6) → `MISSING_ARG convex-login`; `no_prod_deployment` → `MISSING_ARG CONVEX_DEPLOY_KEY`.
+- Convex `not_logged_in` / `auth_expired` (Phase 6) → `MISSING_ARG convex-login`; `no_prod_deployment` → `MISSING_ARG CONVEX_PROD_DEPLOY_KEY`.
 - Vercel auth error (Phase 10 Step 3) → `MISSING_ARG vercel-login`.
 
 **Prerequisites the user must have BEFORE running this command:**
@@ -372,10 +382,12 @@ Set `<STRIPE_STATUS>` = `"configured"` if "Yes, billing is configured", else
 
 ## Phase 6: Convex Deploy Key
 
+The key stays on this machine, in both modes (see "The Convex deploy key stays on this machine"). First check, without printing anything, whether `.env.local` has `CONVEX_DEPLOY_KEY=prod:...` (`grep -q '^CONVEX_DEPLOY_KEY=prod:' .env.local && echo prod-under-wrong-name || echo ok`). If it does, tell the user: "`.env.local` holds your production deploy key as `CONVEX_DEPLOY_KEY`, so `npx convex dev` would push to production. Rename that line to `CONVEX_PROD_DEPLOY_KEY`." Do not edit it yourself; continue once they confirm.
+
 **AskUserQuestion**: "Do you already have a Convex Production Deploy Key, or should I generate one automatically?"
 - Options:
-  - "Generate it for me (Recommended)" — Uses your existing Convex login to create a deploy key via the API
-  - "Yes, I have my deploy key" — You'll paste your prod:...|... key
+  - "Generate it for me (Recommended)" — Uses your existing Convex login to create a deploy key via the API and saves it to `.env.local` as `CONVEX_PROD_DEPLOY_KEY`
+  - "Yes, I have my deploy key" — It is already in `.env.local` as `CONVEX_PROD_DEPLOY_KEY` (or exported as `CONVEX_PROD_DEPLOY_KEY`), or you'll paste your prod:...|... key
 - Header: "Convex key"
 
 **If "Generate it for me":**
@@ -383,22 +395,20 @@ Set `<STRIPE_STATUS>` = `"configured"` if "Yes, billing is configured", else
 Run: `node scripts/deploy.mjs convex-deploy-key`
 
 Parse JSON output:
-- If `success: true`: Show the generated deploy key (masked) and production deployment name with checkmark
+- If `success: true`: the key was saved to `.env.local` as `CONVEX_PROD_DEPLOY_KEY` and is not in the output. Show the production deployment name and `savedTo` with a checkmark, and any `warnings` verbatim
 - If `error: "not_logged_in"` or `error: "auth_expired"`: Tell user to run `npx convex dev` to refresh, AskUserQuestion to confirm, retry
-- If `error: "no_prod_deployment"`: Fall back to manual instructions for Convex Dashboard → Settings → Deploy Keys
+- If `error: "no_prod_deployment"`: Fall back to the manual steps: Convex Dashboard → your project → Production deployment → Settings → Deploy Keys → Generate, then save it as below
 
 **If "Yes, I have my deploy key":**
-Collect via AskUserQuestion. Validate format (starts with `prod:`, contains `|`).
+If `CONVEX_PROD_DEPLOY_KEY` is already exported or in `.env.local` with a `prod:` value (check the prefix only), use it and store nothing. Otherwise collect it via AskUserQuestion. Validate format (starts with `prod:`, contains `|`), then add the line `CONVEX_PROD_DEPLOY_KEY=<KEY>` to `.env.local` with Edit (replace an existing `CONVEX_PROD_DEPLOY_KEY` line).
 
-**Store the deploy key now** (either path):
-- Doppler mode: `printf '%s' '<KEY>' | doppler secrets set CONVEX_DEPLOY_KEY --config prd`
-- Legacy mode: add `CONVEX_DEPLOY_KEY=<KEY>` to `.env.deploy-prod` with Edit.
+Never store it in Doppler, `.env.deploy-prod`, Vercel, or as `CONVEX_DEPLOY_KEY`.
 
 ## Phase 7: Validate + Configure Clerk Production
 
 Run: `<PROD_ENV>node scripts/deploy.mjs validate-keys --require-prod=true`
 
-The Clerk keys and deploy key come from Doppler `prd` / `.env.deploy-prod` (stored in Phases 3 and 6). If the error says a key was not found, store it as described above and re-run.
+The Clerk keys come from Doppler `prd` / `.env.deploy-prod` (Phase 3); the deploy key from `CONVEX_PROD_DEPLOY_KEY` in `.env.local` or the shell (Phase 6). If the error says a key was not found, store it as described above and re-run.
 
 Parse JSON output:
 - Show validation results with checkmarks
@@ -433,7 +443,7 @@ Parse JSON output and show results (not the `webhookSecret` value). Store the si
 
 Run: `<PROD_ENV>node scripts/deploy.mjs convex-prod-env --frontend-api-url="<URL>" --admin-email="<ADMIN_EMAIL>"`
 
-The deploy key and webhook secret come from Doppler `prd` / `.env.deploy-prod`.
+The webhook secret comes from Doppler `prd` / `.env.deploy-prod`; the deploy key from `CONVEX_PROD_DEPLOY_KEY` on this machine.
 
 Parse JSON output and show each env var set. `SECURITY_LOG_KEY` is read from `.env.local` (minted and written there if absent) so the Vercel push in Phase 10 sends the identical value.
 
@@ -451,25 +461,18 @@ Two things make skipping actively wrong here:
 - Older versions of the template's `vercel.json` began the `buildCommand` with
   `node scripts/modules.mjs install --all --apply-edits`. A clone has its modules committed
   already, so that command does not belong in its build.
-- The checked-in `buildCommand` has **no `convex deploy`**. Production requires it — without
-  it, Convex functions are never deployed for this release and the live site runs against
-  stale backend code.
+- Older versions of this command wrote `npx convex deploy --cmd 'npm run build'`. That runs
+  Convex deploys on Vercel and needs `CONVEX_DEPLOY_KEY` in Vercel's env, where the running
+  app can read it. **The build must never contain `convex deploy`.** Convex functions are
+  deployed from this machine: Phase 8 now, and `node scripts/deploy.mjs convex-deploy-functions`
+  whenever a later change touches `convex/`.
 
-Write `vercel.json`:
-
-**Doppler mode** (`.doppler.yaml` exists): chain prebuild → Convex deploy → Next.js build. The prebuild script fetches secrets from Doppler so `next build` can inline `NEXT_PUBLIC_*`:
+Write `vercel.json` (both modes; the prebuild script fetches secrets from Doppler so
+`next build` can inline `NEXT_PUBLIC_*`, and does nothing when `DOPPLER_TOKEN` is unset):
 ```json
 {
   "framework": "nextjs",
-  "buildCommand": "node scripts/vercel-prebuild.mjs && npx convex deploy --cmd 'npm run build'"
-}
-```
-
-**Legacy mode** (no `.doppler.yaml`):
-```json
-{
-  "framework": "nextjs",
-  "buildCommand": "npx convex deploy --cmd 'npm run build'"
+  "buildCommand": "node scripts/vercel-prebuild.mjs && npm run build"
 }
 ```
 
@@ -515,14 +518,14 @@ Required keys (the script's preflight allowlist):
 # Project is pinned by .doppler.yaml from /install. Pass only --config when
 # targeting prd (or reading from dev); never derive --project from package.json.
 
-# Secrets: already stored in Phases 3, 6 and 9 (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
-# CLERK_SECRET_KEY, CONVEX_DEPLOY_KEY, CLERK_WEBHOOK_SECRET). Only if one is missing:
+# Secrets: already stored in Phases 3 and 9 (NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
+# CLERK_SECRET_KEY, CLERK_WEBHOOK_SECRET). Only if one is missing:
 # have the user paste it at Doppler's interactive prompt (or set it in the dashboard),
 # or pipe a value you hold on stdin: printf '%s' '<VALUE>' | doppler secrets set KEY --config prd
 # Never put a secret on the command line as KEY=value.
+# NEVER set CONVEX_DEPLOY_KEY (or CONVEX_PROD_DEPLOY_KEY) in Doppler: it stays in .env.local.
 doppler secrets set CLERK_SECRET_KEY --config prd
 doppler secrets set CLERK_WEBHOOK_SECRET --config prd
-doppler secrets set CONVEX_DEPLOY_KEY --config prd
 
 # Clerk production app (public value)
 doppler secrets set NEXT_PUBLIC_CLERK_FRONTEND_API_URL="<URL>" --config prd
@@ -566,11 +569,13 @@ The command auto-delegates to `vercel-env-doppler`: issues a fresh `prd`-scoped 
 **Legacy mode** (no `.doppler.yaml`):
 Run: `<PROD_ENV>node scripts/deploy.mjs vercel-env --frontend-api-url="<URL>" --site-name="<NAME>" --convex-url="<PROD_CONVEX_URL>"`
 
-The Clerk keys and deploy key come from `.env.deploy-prod` and reach Vercel on stdin.
+The Clerk keys come from the environment / `.env.deploy-prod` and reach Vercel on stdin. `CONVEX_DEPLOY_KEY` is never sent to Vercel. If an earlier deploy put it there, tell the user to remove it (Vercel Dashboard → Settings → Environment Variables, or `vercel env rm CONVEX_DEPLOY_KEY production`) and to rotate the key in the Convex dashboard; do not remove it yourself.
 
 Use the production Convex URL from Phase 8 (`prodUrl`). This is required — server-side code (middleware, rate limiting, CSRF) needs `NEXT_PUBLIC_CONVEX_URL` at runtime.
 
 Parse and show each variable set.
+
+If the result has `warnings` (for example "Doppler prd stores CONVEX_DEPLOY_KEY"), show them verbatim. If it returns `error: "convex_deploy_key_missing"`, show its `message`, save the key as in Phase 6 and retry (headless: `MISSING_ARG CONVEX_PROD_DEPLOY_KEY`).
 
 **Doppler mode verification:** After this step, `vercel env ls production` should show ONLY `DOPPLER_TOKEN`. App values are NOT in Vercel — they're fetched from Doppler at build time (via `scripts/vercel-prebuild.mjs`) and runtime (via `lib/secrets.ts`).
 
@@ -598,7 +603,7 @@ Add `--site https://<THEIR_DOMAIN>` too once its DNS points at Vercel. It makes 
 
 ## Phase 12: Write Summary + Completion
 
-**Legacy mode:** delete the scratch file first: `rm -f .env.deploy-prod`. The production values now live in Vercel and Convex.
+**Legacy mode:** delete the scratch file first: `rm -f .env.deploy-prod`. The production values now live in Vercel and Convex. The Convex deploy key stays in `.env.local` as `CONVEX_PROD_DEPLOY_KEY` (both modes); it is in neither Vercel nor Doppler.
 
 Build write-summary arguments from all collected data. Include google-oauth status, billing status, and Stripe status.
 
@@ -662,9 +667,11 @@ Hybrid (X25519MLKEM768) where the platform supports it; vendor links marked VEND
 4. (Only if Phase 2b skipped or failed) **GitHub Actions secrets**: `node scripts/setup.mjs doppler-create-ci-token` (Doppler mode) and `claude setup-token` then `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <GH_REPO>`
 
 ### Ongoing Deployments
-Future deployments happen automatically when you push to main:
+Future app deployments happen automatically when you push to main:
   git push origin main
-Vercel will auto-deploy, including Convex function updates.
+Vercel rebuilds the app only. When a change touches convex/, deploy the functions from this machine:
+  node scripts/deploy.mjs convex-deploy-functions
+(The production deploy key stays here, as CONVEX_PROD_DEPLOY_KEY in .env.local.)
 ```
 
 Adjust the summary based on what actually succeeded. Note any skipped steps with guidance.

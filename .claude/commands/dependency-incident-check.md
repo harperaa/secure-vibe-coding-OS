@@ -188,7 +188,12 @@ Only if Phases 2 or 3 found evidence of exposure. Ask via `AskUserQuestion`:
 2. **What credentials were present in that environment during the window?**
    Offer the set this malware family targets: `.npmrc` tokens, GitHub CLI
    tokens, AWS credentials, HashiCorp Vault tokens, kubeconfigs, crypto wallets,
-   `DOPPLER_TOKEN`, `CONVEX_DEPLOY_KEY`, Clerk secret keys.
+   `DOPPLER_TOKEN`, the Convex production deploy key, Clerk secret keys. The
+   Convex production deploy key lives only on the operator's machine
+   (`CONVEX_PROD_DEPLOY_KEY` in `.env.local` or the shell), so a developer
+   machine install exposes it; CI and Vercel builds should not hold it (older
+   installs may still have `CONVEX_DEPLOY_KEY` in Vercel env or Doppler `prd`:
+   if so, count it as exposed wherever those were readable).
 3. **Was the install script gate in force?** Derived from Phase 0 —
    `strict-allow-scripts` set, on npm >= 11.16, and the package absent from
    `allowScripts` means the primary delivery path did not fire. State this as
