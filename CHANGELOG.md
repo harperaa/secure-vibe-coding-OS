@@ -1,5 +1,66 @@
 # Changelog
 
+## 8.2.0 — 2026-12-17
+
+This release includes the changes on `main` since `v8.1.0`, including the
+`secure-vibe-runtime` 8.2.0 package. It adds post-quantum guidance and checks,
+hardens the production CSP and the runtime's IP and logging handling, keeps the
+Convex deploy key off the running app, and adds Semgrep and secret scanning as
+required CI checks.
+
+### Runtime package
+
+- Never load `CONVEX_DEPLOY_KEY` or `CONVEX_PROD_DEPLOY_KEY` from Doppler into
+  the running app; log a warning that names the key instead (#141, reported by
+  a friend of the maintainer).
+- Trust `x-vercel-forwarded-for` only on Vercel, return no IP when the
+  rightmost `x-forwarded-for` entry is not a plausible address, and treat an
+  empty `x-forwarded-for` as present (#89).
+- Escape CR/LF and quotes in the security event console line so log lines
+  cannot be forged (#108).
+- Upgrade `rate-limiter-flexible` to 11.x (#102).
+
+### Security
+
+- Post-quantum: a post-quantum cryptography plan (`docs/security/POST-QUANTUM.md`, #126), the
+  `pq-migrate` skill and PQ phase in the security assessment (#127), hybrid
+  post-quantum defaults and the post-deploy `pq-check` tool (#128), a guide to
+  post-quantum SSH for GitHub (#136), and a CI guard against TLS options that
+  disable hybrid PQ key exchange (#138).
+- Drop `'unsafe-eval'` from the production CSP and add `base-uri`,
+  `object-src`, `form-action` and `frame-ancestors` (#123).
+- Keep `CONVEX_DEPLOY_KEY` on the operator machine only (#141).
+- Add Semgrep and detect-secrets CI jobs and require them in `lockdown-main`
+  (#116).
+- Require a Clerk-verified email for admin access (#107).
+- Fix log injection, control-character spacing and empty-word counting in
+  prompt validation (#119).
+
+### App and tooling
+
+- Headless argument contracts for interactive slash commands, including
+  `deploy-to-prod` argument validation (#114).
+- Build blog table-of-contents ids with `github-slugger`, matching
+  `rehype-slug` anchors (#143).
+- Read Convex env values even when the CLI detects an AI agent (#90); stop
+  storing the text `"null"` as a user's name from Clerk (#87).
+- Dependency updates: `@tanstack/react-table` 9, recharts 3, motion 14,
+  react-day-picker 10, dotenv 18, lucide-react 1.x, and patched `cross-spawn`,
+  `ws` and `minimatch` (#98–#105, #109, #120, #121, #124).
+
+### Tests
+
+- New coverage for the runtime secrets loader, security logger, CSRF and
+  rate-limit paths, proxy, deployment scripts, Clerk webhook, blog queries and
+  more (#82, #85, #88, #103, #110, #111, #118, #133, #140).
+
+### Upgrade
+
+Update the app to `8.2.0` and install `secure-vibe-runtime@8.2.0`. Existing
+template forks can merge the `v8.2.0` release tag or selectively apply the
+commits they need. If `CONVEX_DEPLOY_KEY` or `CONVEX_PROD_DEPLOY_KEY` is in a
+Doppler config your app downloads, delete it there and rotate it.
+
 ## 8.1.0 — 2026-11-24
 
 This release includes the changes on `main` since `v7.4.0`, including the
