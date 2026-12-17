@@ -28,6 +28,12 @@ const ENV_PRODUCTION_LOCAL = path.join(ROOT_DIR, '.env.production.local');
 
 const DOPPLER_API_URL = 'https://api.doppler.com/v3/configs/config/secrets/download?format=json';
 
+// Operator-only credentials: never written for the build or the server, even
+// when a Doppler config still holds them. The Convex deploy key lets whoever
+// holds it push functions to the backend; it stays on the operator's machine.
+// Same set as secure-vibe-runtime's secrets loader.
+const NEVER_WRITTEN = ['CONVEX_DEPLOY_KEY', 'CONVEX_PROD_DEPLOY_KEY'];
+
 async function fetchSecretsWithRetry(token, maxAttempts = 3) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -93,6 +99,12 @@ async function main() {
 
   console.log('vercel-prebuild: fetching secrets from Doppler…');
   const secrets = await fetchSecretsWithRetry(token);
+  for (const key of NEVER_WRITTEN) {
+    if (key in secrets) {
+      delete secrets[key];
+      console.warn(`vercel-prebuild: skipped ${key} from Doppler: it must stay on the operator's machine. Delete it from this Doppler config and rotate it.`);
+    }
+  }
 
   const keyCount = Object.keys(secrets).length;
   if (keyCount === 0) {
