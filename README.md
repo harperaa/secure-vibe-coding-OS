@@ -422,6 +422,29 @@ npm run dev
 
 Your application will be available at `http://localhost:3000`.
 
+### Post-quantum SSH for GitHub
+
+GitHub over SSH supports hybrid post-quantum key exchange (`mlkem768x25519-sha256`), but macOS's `/etc/ssh/crypto/apple.conf` puts classical `ecdh-sha2-nistp256` first, so `git push` stays classical unless you opt in. GitHub over HTTPS (HTTPS remotes, `gh`, the API) is classical today, so **use SSH remotes for GitHub**. Background: [docs/security/POST-QUANTUM.md](docs/security/POST-QUANTUM.md).
+
+Nothing in this repo edits your SSH config; make these changes yourself.
+
+1. Set up SSH access to GitHub if you haven't: [add an SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account), then check that `ssh -T git@github.com` replies "You've successfully authenticated". Only then switch the remote: `git remote set-url origin git@github.com:<owner>/<repo>.git`.
+2. Check your client with `ssh -V`.
+3. Add a GitHub-only block to `~/.ssh/config`, **above** any `Host *` or other block that also matches `github.com`. SSH uses the first value it finds for each setting, so an earlier `KexAlgorithms` line would win; if an earlier `Host github.com` block exists, add the line to that block instead. Scoping it to GitHub leaves your other servers' settings alone.
+   - **OpenSSH 9.9 or later:**
+     ```
+     Host github.com
+       KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
+     ```
+     Both names are new in 9.9: an older client rejects the whole config file and cannot connect.
+   - **OpenSSH 9.0 to 9.8:** `KexAlgorithms ^sntrup761x25519-sha512@openssh.com` instead.
+   - **Older than 9.0:** upgrade OpenSSH.
+4. Verify. `ssh -G github.com | grep -i '^kexalgorithms'` shows the effective list, which should start with `mlkem768x25519-sha256`. Then check the negotiated algorithm:
+   ```bash
+   ssh -v -T git@github.com 2>&1 | grep 'kex: algorithm'
+   ```
+   It should print `mlkem768x25519-sha256` (or `sntrup761x25519-sha512@openssh.com` on 9.0 to 9.8) instead of `ecdh-sha2-nistp256`. Key exchange happens before login, so this line appears even when authentication fails; step 1's check is what confirms you can push.
+
 ## 🔀 Git Workflow Commands
 
 Secure Vibe Coding OS ships with 12 slash commands that cover the full development lifecycle. Run them from Claude Code (`claude` in your terminal).
