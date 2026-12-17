@@ -60,7 +60,7 @@ If `inventory.vercel.ok` is `false`, show the reason (e.g. "Vercel CLI not insta
 
 - The production deploy key stays on this machine, in `.env.local` as `CONVEX_PROD_DEPLOY_KEY=prod:...` (or exported in the shell). A dev deploy key (`dev:...`) can stay in `.env.local` as `CONVEX_DEPLOY_KEY`.
 - If `.env.local` holds a production key as `CONVEX_DEPLOY_KEY=prod:...` (a `warnings` entry says so), they should rename that line to `CONVEX_PROD_DEPLOY_KEY`: under the old name `npx convex dev` pushes to production. Do not edit it for them.
-- If `operatorOnly.CONVEX_DEPLOY_KEY` includes a Vercel target, the running app could read it. Cleanup (Phase 5) removes it from Vercel. Before that: `vercel.json`'s `buildCommand` must not contain `convex deploy` (it should be `node scripts/vercel-prebuild.mjs && npm run build`; Convex is deployed from this machine), or the next Vercel build fails without the key. And treat that key as exposed: generate a new production key in the Convex dashboard (Production → Settings → Deploy Keys), revoke the old one, and save the new one in `.env.local` as `CONVEX_PROD_DEPLOY_KEY`.
+- If `operatorOnly.CONVEX_DEPLOY_KEY` or `operatorOnly.CONVEX_PROD_DEPLOY_KEY` includes a Vercel target, the running app could read it. Cleanup (Phase 5) removes it from Vercel. Before that: `vercel.json`'s `buildCommand` must not contain `convex deploy` (it should be `node scripts/vercel-prebuild.mjs && npm run build`; Convex is deployed from this machine), or the next Vercel build fails without the key. And treat that key as exposed: generate a new production key in the Convex dashboard (Production → Settings → Deploy Keys), revoke the old one, and save the new one in `.env.local` as `CONVEX_PROD_DEPLOY_KEY`.
 - Check whether an earlier migration already put a deploy key in Doppler, names only, for both `CONVEX_DEPLOY_KEY` and `CONVEX_PROD_DEPLOY_KEY`: `doppler secrets get <NAME> --config prd --plain >/dev/null 2>&1 && echo present || echo absent` (and the same for `--config dev`). If present, tell the user to delete it (`doppler secrets delete <NAME> --config <config>`) and rotate the key as above. Do not delete it yourself.
 
 ## Phase 2: Confirm migration
@@ -102,7 +102,7 @@ The next step removes the migrated keys from `.env.local`, Convex env, and Verce
 
 Use AskUserQuestion:
 
-- Question: "Cleanup will: (1) `npx convex env unset` for migrated Convex keys EXCEPT the Convex-runtime allowlist (CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, ADMIN_EMAIL, SECURITY_LOG_KEY stay because Convex functions read them at runtime). (2) Strip migrated keys from .env.local (delete the file if it ends up empty; CONVEX_PROD_DEPLOY_KEY and CONVEX_DEPLOY_KEY stay there). (3) `vercel env rm` for migrated Vercel keys in production / preview / development, and for CONVEX_DEPLOY_KEY wherever Vercel has it (the app must not hold a deploy key; check vercel.json has no `convex deploy` first). After cleanup, only DOPPLER_TOKEN should remain in Vercel. Proceed?"
+- Question: "Cleanup will: (1) `npx convex env unset` for migrated Convex keys EXCEPT the Convex-runtime allowlist (CLERK_WEBHOOK_SECRET, NEXT_PUBLIC_CLERK_FRONTEND_API_URL, ADMIN_EMAIL, SECURITY_LOG_KEY stay because Convex functions read them at runtime). (2) Strip migrated keys from .env.local (delete the file if it ends up empty; CONVEX_PROD_DEPLOY_KEY and CONVEX_DEPLOY_KEY stay there). (3) `vercel env rm` for migrated Vercel keys in production / preview / development, and for CONVEX_DEPLOY_KEY and CONVEX_PROD_DEPLOY_KEY wherever Vercel has them (the app must not hold a deploy key; check vercel.json has no `convex deploy` first). After cleanup, only DOPPLER_TOKEN should remain in Vercel. Proceed?"
 - Header: "Cleanup sources"
 - Options:
   - "Yes — remove from sources" (description: "Doppler now has everything; this removes the duplicates.")
@@ -125,6 +125,8 @@ If "No", note this and you'll skip the Vercel Production cleanup. (We don't curr
 ```bash
 node scripts/setup.mjs migrate-to-doppler --phase=cleanup --yes
 ```
+
+If the output has `deployKeyNotRemovedFromVercel`, the migration is not complete: show its `warnings` entry verbatim, and do not tell the user the deploy key is local-only until they confirm it is gone from Vercel and rotated.
 
 Parse the output and show:
 

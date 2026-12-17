@@ -29,11 +29,27 @@ const DEFAULT_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..
 
 export const isProdDeployKey = (v) => typeof v === 'string' && v.startsWith('prod:');
 
-/** The value of `name` in a dotenv-style file, or null. */
+/** A dotenv line assigning `name` (`NAME=...` or `export NAME=...`). */
+const assignment = (name) => new RegExp(`^\\s*(?:export\\s+)?${name}\\s*=(.*)$`);
+
+/**
+ * The value of `name` in a dotenv-style file, or null. Follows dotenv (which
+ * the Convex CLI uses): `export` prefixes are allowed, the last assignment
+ * wins, quotes are stripped and an unquoted value ends at ` #`.
+ */
 function readEnvLine(file, name) {
   if (!fs.existsSync(file)) return null;
-  const raw = fs.readFileSync(file, 'utf-8').match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1];
-  return raw ? raw.trim().replace(/^(["'])(.*)\1$/, '$2') : null;
+  const re = assignment(name);
+  let raw = null;
+  for (const l of fs.readFileSync(file, 'utf-8').split(/\r?\n/)) {
+    const m = l.match(re);
+    if (m) raw = m[1];
+  }
+  if (raw === null) return null;
+  raw = raw.trim();
+  const quoted = raw.match(/^(["'`])(.*)\1/);
+  const value = quoted ? quoted[2] : raw.replace(/\s+#.*$/, '');
+  return value || null;
 }
 
 export const MISSING_KEY_HINT =
@@ -85,10 +101,11 @@ export function saveConvexProdKey(key, root = DEFAULT_ROOT) {
   const file = path.join(root, '.env.local');
   const content = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
   const line = `${PROD_KEY_NAME}=${key}`;
-  // Replace the first line and drop any later duplicates, so reads see this key.
+  // Replace the first assignment and drop any later ones (dotenv reads the last).
+  const re = assignment(PROD_KEY_NAME);
   let seen = false;
   const kept = content.split('\n').flatMap((l) => {
-    if (!l.startsWith(`${PROD_KEY_NAME}=`)) return [l];
+    if (!re.test(l)) return [l];
     if (seen) return [];
     seen = true;
     return [line];
@@ -97,9 +114,17 @@ export function saveConvexProdKey(key, root = DEFAULT_ROOT) {
   const next = seen
     ? joined
     : `${joined}${joined === '' || joined.endsWith('\n') ? '' : '\n'}${line}\n`;
-  fs.writeFileSync(file, next, { mode: 0o600 });
-  // `mode` only applies when the file is created; tighten an existing .env.local too.
-  try { fs.chmodSync(file, 0o600); } catch { /* non-POSIX filesystem */ }
+  // Write a 0600 temp file next to it and rename it into place: an interrupted
+  // save never leaves a half-written .env.local, and the result is always 0600.
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, next, { mode: 0o600 });
+    try { fs.chmodSync(tmp, 0o600); } catch { /* non-POSIX filesystem */ }
+    fs.renameSync(tmp, file);
+  } catch (err) {
+    fs.rmSync(tmp, { force: true });
+    throw err;
+  }
   return '.env.local';
 }
 

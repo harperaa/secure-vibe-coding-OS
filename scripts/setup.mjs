@@ -483,6 +483,8 @@ function convexFunctionsLive({ prod = false } = {}) {
       encoding: 'utf-8',
       stdio: 'pipe',
       timeout: 60000,
+      // Check the same (development) deployment the dev push used.
+      ...(prod ? {} : { env: devConvexEnv() }),
     });
     const spec = JSON.parse(out);
     return (
@@ -2001,8 +2003,17 @@ async function runMigrateToDoppler(args) {
           if (PROTECTED_KEYS.has(key)) continue;
           const r = spawnSync('vercel', ['env', 'rm', key, target, '--yes'], { stdio: 'inherit' });
           if (r.status === 0) result.removedFromVercel[target].push(key);
+          else if (OPERATOR_ONLY_KEYS.has(key)) {
+            // A deploy key still in Vercel is the one thing this cleanup must not hide.
+            (result.deployKeyNotRemovedFromVercel ||= []).push(`${key} (${target})`);
+          }
         }
       }
+    }
+    if (result.deployKeyNotRemovedFromVercel) {
+      result.warnings = [...(result.warnings || []),
+        `Could not remove ${result.deployKeyNotRemovedFromVercel.join(', ')} from Vercel. The running app can still read it: ` +
+        'remove it in Vercel Dashboard → Settings → Environment Variables, and rotate the key in the Convex dashboard.'];
     }
 
     // The inventory has served its purpose; remove it. Leaving a cleartext copy

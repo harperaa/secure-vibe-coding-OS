@@ -260,6 +260,21 @@ test('dev never hands the production key to convex', (t) => {
   }
 });
 
+test('dev refuses to run while .env.local holds a production key as CONVEX_DEPLOY_KEY (export prefix, last assignment)', (t) => {
+  const box = makeBox(t);
+  for (const envLocal of [
+    'CONVEX_DEPLOY_KEY=prod:file-deploy-key\n',
+    'export CONVEX_DEPLOY_KEY=prod:file-deploy-key\n',
+    'CONVEX_DEPLOY_KEY=dev:fake-dev-1|x\nCONVEX_DEPLOY_KEY="prod:file-deploy-key"\n',
+  ]) {
+    const r = box.run({ envLocal, doppler: { ADMIN_EMAIL: 'a@example.com' } });
+    assert.equal(r.status, 1, `${JSON.stringify(envLocal)}: ${r.output}`);
+    assert.match(r.stderr, /Rename it to CONVEX_PROD_DEPLOY_KEY/);
+    assert.deepEqual(r.calls, []);
+    assert.ok(!r.output.includes('file-deploy-key'), r.output);
+  }
+});
+
 test('rejects a missing or unknown --config before touching Doppler or Convex', (t) => {
   const box = makeBox(t);
   for (const args of [[], ['--config', 'staging'], ['--config']]) {

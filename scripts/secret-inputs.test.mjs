@@ -435,6 +435,15 @@ test('vercel-env-doppler prd uses the operator key, warns about a copy in Dopple
   assert.deepEqual(vercelAdds.map((c) => c.argv[2]), ['DOPPLER_TOKEN']);
   assert.equal(r.calls.filter((c) => c.bin === 'doppler' && c.argv[1] === 'set' && /DEPLOY_KEY/.test(c.argv[2])).length, 0);
   assertNotExposed(r, PROD.deployKeySecretPart, 'stale-doppler-secret', 'misplaced-doppler-secret');
+
+  // --deploy-key alone (nothing in the shell or .env.local): the sync child gets
+  // the same key through its env, so sync and push target one deployment.
+  const flagOnly = fixture(t, { doppler: true, envLocal: 'CONVEX_PROD_DEPLOY_KEY=prod:other-cat|other-synthetic-secret\n' })
+    .run('deploy.mjs', ['vercel-env-doppler', '--env=production', '--config=prd', `--deploy-key=${PROD.deployKey}`], { dopplerConfigs: { prd } });
+  const flagConvex = flagOnly.calls.filter((c) => c.bin === 'npx');
+  assert.ok(flagConvex.some((c) => c.argv.slice(0, 3).join(' ') === 'convex env set'), flagOnly.stdout + flagOnly.stderr);
+  for (const c of flagConvex) assert.equal(c.deployKeyEnv, PROD.deployKey, c.argv.join(' '));
+  for (const c of flagOnly.calls) assert.ok(!c.argv.join(' ').includes(PROD.deployKeySecretPart), `key in argv of ${c.bin}`);
 });
 
 test('setup.mjs doppler-sync-env-local never copies a deploy key from .env.local into Doppler', (t) => {

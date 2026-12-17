@@ -161,7 +161,7 @@ The production deploy key is not a Doppler secret: it lives only on the operator
 3. Revoke the old one
 ```
 
-Then have the user put the new `prod:...|...` value in `.env.local` as `CONVEX_PROD_DEPLOY_KEY=<NEW>` (replacing the old line), or run `node scripts/deploy.mjs convex-deploy-key`, which generates a key with the operator's Convex login and saves it there without printing it (the old key must still be revoked in the dashboard). Never paste it into chat and never store it in Doppler or Vercel. If `.env.local` holds it as `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY`: under the old name `npx convex dev` would push to production.
+Then have the user put the new `prod:...|...` value in `.env.local` as `CONVEX_PROD_DEPLOY_KEY=<NEW>` (replacing the old line), or run `node scripts/deploy.mjs convex-deploy-key`, which generates a key with the operator's Convex login and saves it there without printing it (the old key must still be revoked in the dashboard). Never paste it into chat and never store it in Doppler or Vercel. If `.env.local` holds it as `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY`: under the old name `npx convex dev` would push to production. If the old key is exported as `CONVEX_PROD_DEPLOY_KEY` in the shell or a shell profile, it wins over `.env.local`: have the user replace or remove that export (and start a new shell) before Step 4, or Step 4 sends the revoked key. Run Step 4 directly, not under `doppler run`, so no stale Doppler copy is exported either.
 
 Remove any stale copy the app could read (names only; never print a value). Ask the user before deleting:
 ```bash

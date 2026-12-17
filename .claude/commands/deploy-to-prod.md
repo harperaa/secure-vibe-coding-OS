@@ -1,5 +1,5 @@
 ---
-allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(grep -q *), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Edit, Write
+allowed-tools: AskUserQuestion, Bash(node *deploy.mjs*), Bash(node scripts/setup.mjs doppler-create-ci-token*), Bash(vercel *), Bash(npm install*), Bash(git *), Bash(gh *), Bash(ls *), Bash(node -v*), Bash(which *), Bash(test -n *), Bash(grep -q *), Bash(chmod 600 .env.local), Bash(printf *), Bash(printenv SVCOS_HEADLESS), Read, Edit, Write
 argument-hint: [--headless] [--confirm-prereqs=yes] [--domain=<domain>] [--from-doppler=prd] [--convex-key=generate|existing] [--stripe=skip|now|configured] [--google-oauth=skip|configured] [--admin-email=<email>] [--repo=<name>] [--push=yes|no] [--vercel-scope=<team>] [--claude-ci=skip|push]
 description: Full production deployment (Clerk prod + Convex prod + Vercel + Google OAuth + optional Stripe)
 ---
@@ -32,7 +32,7 @@ Whoever holds the production Convex deploy key can push their own functions to t
 - in `.env.local` (gitignored) as `CONVEX_PROD_DEPLOY_KEY=prod:...`, or
 - exported as `CONVEX_PROD_DEPLOY_KEY` in the shell (it wins over `.env.local`).
 
-Never save it as `CONVEX_DEPLOY_KEY` in `.env.local`: the Convex CLI loads `.env.local` into every command and acts on that name, so `npx convex dev` would push work in progress to production. The CLI ignores `CONVEX_PROD_DEPLOY_KEY`; the deploy scripts hand the key to Convex as `CONVEX_DEPLOY_KEY` only in the environment of their own production `convex deploy` / `convex env set` calls. They never read it from Doppler, even with `--from-doppler=prd` or under `doppler run`. If `.env.local` already holds `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY` (do not edit it for them); leave a dev key (`dev:...`) alone. Vercel only builds the app; Convex functions are deployed from this machine (Phase 8, and `node scripts/deploy.mjs convex-deploy-functions` for later releases).
+Never save it as `CONVEX_DEPLOY_KEY` in `.env.local`: the Convex CLI loads `.env.local` into every command and acts on that name, so `npx convex dev` would push work in progress to production. The CLI ignores `CONVEX_PROD_DEPLOY_KEY`; the deploy scripts hand the key to Convex as `CONVEX_DEPLOY_KEY` only in the environment of their own production `convex deploy` / `convex env set` calls. They never read it from Doppler, even with `--from-doppler=prd`. Run them directly, not under `doppler run`: that would export any stale Doppler copy into the environment, which wins over `.env.local`. If `.env.local` already holds `CONVEX_DEPLOY_KEY=prod:...`, tell the user to rename that line to `CONVEX_PROD_DEPLOY_KEY` (do not edit it for them); leave a dev key (`dev:...`) alone. Vercel only builds the app; Convex functions are deployed from this machine (Phase 8, and `node scripts/deploy.mjs convex-deploy-functions` for later releases).
 
 ## Secret values never go on the command line
 
@@ -397,10 +397,11 @@ Run: `node scripts/deploy.mjs convex-deploy-key`
 Parse JSON output:
 - If `success: true`: the key was saved to `.env.local` as `CONVEX_PROD_DEPLOY_KEY` and is not in the output. Show the production deployment name and `savedTo` with a checkmark, and any `warnings` verbatim
 - If `error: "not_logged_in"` or `error: "auth_expired"`: Tell user to run `npx convex dev` to refresh, AskUserQuestion to confirm, retry
+- If `error: "key_save_failed"`: Convex issued a key that could not be saved (it was not printed). Show `hint` verbatim: the user revokes the key named "Production - auto-generated" in the dashboard and fixes `.env.local` before a retry
 - If `error: "no_prod_deployment"`: Fall back to the manual steps: Convex Dashboard → your project → Production deployment → Settings → Deploy Keys → Generate, then save it as below
 
 **If "Yes, I have my deploy key":**
-If `CONVEX_PROD_DEPLOY_KEY` is already exported or in `.env.local` with a `prod:` value (check the prefix only), use it and store nothing. Otherwise collect it via AskUserQuestion. Validate format (starts with `prod:`, contains `|`), then add the line `CONVEX_PROD_DEPLOY_KEY=<KEY>` to `.env.local` with Edit (replace an existing `CONVEX_PROD_DEPLOY_KEY` line).
+If `CONVEX_PROD_DEPLOY_KEY` is already exported or in `.env.local` with a `prod:` value (check the prefix only), use it and store nothing. Otherwise collect it via AskUserQuestion. Validate format (starts with `prod:`, contains `|`), then add the line `CONVEX_PROD_DEPLOY_KEY=<KEY>` to `.env.local` with Edit (replace an existing `CONVEX_PROD_DEPLOY_KEY` line), then run `chmod 600 .env.local` (Edit keeps the file's existing permissions).
 
 Never store it in Doppler, `.env.deploy-prod`, Vercel, or as `CONVEX_DEPLOY_KEY`.
 

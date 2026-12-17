@@ -22,7 +22,7 @@
 import { execSync, spawnSync } from 'node:child_process';
 import { downloadSecrets } from './lib/doppler.mjs';
 import { convexEnvListWithValues } from './lib/convex-env-list.mjs';
-import { resolveConvexProdKey, prodConvexEnv, devConvexEnv } from './lib/convex-prod-key.mjs';
+import { resolveConvexProdKey, prodConvexEnv, devConvexEnv, envLocalProdKeyWarning } from './lib/convex-prod-key.mjs';
 
 // Allowlist — Convex functions only need these. Anything else stays in Doppler.
 const CONVEX_ALLOWLIST = [
@@ -153,6 +153,14 @@ async function main() {
       process.exit(1);
     }
     deployKey = dk.value;
+  } else {
+    // The Convex CLI loads .env.local itself, so a production key saved there
+    // as CONVEX_DEPLOY_KEY would point this dev sync at production.
+    const warning = envLocalProdKeyWarning();
+    if (warning) {
+      console.error(`${warning} Nothing was changed.`);
+      process.exit(1);
+    }
   }
 
   const current = listConvexEnv(deployKey);

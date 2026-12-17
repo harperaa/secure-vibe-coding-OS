@@ -686,7 +686,21 @@ async function runConvexDeployKey() {
 
     // Saved straight to .env.local under a name the Convex CLI ignores, and
     // never printed: the key must not land in a transcript, Doppler or Vercel.
-    result.savedTo = saveConvexProdKey(deployKey, ROOT_DIR);
+    try {
+      result.savedTo = saveConvexProdKey(deployKey, ROOT_DIR);
+    } catch (saveErr) {
+      // The key exists in Convex but is not stored anywhere: say so, so the
+      // operator revokes it instead of silently generating another one.
+      console.log(JSON.stringify({
+        success: false,
+        error: 'key_save_failed',
+        prodDeploymentName,
+        detail: saveErr.message,
+        hint: 'Convex issued a production deploy key named "Production - auto-generated", but it could not be saved to .env.local (it was not printed). ' +
+          'Revoke it in Convex Dashboard → Production → Settings → Deploy Keys, fix the .env.local problem, then run this again.',
+      }));
+      return;
+    }
     result.success = true;
     result.prodDeploymentName = prodDeploymentName;
     result.steps.push('Generated production deploy key');
@@ -1204,7 +1218,7 @@ async function runVercelEnv(args) {
   // Doppler mode: only DOPPLER_TOKEN lives in Vercel — production keys are
   // sourced from the Doppler `prd` config at build/runtime, not pushed here.
   if (isDopplerEnabled()) {
-    return runVercelEnvDoppler({ env: 'production', config: 'prd' });
+    return runVercelEnvDoppler({ env: 'production', config: 'prd', 'deploy-key': args['deploy-key'] });
   }
 
   const frontendApiUrl = args['frontend-api-url'];
@@ -1539,14 +1553,17 @@ async function runVercelEnvDoppler(opts = {}) {
   }
 
   // 4. Sync allowlisted secrets to Convex (no native Doppler integration).
-  //    For prd, sync-convex-env.mjs resolves the production key itself
-  //    (CONVEX_PROD_DEPLOY_KEY in the env or .env.local), never from Doppler.
+  //    For prd, the child gets the key resolved above (env, never argv), so
+  //    the sync and the function push below target the same deployment.
   const isProdConfig = config === 'prd';
   try {
     const sync = spawnSync(
       'node',
       ['scripts/sync-convex-env.mjs', `--config=${config}`],
-      { cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe', env: isProdConfig ? process.env : devConvexEnv() }
+      {
+        cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe',
+        env: isProdConfig ? { ...process.env, [PROD_KEY_NAME]: prodDeployKey } : devConvexEnv(),
+      }
     );
     if (sync.status === 0) {
       result.steps.push(`Synced Convex env (${config}): ${(sync.stdout || '').trim().split('\n').pop()}`);
