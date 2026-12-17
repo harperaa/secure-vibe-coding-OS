@@ -211,7 +211,7 @@ test("deploy keys are never migrated into Doppler, are not legacy config, and th
   const devKey = "dev:some-animal-1|dev-synthetic-secret";
   const args = {
     envLocal: ROUTING + `CONVEX_DEPLOY_KEY=${devKey}\nCONVEX_PROD_DEPLOY_KEY=${prodKey}\n`,
-    vercelByTarget: { production: `_PROD_PROMOTED_AT="2026-01-01"\nCONVEX_DEPLOY_KEY="${prodKey}"\nCLERK_SECRET_KEY="sk_live_synthetic"\n` },
+    vercelByTarget: { production: `_PROD_PROMOTED_AT="2026-01-01"\nCONVEX_DEPLOY_KEY="${prodKey}"\nCLERK_SECRET_KEY="sk_live_synthetic"\n` }, // pragma: allowlist secret
   };
   const out = inventory({ ...args, full: true });
   assert.equal(out.legacy.envLocalAppKeys.includes("CONVEX_PROD_DEPLOY_KEY"), false);
