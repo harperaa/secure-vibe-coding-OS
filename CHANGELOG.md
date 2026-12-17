@@ -59,7 +59,10 @@ required CI checks.
 Update the app to `8.2.0` and install `secure-vibe-runtime@8.2.0`. Existing
 template forks can merge the `v8.2.0` release tag or selectively apply the
 commits they need. If `CONVEX_DEPLOY_KEY` or `CONVEX_PROD_DEPLOY_KEY` is in a
-Doppler config your app downloads, delete it there and rotate it.
+Doppler config your app downloads, first make sure your `vercel.json` build
+command no longer runs `convex deploy` (run `/deploy-to-prod`, which now writes
+a build-only `vercel.json` and deploys Convex from your machine); otherwise the
+next Vercel build fails. Then delete the key from Doppler and rotate it.
 
 ## 8.1.0 — 2026-11-24
 
