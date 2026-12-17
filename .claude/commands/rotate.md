@@ -165,11 +165,14 @@ Then have the user put the new `prod:...|...` value in `.env.local` as `CONVEX_P
 
 Remove any stale copy the app could read (names only; never print a value). Ask the user before deleting:
 ```bash
-doppler secrets get CONVEX_DEPLOY_KEY --config prd --plain >/dev/null 2>&1 && echo "in Doppler prd" || echo "not in Doppler prd"
-vercel env ls production 2>/dev/null | grep -q CONVEX_DEPLOY_KEY && echo "in Vercel production" || echo "not in Vercel production"
+doppler secrets get CONVEX_DEPLOY_KEY --config prd --plain >/dev/null 2>&1 && echo "CONVEX_DEPLOY_KEY in Doppler prd" || echo "CONVEX_DEPLOY_KEY not in Doppler prd"
+doppler secrets get CONVEX_PROD_DEPLOY_KEY --config prd --plain >/dev/null 2>&1 && echo "CONVEX_PROD_DEPLOY_KEY in Doppler prd" || echo "CONVEX_PROD_DEPLOY_KEY not in Doppler prd"
+vercel env ls production 2>/dev/null | grep -Eo '\bCONVEX_(PROD_)?DEPLOY_KEY\b' | sort -u
 ```
-- In Doppler `prd`: `doppler secrets delete CONVEX_DEPLOY_KEY --config prd --yes`
-- In Vercel production: `vercel env rm CONVEX_DEPLOY_KEY production --yes` (if the Vercel CLI refuses removals from an agent session, ask the user to remove it in Vercel Dashboard → Settings → Environment Variables)
+(The last command prints the deploy-key names Vercel production holds; no output means none.)
+Check both names: the old one, and the new one in case someone stored it there by mistake. For each name found (`<NAME>` below):
+- In Doppler `prd`: `doppler secrets delete <NAME> --config prd --yes`
+- In Vercel production: `vercel env rm <NAME> production --yes` (if the Vercel CLI refuses removals from an agent session, ask the user to remove it in Vercel Dashboard → Settings → Environment Variables)
 
 Step 4 (`sync-convex-env.mjs --config prd`) reads the new key from `CONVEX_PROD_DEPLOY_KEY`; it never reads it from Doppler.
 

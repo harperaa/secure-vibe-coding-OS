@@ -85,11 +85,21 @@ export function saveConvexProdKey(key, root = DEFAULT_ROOT) {
   const file = path.join(root, '.env.local');
   const content = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
   const line = `${PROD_KEY_NAME}=${key}`;
-  const pattern = new RegExp(`^${PROD_KEY_NAME}=.*$`, 'm');
-  const next = pattern.test(content)
-    ? content.replace(pattern, () => line)
-    : `${content}${content === '' || content.endsWith('\n') ? '' : '\n'}${line}\n`;
+  // Replace the first line and drop any later duplicates, so reads see this key.
+  let seen = false;
+  const kept = content.split('\n').flatMap((l) => {
+    if (!l.startsWith(`${PROD_KEY_NAME}=`)) return [l];
+    if (seen) return [];
+    seen = true;
+    return [line];
+  });
+  const joined = kept.join('\n');
+  const next = seen
+    ? joined
+    : `${joined}${joined === '' || joined.endsWith('\n') ? '' : '\n'}${line}\n`;
   fs.writeFileSync(file, next, { mode: 0o600 });
+  // `mode` only applies when the file is created; tighten an existing .env.local too.
+  try { fs.chmodSync(file, 0o600); } catch { /* non-POSIX filesystem */ }
   return '.env.local';
 }
 

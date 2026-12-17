@@ -349,7 +349,12 @@ test('vercel-env (legacy) reads Clerk keys from the environment, sends them on s
 
 test('convex-deploy-key saves the new key to .env.local as CONVEX_PROD_DEPLOY_KEY and never prints it', (t) => {
   const generated = 'prod:happy-cat-123|generated-synthetic-secret';
-  const { root, run } = fixture(t, { envLocal: 'CONVEX_DEPLOYMENT=dev:sleepy-dog-1\nCONVEX_PROD_DEPLOY_KEY=prod:old-cat|old-synthetic-secret\nSECURITY_LOG_KEY=keep-me\n' });
+  const { root, run } = fixture(t, {
+    envLocal: 'CONVEX_DEPLOYMENT=dev:sleepy-dog-1\nCONVEX_PROD_DEPLOY_KEY=prod:old-cat|old-synthetic-secret\nSECURITY_LOG_KEY=keep-me\n' +
+      'CONVEX_PROD_DEPLOY_KEY=prod:older-cat|duplicate-synthetic-secret\n',
+  });
+  // An existing .env.local with broader permissions is tightened on save.
+  fs.chmodSync(path.join(root, '.env.local'), 0o644);
   // Fake Convex management API instead of the no-network stub.
   fs.writeFileSync(path.join(root, 'no-network.mjs'), `
 globalThis.fetch = async (url) => {
@@ -372,6 +377,7 @@ globalThis.fetch = async (url) => {
   const envLocal = fs.readFileSync(path.join(root, '.env.local'), 'utf8');
   assert.equal(envLocal, `CONVEX_DEPLOYMENT=dev:sleepy-dog-1\nCONVEX_PROD_DEPLOY_KEY=${generated}\nSECURITY_LOG_KEY=keep-me\n`);
   assert.doesNotMatch(envLocal, /^CONVEX_DEPLOY_KEY=/m);
+  if (process.platform !== 'win32') assert.equal(fs.statSync(path.join(root, '.env.local')).mode & 0o777, 0o600);
   assertNotExposed(r, 'generated-synthetic-secret');
 });
 
@@ -409,6 +415,7 @@ test('vercel-env-doppler prd uses the operator key, warns about a copy in Dopple
     NEXT_PUBLIC_CONVEX_URL: 'https://happy-cat-123.convex.cloud', NEXT_PUBLIC_SITE_NAME: 'Acme', CSRF_SECRET: 'c'.repeat(43),
     SESSION_SECRET: 's'.repeat(43), SECURITY_LOG_KEY: 'l'.repeat(43), ADMIN_EMAIL: 'owner@acme.dev',
     CONVEX_DEPLOY_KEY: 'prod:doppler-cat|stale-doppler-secret',
+    CONVEX_PROD_DEPLOY_KEY: 'prod:doppler-cat|misplaced-doppler-secret',
   };
   const missing = fixture(t, { doppler: true }).run('deploy.mjs', ['vercel-env-doppler', '--env=production', '--config=prd'], { dopplerConfigs: { prd } });
   assert.equal(missing.status, 1);
@@ -418,15 +425,16 @@ test('vercel-env-doppler prd uses the operator key, warns about a copy in Dopple
   const { run } = fixture(t, { doppler: true, envLocal: `CONVEX_PROD_DEPLOY_KEY=${PROD.deployKey}\n` });
   const r = run('deploy.mjs', ['vercel-env-doppler', '--env=production', '--config=prd'], { dopplerConfigs: { prd } });
   assert.match(r.out.warnings.join(' '), /Doppler prd stores CONVEX_DEPLOY_KEY/);
+  assert.match(r.out.warnings.join(' '), /Doppler prd stores CONVEX_PROD_DEPLOY_KEY/);
   // The stub Convex keeps no state, so the run stops after the sync's writes.
   const convex = r.calls.filter((c) => c.bin === 'npx');
   assert.ok(convex.some((c) => c.argv.slice(0, 3).join(' ') === 'convex env set'), r.stdout + r.stderr);
-  assert.ok(!convex.some((c) => c.argv[3] === 'CONVEX_DEPLOY_KEY'), 'the key is never synced into Convex env');
+  assert.ok(!convex.some((c) => /DEPLOY_KEY/.test(c.argv[3] ?? '')), 'no deploy key is synced into Convex env');
   for (const c of convex) assert.equal(c.deployKeyEnv, PROD.deployKey, c.argv.join(' '));
   const vercelAdds = r.calls.filter((c) => c.bin === 'vercel' && c.argv[1] === 'add');
   assert.deepEqual(vercelAdds.map((c) => c.argv[2]), ['DOPPLER_TOKEN']);
   assert.equal(r.calls.filter((c) => c.bin === 'doppler' && c.argv[1] === 'set' && /DEPLOY_KEY/.test(c.argv[2])).length, 0);
-  assertNotExposed(r, PROD.deployKeySecretPart, 'stale-doppler-secret');
+  assertNotExposed(r, PROD.deployKeySecretPart, 'stale-doppler-secret', 'misplaced-doppler-secret');
 });
 
 test('setup.mjs doppler-sync-env-local never copies a deploy key from .env.local into Doppler', (t) => {

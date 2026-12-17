@@ -1500,14 +1500,14 @@ async function runVercelEnvDoppler(opts = {}) {
   // 2. Ensure REVALIDATE_TOKEN exists in Doppler. Generate one if absent so
   //    the /api/revalidate-secrets route can authenticate calls from /rotate.
   const dopplerSecrets = downloadSecrets(config);
-  if (dopplerSecrets.CONVEX_DEPLOY_KEY) {
+  const keysInDoppler = ['CONVEX_DEPLOY_KEY', PROD_KEY_NAME].filter((k) => dopplerSecrets[k]);
+  if (keysInDoppler.length) {
     // The app downloads this config at runtime (secure-vibe-runtime skips the
     // key, but older runtimes do not). Names only, never the value.
-    result.warnings = [
-      `Doppler ${config} stores CONVEX_DEPLOY_KEY, where the running app can download it. ` +
-      `Delete it (doppler secrets delete CONVEX_DEPLOY_KEY --config ${config}), rotate it in the Convex dashboard, ` +
-      `and keep the new production key only on this machine (${PROD_KEY_NAME} in .env.local).`,
-    ];
+    result.warnings = keysInDoppler.map((k) =>
+      `Doppler ${config} stores ${k}, where the running app can download it. ` +
+      `Delete it (doppler secrets delete ${k} --config ${config}), rotate it in the Convex dashboard, ` +
+      `and keep the new production key only on this machine (${PROD_KEY_NAME} in .env.local).`);
   }
   let revalidateToken = dopplerSecrets.REVALIDATE_TOKEN;
   if (!revalidateToken || revalidateToken.length < 32) {
