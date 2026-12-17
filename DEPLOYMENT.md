@@ -39,10 +39,22 @@ The deployment story depends on which secrets-management mode `/install` configu
 
 **What lives where:**
 
-- **In Doppler:** every app value (`CLERK_SECRET_KEY`, `CSRF_SECRET`, `SESSION_SECRET`, `NEXT_PUBLIC_*`, `CONVEX_DEPLOY_KEY`, etc.) plus `REVALIDATE_TOKEN` for the runtime cache invalidation route.
+- **In Doppler:** every app value (`CLERK_SECRET_KEY`, `CSRF_SECRET`, `SESSION_SECRET`, `NEXT_PUBLIC_*`, etc.) plus `REVALIDATE_TOKEN` for the runtime cache invalidation route. **Not** the Convex deploy key (see below).
 - **In Vercel env:** only `DOPPLER_TOKEN` (read-only, scoped to one Doppler config).
+- **On the operator's machine only:** the Convex production deploy key, as `CONVEX_PROD_DEPLOY_KEY` in `.env.local` (gitignored) or exported in the shell. See [The Convex deploy key stays on the operator's machine](#the-convex-deploy-key-stays-on-the-operators-machine).
 - **In Convex env:** the allowlisted subset Convex functions need (`CLERK_WEBHOOK_SECRET`, `NEXT_PUBLIC_CLERK_FRONTEND_API_URL`, `ADMIN_EMAIL`, `SECURITY_LOG_KEY`), kept in sync via `scripts/sync-convex-env.mjs`. `SECURITY_LOG_KEY` is the one value that must be identical in Doppler (read by the app) and Convex (checked by `logSecurityViolation`).
 - **In GitHub Actions secrets:** see [GitHub Actions secrets](#github-actions-secrets) below.
+
+### The Convex deploy key stays on the operator's machine
+
+A Convex deploy key lets whoever holds it push their own functions to that deployment. The running app never needs it, so it is never stored where the app can read it:
+
+- **Never in Vercel env** (any environment), and **never in Doppler** (the app downloads its whole Doppler config at runtime). As a backstop, `scripts/vercel-prebuild.mjs` refuses to write `CONVEX_DEPLOY_KEY` / `CONVEX_PROD_DEPLOY_KEY` from a Doppler download into the build and logs a warning naming the key. The same runtime filter is in `packages/secure-vibe-runtime` but ships with its next npm release; until the app depends on that release, the runtime loader still loads a stale copy from Doppler, so delete any copy from Doppler (see *Upgrading an older install* below).
+- **Vercel only builds the app.** `vercel.json` runs `node scripts/vercel-prebuild.mjs && npm run build`, with no `convex deploy`. The operator deploys Convex functions from their own machine: `/deploy-to-prod` does it once, and afterwards, whenever a change touches `convex/`, run `node scripts/deploy.mjs convex-deploy-functions`.
+- **Where the key lives:** `.env.local` as `CONVEX_PROD_DEPLOY_KEY=prod:...`, or `CONVEX_PROD_DEPLOY_KEY` exported in the shell (that wins). The deploy scripts (`deploy.mjs`, `sync-convex-env.mjs`, `/rotate`) pass it to Convex as `CONVEX_DEPLOY_KEY` only in the environment of their own production `convex deploy` / `convex env set` calls. Run these production commands directly, not under `doppler run`: they read Doppler themselves, and `doppler run` would put any stale copy of the key in Doppler into the shell environment, where it wins over `.env.local`. Remove stale Doppler copies first (see *Upgrading an older install* below).
+- **Never save it as `CONVEX_DEPLOY_KEY` in `.env.local`.** The Convex CLI loads `.env.local` into every command and acts on `CONVEX_DEPLOY_KEY`, so `npx convex dev` would push work in progress straight to production. It ignores `CONVEX_PROD_DEPLOY_KEY`. The scripts warn if they find a `prod:` key under the old name and refuse to run a dev push while it is there.
+- **Missing key:** Convex Dashboard → your project → Production deployment → Settings → Deploy Keys → Generate, then add `CONVEX_PROD_DEPLOY_KEY=prod:...` to `.env.local` and run `chmod 600 .env.local` (or run `node scripts/deploy.mjs convex-deploy-key`, which does both with your Convex login and never prints the key).
+- **Upgrading an older install:** if `CONVEX_DEPLOY_KEY` is in Vercel env or Doppler `prd`, first make sure `vercel.json` has no `convex deploy` (otherwise the next Vercel build fails), then delete the key from Vercel and Doppler, generate a new production key in the Convex dashboard, revoke the old one, and save the new one in `.env.local` as `CONVEX_PROD_DEPLOY_KEY`.
 
 ### GitHub Actions secrets
 
@@ -290,8 +302,8 @@ git push origin test
 # Use same dev instances as local
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
-CONVEX_DEPLOY_KEY=<same-dev-deploy-key>
-# Other vars same as dev
+NEXT_PUBLIC_CONVEX_URL=https://<your-dev-deployment>.convex.cloud
+# Other vars same as dev. No CONVEX_DEPLOY_KEY: the app never needs it.
 ```
 
 **Pros:**
@@ -310,8 +322,9 @@ CONVEX_DEPLOY_KEY=<same-dev-deploy-key>
 # Separate staging instances
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_staging_...
 CLERK_SECRET_KEY=sk_test_staging_...
-CONVEX_DEPLOY_KEY=prod:staging-project|xxx
-# Separate staging Convex project
+NEXT_PUBLIC_CONVEX_URL=https://<staging-deployment>.convex.cloud
+# Separate staging Convex project. Its deploy key stays on your machine;
+# deploy staging functions from your own shell (see Phase 3 below).
 ```
 
 **Pros:**
@@ -344,9 +357,9 @@ CONVEX_DEPLOY_KEY=prod:staging-project|xxx
 
 **Git Branch:** `main`
 
-**Vercel Production Environment Variables:**
+**Vercel Production Environment Variables** (no `CONVEX_DEPLOY_KEY`: it stays on the operator's machine):
 ```bash
-CONVEX_DEPLOY_KEY=prod:your-main-project|xxx
+NEXT_PUBLIC_CONVEX_URL=https://<your-prod-deployment>.convex.cloud
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
 CLERK_SECRET_KEY=sk_live_...
 NEXT_PUBLIC_CLERK_FRONTEND_API_URL=https://your-prod.clerk.accounts.dev
@@ -462,7 +475,7 @@ Vercel:
 
 1. **Convex Dashboard** → **Create New Project** → Name it "your-app-staging"
 2. **Generate production deploy key** for staging project
-3. **Save the key:** `prod:staging-project|xxx...`
+3. **Save the key on your machine only** (a password manager or your shell), never in Vercel or Doppler. Deploy staging functions from your own shell (see Phase 3: Vercel Setup)
 
 #### 2. (Optional) Create Staging Clerk Instance
 
@@ -478,10 +491,10 @@ Vercel:
 
 **Vercel → Settings → Environment Variables:**
 
-**Add for "Preview" environment:**
+**Add for "Preview" environment** (no deploy key; Vercel only builds the app):
 ```bash
 # Staging Convex
-CONVEX_DEPLOY_KEY=prod:staging-project|xxx
+NEXT_PUBLIC_CONVEX_URL=https://<staging-deployment>.convex.cloud
 
 # Clerk (use dev instance or separate staging)
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
@@ -730,14 +743,16 @@ npx convex import --deployment prod:staging-project --replace-all
 **Select "Preview" when adding these:**
 
 ```bash
+# No CONVEX_DEPLOY_KEY in any Vercel environment: Convex is deployed from the operator's machine.
+
 # Option A: Simple (share dev instances)
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_dev_key
 CLERK_SECRET_KEY=sk_test_your_dev_key
-CONVEX_DEPLOY_KEY=<dev-deploy-key>
+NEXT_PUBLIC_CONVEX_URL=https://<your-dev-deployment>.convex.cloud
 NEXT_PUBLIC_CLERK_FRONTEND_API_URL=https://your-dev.clerk.accounts.dev
 
 # Option B: Professional (separate staging)
-CONVEX_DEPLOY_KEY=prod:staging-project|xxx
+NEXT_PUBLIC_CONVEX_URL=https://<staging-deployment>.convex.cloud
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_staging_key
 CLERK_SECRET_KEY=sk_test_staging_key
 NEXT_PUBLIC_CLERK_FRONTEND_API_URL=https://your-staging.clerk.accounts.dev
@@ -758,8 +773,8 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
 **Select "Production" when adding these:**
 
 ```bash
-# Production instances only
-CONVEX_DEPLOY_KEY=prod:main-project|xxx
+# Production instances only (the Convex deploy key is NOT set here)
+NEXT_PUBLIC_CONVEX_URL=https://<your-prod-deployment>.convex.cloud
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
 CLERK_SECRET_KEY=sk_live_...
 NEXT_PUBLIC_CLERK_FRONTEND_API_URL=https://your-prod.clerk.accounts.dev
@@ -822,14 +837,14 @@ Your `dev:polite-bulldog-532` deployment.
 2. **Name:** "your-app-staging"
 3. **Initialize:** Run `npx convex deploy` once to create prod deployment in this project
 4. **Generate deploy key:** Settings → Deploy Keys → Generate production key
-5. **Save key:** `prod:staging-project|xxx...`
+5. **Save key on your machine only:** `prod:staging-project|xxx...` (never in Vercel or Doppler)
 
 #### Create Production Deployment (Main Project)
 
 **In your original project:**
 
 1. **Settings** → **Deploy Keys** → **Generate production deploy key**
-2. **Save:** `prod:main-project|xxx...`
+2. **Save it in `.env.local`** as `CONVEX_PROD_DEPLOY_KEY=prod:main-project|xxx...` (not as `CONVEX_DEPLOY_KEY`, and never in Vercel or Doppler)
 
 **Result: You now have:**
 - `dev:main-project` (local dev)
@@ -845,7 +860,18 @@ Your `dev:polite-bulldog-532` deployment.
 **Vercel → Settings → General → Build & Development Settings:**
 
 ```bash
-Build Command: npx convex deploy --cmd 'npm run build'
+Build Command: node scripts/vercel-prebuild.mjs && npm run build
+```
+
+This is what the checked-in `vercel.json` already sets. Vercel only builds the app; it never runs `convex deploy`, so it never needs a deploy key. Deploy Convex functions from your machine whenever `convex/` changes:
+
+```bash
+# Production: the key comes from CONVEX_PROD_DEPLOY_KEY (.env.local or the shell)
+node scripts/deploy.mjs convex-deploy-functions
+
+# Staging: paste the staging key at the hidden prompt (keeps it out of shell history),
+# deploy, then drop it from the shell
+read -rs CONVEX_DEPLOY_KEY && export CONVEX_DEPLOY_KEY && npx convex deploy; unset CONVEX_DEPLOY_KEY
 ```
 
 #### Add Environment Variables
@@ -1063,7 +1089,7 @@ Convex mutations never pass through Vercel, so neither control applies to them. 
 **Solution:**
 1. Check Vercel deployment logs
 2. Verify Preview environment variables are set
-3. Ensure `CONVEX_DEPLOY_KEY` is correct
+3. Ensure `NEXT_PUBLIC_CONVEX_URL` points at the right deployment, and that the build command has no `convex deploy` (Vercel holds no deploy key)
 4. Check if Convex staging deployment exists
 
 **Problem: Preview shows old code**
@@ -1081,7 +1107,7 @@ git push origin test
 
 **Solution:**
 1. Check Vercel build logs for errors
-2. Verify `CONVEX_DEPLOY_KEY` is set for Production
+2. If the log says a Convex deploy key is missing, the build command still runs `convex deploy`: change it to `node scripts/vercel-prebuild.mjs && npm run build` and deploy Convex from your machine (`node scripts/deploy.mjs convex-deploy-functions`). Never add `CONVEX_DEPLOY_KEY` to Vercel.
 3. Ensure all required env vars present
 4. Test build locally: `npm run build`
 
@@ -1233,7 +1259,7 @@ npx convex import --deployment prod:staging-project --replace-all
 **Critical:**
 - Never share secrets across environments inappropriately
 - Production secrets should be different from dev
-- Use separate deploy keys for each Convex deployment
+- Use separate deploy keys for each Convex deployment, and keep them on the operator's machine only (never in Vercel or Doppler)
 - Monitor who has access to production credentials
 
 ### CSRF Secrets

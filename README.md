@@ -1003,7 +1003,7 @@ The runtime security code no app should change ships as the npm package [`secure
 
 ```bash
 npm update secure-vibe-runtime
-npx convex deploy   # only when the release notes say the schema fragment changed
+node scripts/deploy.mjs convex-deploy-functions   # only when the release notes say the schema fragment changed
 ```
 
 The package source lives in `packages/secure-vibe-runtime` and is published by the release flow with the same version as the template.
@@ -1895,17 +1895,21 @@ You'll add these to Vercel later.
 3. **Left sidebar:** Click **"Settings"** → **"Deploy Keys"**
 4. **Click:** "Generate a production deploy key"
 5. **Copy the entire key** (format: `prod:xxx|yyy...`)
-6. **Save it securely** - you'll add this to Vercel
+6. **Save it in `.env.local`** on your own machine as `CONVEX_PROD_DEPLOY_KEY=prod:xxx|yyy...`, then run `chmod 600 .env.local` so only your account can read it
 
-**Important:** This key is shown only once. If you lose it, you'll need to generate a new one.
+**Important:** This key lets whoever holds it push code to your production backend. Keep it only on your machine: **never add it to Vercel or Doppler**, where the running app can read it, and never save it as `CONVEX_DEPLOY_KEY` in `.env.local` (the Convex CLI reads that name, so `npx convex dev` would push to production). The key is shown only once; if you lose it, generate a new one and revoke the old one.
 
-**Step 2: Note Your Convex Project Info**
+**Step 2: Deploy Convex Functions to Production (from your machine)**
 
-You'll need:
-- Production deployment name (will be `prod:your-deployment-name`)
-- Production URL (will be created on first deploy, ends with `.convex.site`)
+```bash
+node scripts/deploy.mjs convex-deploy-functions
+```
 
-These will be auto-configured by Vercel during deployment.
+This reads `CONVEX_PROD_DEPLOY_KEY`, deploys your functions, and prints the production URLs:
+- `prodUrl` (ends with `.convex.cloud`): set it as `NEXT_PUBLIC_CONVEX_URL` in Vercel below
+- `prodSiteUrl` (ends with `.convex.site`): needed for webhooks in Part 4
+
+Run it again whenever a change touches `convex/`. Vercel only builds the Next.js app.
 
 ---
 
@@ -1922,9 +1926,9 @@ These will be auto-configured by Vercel during deployment.
 
 **In Vercel project configuration (before first deploy):**
 
-1. **Build Command** - Override to:
+1. **Build Command** - Leave the one from `vercel.json` (no `convex deploy`; Vercel never needs a Convex deploy key):
    ```bash
-   npx convex deploy --cmd 'npm run build'
+   node scripts/vercel-prebuild.mjs && npm run build
    ```
 
 2. **Install Command** - Leave as default:
@@ -1946,8 +1950,8 @@ These will be auto-configured by Vercel during deployment.
 **For each variable below, select "Production" environment:**
 
 ```bash
-# Convex Production Deploy Key (CRITICAL - from Part 2, Step 1)
-CONVEX_DEPLOY_KEY=prod:abc123|xyz...
+# Convex production URL (prodUrl from Part 2, Step 2)
+NEXT_PUBLIC_CONVEX_URL=https://your-prod-deployment.convex.cloud
 
 # Clerk Production Keys (from Part 1, Step 2)
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_live_...
@@ -1969,27 +1973,16 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
 ```
 
 **Important:**
-- Do NOT add `CONVEX_DEPLOYMENT` or `NEXT_PUBLIC_CONVEX_URL` manually
-- Convex automatically sets these during the deploy process
-- Only add `CONVEX_DEPLOY_KEY` - the rest is automatic
+- Do NOT add `CONVEX_DEPLOY_KEY` (or `CONVEX_DEPLOYMENT`): the deploy key stays on your machine, and Vercel does not deploy Convex
 
 **Step 4: Deploy to Production**
 
 1. **Click:** "Deploy" button
-2. **Watch the deployment logs:**
-   - Convex will deploy your functions
-   - Create production deployment (if first time)
-   - Build your Next.js app
-   - Deploy to Vercel
+2. **Watch the deployment logs:** Vercel builds your Next.js app and deploys it (Convex functions were already deployed from your machine in Part 2)
 
 3. **After successful deploy:**
    - Note your production URL: `https://your-app.vercel.app`
    - Visit the URL to verify it's working
-
-4. **Go to Convex Dashboard:**
-   - You'll now see a **`prod:your-deployment-name`** deployment
-   - Click it and copy the production URL (ends with `.convex.site`)
-   - You'll need this for webhooks in the next part
 
 ---
 

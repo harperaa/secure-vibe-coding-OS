@@ -48,7 +48,7 @@ process.exit(0);
 function run(existingTargets, { extraEnvs = [], lsFail = false, dopplerSecrets = null } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "vercel-env-doppler-"));
   fs.mkdirSync(path.join(root, "scripts", "lib"), { recursive: true });
-  for (const f of ["deploy.mjs", path.join("lib", "doppler.mjs"), path.join("lib", "github-repo.mjs")]) {
+  for (const f of ["deploy.mjs", path.join("lib", "doppler.mjs"), path.join("lib", "github-repo.mjs"), path.join("lib", "convex-prod-key.mjs")]) {
     fs.copyFileSync(path.join(here, f), path.join(root, "scripts", f));
   }
   const clerkDir = path.join(root, "node_modules", "@clerk", "backend");

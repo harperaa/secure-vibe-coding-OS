@@ -40,6 +40,7 @@ process.exit(0);
     path.join('lib', 'doppler.mjs'),
     path.join('lib', 'github-repo.mjs'),
     path.join('lib', 'convex-env-list.mjs'),
+    path.join('lib', 'convex-prod-key.mjs'),
     'sync-convex-env.mjs',
   ]) {
     fs.copyFileSync(path.join(SCRIPTS_DIR, file), path.join(root, 'scripts', file));

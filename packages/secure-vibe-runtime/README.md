@@ -4,7 +4,7 @@ The runtime security pieces of [Secure Vibe Coding OS](https://github.com/harper
 
 | Entry point | What it provides |
 |---|---|
-| `secure-vibe-runtime/secrets` | `ensureSecretsLoaded()`, `revalidateSecrets()`: Doppler runtime fetch with retry and a per-instance cache |
+| `secure-vibe-runtime/secrets` | `ensureSecretsLoaded()`, `revalidateSecrets()`: Doppler runtime fetch with retry and a per-instance cache. Never loads `CONVEX_DEPLOY_KEY` or `CONVEX_PROD_DEPLOY_KEY` (operator-only); logs a warning naming the key instead |
 | `secure-vibe-runtime/csrf` | `generateCsrfToken(sessionId)`, `validateCsrfToken(sent, stored, sessionId)`, `csrfCookieName()`, `generateUUID()`: HMAC tokens (`<random>.<hmac>`) that only validate for the session they were issued to; refuses to run without `CSRF_SECRET` |
 | `secure-vibe-runtime/withCsrf` | `withCsrf(handler)`: route wrapper that validates the token against the `csrfCookieName()` cookie and the session cookie (`temp-session` or `session`), and logs failures |
 | `secure-vibe-runtime/withRateLimit` | `withRateLimit(handler, opts?)`: per-instance IP rate limit (default 5/min, optional per-route `{ points, duration }`) that fails closed on an unresolvable IP and logs refusals |

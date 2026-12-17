@@ -51,7 +51,7 @@ const GH = `#!${process.execPath}\nrequire('node:fs').appendFileSync(process.env
 function inventory({ envLocal = "", vercelEnv = "", vercelByTarget = null, convexEnv = null, vercelFail = false, thenMigrate = false, full = false } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "legacy-inv-"));
   fs.mkdirSync(path.join(root, "scripts", "lib"), { recursive: true });
-  for (const f of ["setup.mjs", path.join("lib", "doppler.mjs"), path.join("lib", "github-repo.mjs"), path.join("lib", "convex-env-list.mjs")]) {
+  for (const f of ["setup.mjs", path.join("lib", "doppler.mjs"), path.join("lib", "github-repo.mjs"), path.join("lib", "convex-env-list.mjs"), path.join("lib", "convex-prod-key.mjs")]) {
     fs.copyFileSync(path.join(here, f), path.join(root, "scripts", f));
   }
   const clerkDir = path.join(root, "node_modules", "@clerk", "backend");
@@ -204,4 +204,26 @@ test("after promotion, production goes to prd and is not compared with developme
     full: true,
   });
   assert.deepEqual(out.conflicts, []);
+});
+
+test("deploy keys are never migrated into Doppler, are not legacy config, and the inventory says where they are", () => {
+  const prodKey = "prod:happy-cat-123|dk-synthetic-secret";
+  const devKey = "dev:some-animal-1|dev-synthetic-secret";
+  const args = {
+    envLocal: ROUTING + `CONVEX_DEPLOY_KEY=${devKey}\nCONVEX_PROD_DEPLOY_KEY=${prodKey}\n`,
+    vercelByTarget: { production: `_PROD_PROMOTED_AT="2026-01-01"\nCONVEX_DEPLOY_KEY="${prodKey}"\nCLERK_SECRET_KEY="sk_live_synthetic"\n` }, // pragma: allowlist secret
+  };
+  const out = inventory({ ...args, full: true });
+  assert.equal(out.legacy.envLocalAppKeys.includes("CONVEX_PROD_DEPLOY_KEY"), false);
+  assert.equal(out.legacy.envLocalAppKeys.includes("CONVEX_DEPLOY_KEY"), false);
+  assert.equal(out.legacy.vercelAppKeys.includes("CONVEX_DEPLOY_KEY"), false);
+  assert.deepEqual(out.operatorOnly, { CONVEX_DEPLOY_KEY: [".env.local", "Vercel production"], CONVEX_PROD_DEPLOY_KEY: [".env.local"] });
+  assert.doesNotMatch(JSON.stringify(out), /synthetic-secret/);
+
+  const { status, migrated, dopplerRecords } = inventory({ ...args, thenMigrate: true });
+  assert.equal(status, 0);
+  assert.ok(migrated.pushedPrd.includes("CLERK_SECRET_KEY"));
+  const setKeys = dopplerRecords.filter((c) => c.argv[0] === "secrets" && c.argv[1] === "set").map((c) => c.argv[2]);
+  assert.equal(setKeys.some((k) => /DEPLOY_KEY/.test(k)), false, setKeys.join(","));
+  for (const c of dopplerRecords) assert.doesNotMatch(String(c.stdin), /synthetic-secret/);
 });

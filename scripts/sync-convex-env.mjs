@@ -12,13 +12,17 @@
  *   node scripts/sync-convex-env.mjs --config dev
  *   node scripts/sync-convex-env.mjs --config prd
  *
- * For prd, requires CONVEX_DEPLOY_KEY in the Doppler `prd` config so
- * `npx convex env set` targets the production deployment.
+ * For prd, needs the production Convex deploy key so `npx convex env set`
+ * targets the production deployment. The key stays on the operator's machine:
+ * it comes from CONVEX_PROD_DEPLOY_KEY in the env or .env.local, never
+ * from Doppler (see scripts/lib/convex-prod-key.mjs), and is passed only in
+ * the env of the convex child processes. Dev runs never see it.
  */
 
 import { execSync, spawnSync } from 'node:child_process';
 import { downloadSecrets } from './lib/doppler.mjs';
 import { convexEnvListWithValues } from './lib/convex-env-list.mjs';
+import { resolveConvexProdKey, prodConvexEnv, devConvexEnv, envLocalProdKeyWarning } from './lib/convex-prod-key.mjs';
 
 // Allowlist — Convex functions only need these. Anything else stays in Doppler.
 const CONVEX_ALLOWLIST = [
@@ -58,10 +62,14 @@ function parseArgs(argv) {
   return args;
 }
 
+// Production key only for prd; a dev run gets an env with no production key.
+function convexEnv(deployKey) {
+  return deployKey ? prodConvexEnv(deployKey) : devConvexEnv();
+}
+
 function listConvexEnv(deployKey) {
   // `npx convex env list` outputs plain `KEY=value` lines (no --json flag exists).
-  const env = { ...process.env };
-  if (deployKey) env.CONVEX_DEPLOY_KEY = deployKey;
+  const env = convexEnv(deployKey);
   const result = convexEnvListWithValues({ encoding: 'utf-8', env });
   if (result.status !== 0) {
     throw new Error(`convex env list failed:\n${result.stderr || result.stdout}`);
@@ -80,8 +88,7 @@ function listConvexEnv(deployKey) {
 }
 
 function setConvexEnv(key, value, deployKey) {
-  const env = { ...process.env };
-  if (deployKey) env.CONVEX_DEPLOY_KEY = deployKey;
+  const env = convexEnv(deployKey);
   // Omit the value argument so Convex reads it from stdin (documented form).
   const result = spawnSync('npx', ['convex', 'env', 'set', key], {
     input: String(value),
@@ -94,8 +101,7 @@ function setConvexEnv(key, value, deployKey) {
 }
 
 function unsetConvexEnv(key, deployKey) {
-  const env = { ...process.env };
-  if (deployKey) env.CONVEX_DEPLOY_KEY = deployKey;
+  const env = convexEnv(deployKey);
   const result = spawnSync('npx', ['convex', 'env', 'unset', key], {
     stdio: ['ignore', 'inherit', 'inherit'],
     env,
@@ -138,11 +144,23 @@ async function main() {
       desired.NEXT_PUBLIC_CLERK_FRONTEND_API_URL;
   }
 
-  // For prd, surface CONVEX_DEPLOY_KEY to convex CLI
-  const deployKey = config === 'prd' ? dopplerSecrets.CONVEX_DEPLOY_KEY : undefined;
-  if (config === 'prd' && !deployKey) {
-    console.error('Missing CONVEX_DEPLOY_KEY in Doppler prd config — cannot target production deployment.');
-    process.exit(1);
+  // For prd, the production deploy key from this machine (never from Doppler).
+  let deployKey;
+  if (config === 'prd') {
+    const dk = resolveConvexProdKey();
+    if (!dk.value) {
+      console.error(`Missing CONVEX_PROD_DEPLOY_KEY: cannot target the production deployment. ${dk.error}`);
+      process.exit(1);
+    }
+    deployKey = dk.value;
+  } else {
+    // The Convex CLI loads .env.local itself, so a production key saved there
+    // as CONVEX_DEPLOY_KEY would point this dev sync at production.
+    const warning = envLocalProdKeyWarning();
+    if (warning) {
+      console.error(`${warning} Nothing was changed.`);
+      process.exit(1);
+    }
   }
 
   const current = listConvexEnv(deployKey);

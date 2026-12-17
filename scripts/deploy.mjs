@@ -6,7 +6,7 @@
  * Subcommands:
  *   check-tools           - Check prerequisites (Node, git, gh, vercel)
  *   github-setup          - Create private GitHub repo, reconfigure remotes
- *   convex-deploy-key     - Generate Convex production deploy key via Management API
+ *   convex-deploy-key     - Generate Convex production deploy key via Management API (saved to .env.local as CONVEX_PROD_DEPLOY_KEY)
  *   validate-keys         - Validate Clerk keys (dev or prod), create JWT template
  *   convex-deploy-functions - Deploy Convex functions to production
  *   prod-webhook          - Create production webhook via Svix
@@ -22,11 +22,16 @@
  *
  * Secret inputs need not be on the command line. Each is resolved in order:
  * the flag (optional, kept for compatibility), the env var of the same name
- * (CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CONVEX_DEPLOY_KEY,
- * CLERK_WEBHOOK_SECRET), the Doppler config (`prd` for production
- * subcommands) in Doppler mode, and .env.local in legacy mode. Production
- * subcommands skip non-flag values that are not production keys (sk_live_,
- * pk_live_, prod:).
+ * (CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CLERK_WEBHOOK_SECRET),
+ * the Doppler config (`prd` for production subcommands) in Doppler mode, and
+ * .env.local in legacy mode. Production subcommands skip non-flag values that
+ * are not production keys (sk_live_, pk_live_).
+ *
+ * The production Convex deploy key is the exception: it stays on the
+ * operator's machine (scripts/lib/convex-prod-key.mjs). It is read from
+ * --deploy-key, then CONVEX_PROD_DEPLOY_KEY in the env or in .env.local (a
+ * name the Convex CLI ignores), never from Doppler, and never written to
+ * Vercel or Doppler.
  *
  * Usage:
  *   node scripts/deploy.mjs check-tools
@@ -36,7 +41,7 @@
  *   node scripts/deploy.mjs convex-deploy-functions                  [--deploy-key=prod:...|...]
  *   node scripts/deploy.mjs prod-webhook --convex-site-url=https://xxx.convex.site --admin-email=admin@example.com [--clerk-sk=sk_live_...]
  *   node scripts/deploy.mjs convex-prod-env --frontend-api-url=https://... --admin-email=admin@example.com [--deploy-key=prod:...|... --webhook-secret=whsec_...]
- *   node scripts/deploy.mjs vercel-env --frontend-api-url=... --site-name=... [--convex-url=...] [--clerk-pk=... --clerk-sk=... --deploy-key=...]
+ *   node scripts/deploy.mjs vercel-env --frontend-api-url=... --site-name=... [--convex-url=...] [--clerk-pk=... --clerk-sk=...]
  *   node scripts/deploy.mjs vercel-deploy
  */
 
@@ -55,6 +60,14 @@ import {
   resolveSecret,
 } from './lib/doppler.mjs';
 import { parseGithubRepo, isTemplateRepo } from './lib/github-repo.mjs';
+import {
+  resolveConvexProdKey,
+  saveConvexProdKey,
+  prodConvexEnv,
+  devConvexEnv,
+  envLocalProdKeyWarning,
+  PROD_KEY_NAME,
+} from './lib/convex-prod-key.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -130,8 +143,12 @@ function getEnvValue(content, key) {
 const PROD_VALUE = {
   CLERK_SECRET_KEY: { accept: (v) => v.startsWith('sk_live_'), expected: 'expected a production key (sk_live_)' },
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: { accept: (v) => v.startsWith('pk_live_'), expected: 'expected a production key (pk_live_)' },
-  CONVEX_DEPLOY_KEY: { accept: (v) => v.startsWith('prod:'), expected: 'expected a production deploy key (prod:...)' },
 };
+
+/** The production Convex deploy key: --deploy-key, then CONVEX_PROD_DEPLOY_KEY (env, then .env.local). */
+function deployKeyInput(args) {
+  return resolveConvexProdKey({ flag: args['deploy-key'], root: ROOT_DIR });
+}
 
 /**
  * Resolve the value of `--<flag>` / `key`. `prod: true` targets Doppler `prd`
@@ -667,10 +684,29 @@ async function runConvexDeployKey() {
       throw new Error('No deploy key in API response');
     }
 
+    // Saved straight to .env.local under a name the Convex CLI ignores, and
+    // never printed: the key must not land in a transcript, Doppler or Vercel.
+    try {
+      result.savedTo = saveConvexProdKey(deployKey, ROOT_DIR);
+    } catch (saveErr) {
+      // The key exists in Convex but is not stored anywhere: say so, so the
+      // operator revokes it instead of silently generating another one.
+      console.log(JSON.stringify({
+        success: false,
+        error: 'key_save_failed',
+        prodDeploymentName,
+        detail: saveErr.message,
+        hint: 'Convex issued a production deploy key named "Production - auto-generated", but it could not be saved to .env.local (it was not printed). ' +
+          'Revoke it in Convex Dashboard → Production → Settings → Deploy Keys, fix the .env.local problem, then run this again.',
+      }));
+      return;
+    }
     result.success = true;
-    result.deployKey = deployKey;
     result.prodDeploymentName = prodDeploymentName;
     result.steps.push('Generated production deploy key');
+    result.steps.push(`Saved it to ${result.savedTo} as ${PROD_KEY_NAME} (gitignored); it is not printed`);
+    const warning = envLocalProdKeyWarning(ROOT_DIR);
+    if (warning) result.warnings = [warning];
   } catch (err) {
     console.log(JSON.stringify({
       success: false,
@@ -700,9 +736,7 @@ async function runValidateKeys(args) {
   exitIfMissing(pk, sk);
   const clerkPk = pk.value;
   const clerkSk = sk.value;
-  const deployKey = requireProd
-    ? secretInput(args, 'deploy-key', 'CONVEX_DEPLOY_KEY', { prod: true }).value
-    : args['deploy-key'];
+  const deployKey = requireProd ? deployKeyInput(args).value : args['deploy-key'];
 
   const result = {
     success: true,
@@ -862,7 +896,7 @@ async function runValidateKeys(args) {
 // ---------------------------------------------------------------------------
 
 async function runConvexDeployFunctions(args) {
-  const dk = secretInput(args, 'deploy-key', 'CONVEX_DEPLOY_KEY', { prod: true });
+  const dk = deployKeyInput(args);
   exitIfMissing(dk);
   const deployKey = dk.value;
 
@@ -877,10 +911,7 @@ async function runConvexDeployFunctions(args) {
       encoding: 'utf-8',
       stdio: 'pipe',
       timeout: 120000,
-      env: {
-        ...process.env,
-        CONVEX_DEPLOY_KEY: deployKey,
-      },
+      env: prodConvexEnv(deployKey),
     });
 
     result.success = true;
@@ -1030,7 +1061,7 @@ async function runConvexProdEnv(args) {
   const frontendApiUrl = args['frontend-api-url'];
   const adminEmail = args['admin-email'];
 
-  const dk = secretInput(args, 'deploy-key', 'CONVEX_DEPLOY_KEY', { prod: true });
+  const dk = deployKeyInput(args);
   exitIfMissing(dk);
   const deployKey = dk.value;
   // Optional. .env.local never holds it (it lives in Convex env), and a
@@ -1069,10 +1100,7 @@ async function runConvexProdEnv(args) {
         input: String(value),
         stdio: 'pipe',
         timeout: 30000,
-        env: {
-          ...process.env,
-          CONVEX_DEPLOY_KEY: deployKey,
-        },
+        env: prodConvexEnv(deployKey),
       });
       result.varsSet.push(key);
       result.steps.push(`Set Convex production env var: ${key}`);
@@ -1190,7 +1218,7 @@ async function runVercelEnv(args) {
   // Doppler mode: only DOPPLER_TOKEN lives in Vercel — production keys are
   // sourced from the Doppler `prd` config at build/runtime, not pushed here.
   if (isDopplerEnabled()) {
-    return runVercelEnvDoppler({ env: 'production', config: 'prd' });
+    return runVercelEnvDoppler({ env: 'production', config: 'prd', 'deploy-key': args['deploy-key'] });
   }
 
   const frontendApiUrl = args['frontend-api-url'];
@@ -1208,11 +1236,9 @@ async function runVercelEnv(args) {
   // Legacy mode: flag, then env var, then .env.local (production values only).
   const pk = secretInput(args, 'clerk-pk', 'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY', { prod: true });
   const sk = secretInput(args, 'clerk-sk', 'CLERK_SECRET_KEY', { prod: true });
-  const dk = secretInput(args, 'deploy-key', 'CONVEX_DEPLOY_KEY', { prod: true });
-  exitIfMissing(pk, sk, dk);
+  exitIfMissing(pk, sk);
   const clerkPk = pk.value;
   const clerkSk = sk.value;
-  const deployKey = dk.value;
 
   const result = {
     success: true,
@@ -1225,9 +1251,11 @@ async function runVercelEnv(args) {
   const csrfSecret = getEnvValue(envContent, 'CSRF_SECRET') || crypto.randomBytes(32).toString('base64url');
   const sessionSecret = getEnvValue(envContent, 'SESSION_SECRET') || crypto.randomBytes(32).toString('base64url');
 
-  // Build the env vars map
+  // Build the env vars map. CONVEX_DEPLOY_KEY is deliberately absent: Vercel
+  // only builds the app (vercel.json runs no `convex deploy`), and a deploy
+  // key in the app's env would let anyone who reads that env push their own
+  // functions to the production backend. The operator deploys Convex.
   const envVars = {
-    'CONVEX_DEPLOY_KEY': deployKey,
     'NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY': clerkPk,
     'CLERK_SECRET_KEY': clerkSk,
     'NEXT_PUBLIC_CLERK_FRONTEND_API_URL': frontendApiUrl,
@@ -1377,8 +1405,26 @@ async function runVercelEnvDoppler(opts = {}) {
         error: 'doppler_prd_incomplete',
         message: `Doppler 'prd' config is missing required keys: ${missing.join(', ')}`,
         missing,
-        hint: 'Seed Doppler prd before running /deploy-to-prod. For each missing key: doppler secrets set KEY="<value>" --config prd. See .claude/commands/deploy-to-prod.md for the full list (Clerk prod PK/SK/webhook, Convex prod URL/deploy key, NEXT_PUBLIC_SITE_NAME, CSRF_SECRET, SESSION_SECRET, SECURITY_LOG_KEY).',
+        hint: 'Seed Doppler prd before running /deploy-to-prod. For each missing key: doppler secrets set KEY="<value>" --config prd. See .claude/commands/deploy-to-prod.md for the full list (Clerk prod PK/SK/webhook, Convex prod URL, NEXT_PUBLIC_SITE_NAME, CSRF_SECRET, SESSION_SECRET, SECURITY_LOG_KEY). The Convex deploy key does NOT go in Doppler: it stays on this machine as CONVEX_PROD_DEPLOY_KEY in .env.local.',
       }, null, 2));
+      process.exit(1);
+    }
+  }
+
+  // The Convex steps below need the production deploy key (prd) or must not see
+  // it (dev). Check both before anything changes.
+  let prodDeployKey;
+  if (config === 'prd') {
+    const dk = deployKeyInput(args);
+    if (!dk.value) {
+      console.error(JSON.stringify({ success: false, error: 'convex_deploy_key_missing', message: dk.error }, null, 2));
+      process.exit(1);
+    }
+    prodDeployKey = dk.value;
+  } else {
+    const warning = envLocalProdKeyWarning(ROOT_DIR);
+    if (warning) {
+      console.error(JSON.stringify({ success: false, error: 'prod_deploy_key_in_env_local', message: `${warning} Nothing was changed.` }, null, 2));
       process.exit(1);
     }
   }
@@ -1468,6 +1514,15 @@ async function runVercelEnvDoppler(opts = {}) {
   // 2. Ensure REVALIDATE_TOKEN exists in Doppler. Generate one if absent so
   //    the /api/revalidate-secrets route can authenticate calls from /rotate.
   const dopplerSecrets = downloadSecrets(config);
+  const keysInDoppler = ['CONVEX_DEPLOY_KEY', PROD_KEY_NAME].filter((k) => dopplerSecrets[k]);
+  if (keysInDoppler.length) {
+    // The app downloads this config at runtime (secure-vibe-runtime skips the
+    // key, but older runtimes do not). Names only, never the value.
+    result.warnings = keysInDoppler.map((k) =>
+      `Doppler ${config} stores ${k}, where the running app can download it. ` +
+      `Delete it (doppler secrets delete ${k} --config ${config}), rotate it in the Convex dashboard, ` +
+      `and keep the new production key only on this machine (${PROD_KEY_NAME} in .env.local).`);
+  }
   let revalidateToken = dopplerSecrets.REVALIDATE_TOKEN;
   if (!revalidateToken || revalidateToken.length < 32) {
     revalidateToken = crypto.randomBytes(32).toString('base64url');
@@ -1498,11 +1553,17 @@ async function runVercelEnvDoppler(opts = {}) {
   }
 
   // 4. Sync allowlisted secrets to Convex (no native Doppler integration).
+  //    For prd, the child gets the key resolved above (env, never argv), so
+  //    the sync and the function push below target the same deployment.
+  const isProdConfig = config === 'prd';
   try {
     const sync = spawnSync(
       'node',
       ['scripts/sync-convex-env.mjs', `--config=${config}`],
-      { cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe' }
+      {
+        cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe',
+        env: isProdConfig ? { ...process.env, [PROD_KEY_NAME]: prodDeployKey } : devConvexEnv(),
+      }
     );
     if (sync.status === 0) {
       result.steps.push(`Synced Convex env (${config}): ${(sync.stdout || '').trim().split('\n').pop()}`);
@@ -1530,11 +1591,12 @@ async function runVercelEnvDoppler(opts = {}) {
   // NOTE: `convex deploy` takes no --yes flag; the CLI hard-errors on unknown
   // options, which would make this silently never run.
   if (result.success !== false) {
-    const isProd = config === 'prd';
+    const isProd = isProdConfig;
     const cmd = isProd ? 'npx convex deploy' : 'npx convex dev --once';
+    const convexEnv = isProd ? prodConvexEnv(prodDeployKey) : devConvexEnv();
     let detail = '';
     try {
-      execSync(cmd, { cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe', timeout: 180000 });
+      execSync(cmd, { cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe', timeout: 180000, env: convexEnv });
     } catch (err) {
       detail = ((err.stdout || '') + (err.stderr || '') + (err.message || '')).trim().substring(0, 800);
     }
@@ -1543,7 +1605,7 @@ async function runVercelEnvDoppler(opts = {}) {
     try {
       const spec = JSON.parse(
         execSync(`npx convex function-spec${isProd ? ' --prod' : ''}`, {
-          cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe', timeout: 60000,
+          cwd: ROOT_DIR, encoding: 'utf-8', stdio: 'pipe', timeout: 60000, env: convexEnv,
         })
       );
       live = Array.isArray(spec.functions) &&
@@ -1933,7 +1995,15 @@ async function runWriteSummary(args) {
   lines.push(`\`\`\`bash`);
   lines.push(`git push origin main`);
   lines.push(`\`\`\``);
-  lines.push(`Vercel auto-deploys on push, including Convex function updates (via \`vercel.json\` buildCommand).`);
+  lines.push(`Vercel auto-deploys the Next.js app on push. It does not deploy Convex: the Convex deploy key never leaves this machine.`);
+  if (isDev) {
+    lines.push(`For Convex function changes, run \`npx convex dev --once\` (or \`npm run convex\`).`);
+  } else {
+    lines.push(`When a change touches \`convex/\`, deploy the functions from this machine (the key is \`CONVEX_PROD_DEPLOY_KEY\` in \`.env.local\`):`);
+    lines.push(`\`\`\`bash`);
+    lines.push(`node scripts/deploy.mjs convex-deploy-functions`);
+    lines.push(`\`\`\``);
+  }
   lines.push(``);
 
   if (googleOAuth === 'deferred' || googleOAuth === 'skipped') {
@@ -2137,17 +2207,19 @@ switch (command) {
   node scripts/deploy.mjs prod-webhook --convex-site-url=https://xxx.convex.site [--admin-email=admin@example.com] [--clerk-sk=...]
   node scripts/deploy.mjs convex-prod-env --frontend-api-url=https://... --admin-email=admin@example.com [--deploy-key=prod:...|... --webhook-secret=whsec_...]
   node scripts/deploy.mjs vercel-env-dev                          (reads all from .env.local; auto-delegates to vercel-env-doppler in Doppler mode)
-  node scripts/deploy.mjs vercel-env --frontend-api-url=... --site-name=... [--convex-url=...] [--clerk-pk=... --clerk-sk=... --deploy-key=...]
+  node scripts/deploy.mjs vercel-env --frontend-api-url=... --site-name=... [--convex-url=...] [--clerk-pk=... --clerk-sk=...]
   node scripts/deploy.mjs vercel-env-doppler [--env=development|production] [--config=dev|prd]   (Doppler mode: pushes only DOPPLER_TOKEN; syncs Convex)
   node scripts/deploy.mjs vercel-deploy
   node scripts/deploy.mjs write-summary --vercel-url=... --repo-url=... [--completed-steps=...] [--skipped-steps=...]
   CLERK_SECRET_KEY=... NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=... node scripts/deploy.mjs update-vercel-clerk-keys --frontend-api-url=https://... [--clerk-pk=... --clerk-sk=...]
 
 Secret inputs (optional flags in [...]) are read, in order, from the flag, the env var
-of the same name (CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CONVEX_DEPLOY_KEY,
-CLERK_WEBHOOK_SECRET), Doppler (prd for production subcommands, dev otherwise) in Doppler
-mode, and .env.local in legacy mode. Production subcommands skip non-flag values that are
-not production keys. update-vercel-clerk-keys reads only the flag or the env var;
-CLERK_WEBHOOK_SECRET is never read from .env.local.`);
+of the same name (CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY, CLERK_WEBHOOK_SECRET),
+Doppler (prd for production subcommands, dev otherwise) in Doppler mode, and .env.local in
+legacy mode. Production subcommands skip non-flag values that are not production keys.
+update-vercel-clerk-keys reads only the flag or the env var; CLERK_WEBHOOK_SECRET is never
+read from .env.local. The production Convex deploy key stays on this machine: it is read
+from --deploy-key, then CONVEX_PROD_DEPLOY_KEY in the env or .env.local, never from
+Doppler, and is never sent to Vercel or Doppler.`);
     process.exit(1);
 }

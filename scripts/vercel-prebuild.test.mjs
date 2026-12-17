@@ -117,6 +117,21 @@ test('writes every secret so that Next.js reads back the exact value', (t) => {
   assert.equal(fs.statSync(box.envFile).mode & 0o777, 0o600);
 });
 
+test('never writes a Convex deploy key from Doppler, and names it without its value', (t) => {
+  const box = makeRoot(t);
+  const r = box.run({ responses: [{ status: 200, body: {
+    NEXT_PUBLIC_CONVEX_URL: 'https://example.convex.cloud',
+    CONVEX_DEPLOY_KEY: 'prod:happy-cat-123|dk-synthetic-secret',
+    CONVEX_PROD_DEPLOY_KEY: 'prod:happy-cat-123|dk-synthetic-secret',
+  } }] });
+  assert.equal(r.status, 0, r.output);
+  assert.deepEqual(loadLikeNext(box.root), { NEXT_PUBLIC_CONVEX_URL: 'https://example.convex.cloud' });
+  assert.doesNotMatch(fs.readFileSync(box.envFile, 'utf8'), /DEPLOY_KEY|dk-synthetic-secret/);
+  assert.match(r.stderr, /skipped CONVEX_DEPLOY_KEY from Doppler/);
+  assert.match(r.stderr, /skipped CONVEX_PROD_DEPLOY_KEY from Doppler/);
+  assert.doesNotMatch(r.output, /dk-synthetic-secret|happy-cat-123/);
+});
+
 test('sends the token as a bearer header and never prints it or any secret value', (t) => {
   const box = makeRoot(t);
   const r = box.run({ responses: [{ status: 200, body: { CLERK_SECRET_KEY: 'sk_live_SUPERSECRETVALUE' } }] });
