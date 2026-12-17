@@ -17,7 +17,7 @@ Measured state of a Secure Vibe Coding OS site on 2026-12-15:
 - **Still classical X25519, vendor-controlled:**
   - `api.stripe.com`, which carries the card entry from Stripe.js and anything a site adds with the Stripe server SDK;
   - all of GitHub's HTTPS hosts (git over HTTPS, `gh`, the API).
-- **Classical, under our control:** SSH from macOS to GitHub picks `ecdh-sha2-nistp256` by default; a one-line `~/.ssh/config` change fixes it. macOS `/usr/bin/curl` and Apple Git can't offer hybrid at all.
+- **Classical, under our control:** SSH from macOS to GitHub picks `ecdh-sha2-nistp256` by default; a one-line `~/.ssh/config` change fixes it. macOS `/usr/bin/curl` and Apple Git can't offer hybrid at all. Developer steps: [Post-quantum SSH for GitHub](../../README.md#post-quantum-ssh-for-github).
 - **Signatures and tokens** (Clerk RS256 session JWTs, TLS certificates) are not an HNDL problem. They matter only once a quantum attacker exists, and the vendors own them. We track them.
 - **Our own crypto** (CSRF HMAC-SHA256, 256-bit random secrets) is symmetric and already PQ-adequate.
 

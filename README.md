@@ -422,6 +422,26 @@ npm run dev
 
 Your application will be available at `http://localhost:3000`.
 
+### Post-quantum SSH for GitHub
+
+GitHub over SSH supports hybrid post-quantum key exchange (`mlkem768x25519-sha256`), but macOS's `/etc/ssh/crypto/apple.conf` puts classical `ecdh-sha2-nistp256` first, so `git push` stays classical unless you opt in. GitHub over HTTPS (HTTPS remotes, `gh`, the API) is classical today, so **use SSH remotes for GitHub** (`git remote set-url origin git@github.com:<owner>/<repo>.git`). Background: [docs/security/POST-QUANTUM.md](docs/security/POST-QUANTUM.md).
+
+1. Check your client with `ssh -V`.
+2. Add one line under `Host *` in `~/.ssh/config` (create the block if you have none). Nothing in this repo edits your SSH config; make the change yourself.
+   - **OpenSSH 9.9 or later:**
+     ```
+     Host *
+       KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
+     ```
+     Both names are new in 9.9: an older client rejects the whole config file and cannot connect.
+   - **OpenSSH 9.0 to 9.8:** `KexAlgorithms ^sntrup761x25519-sha512@openssh.com` instead.
+   - **Older than 9.0:** upgrade OpenSSH.
+3. Verify:
+   ```bash
+   ssh -v -T git@github.com 2>&1 | grep 'kex: algorithm'
+   ```
+   It should print `mlkem768x25519-sha256` (or `sntrup761x25519-sha512@openssh.com` on 9.0 to 9.8) instead of `ecdh-sha2-nistp256`.
+
 ## 🔀 Git Workflow Commands
 
 Secure Vibe Coding OS ships with 12 slash commands that cover the full development lifecycle. Run them from Claude Code (`claude` in your terminal).
