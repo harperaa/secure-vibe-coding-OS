@@ -26,6 +26,11 @@ const CONFIG_FILE = /(?:\.(?:ya?ml|json|sh|toml)|^\.env.*|^\.npmrc|^Dockerfile.*
 const CODE_RULES = [
   { re: /\becdh_?[Cc]urves?\b/, why: 'ecdhCurve / ecdh_curve TLS option' },
   { re: /\bDEFAULT_ECDH_CURVE\b/, why: 'tls.DEFAULT_ECDH_CURVE override' },
+  // The hybrid group exists only in TLS 1.3, so a cap at 1.2 or lower turns it off.
+  {
+    re: /\bmaxVersion\s*[:=]\s*['"`]TLSv1(?:\.[0-2])?['"`]|\bsecureProtocol\s*[:=]\s*['"`]TLSv1(?:_[12])?_\w*method/,
+    why: 'TLS version capped below 1.3',
+  },
 ];
 // A groups list naming a curve. Matched across lines (up to the end of the
 // statement or object) so a Prettier-wrapped array is still caught.
@@ -95,7 +100,7 @@ export function report(findings) {
   return [
     `${findings.length} TLS setting(s) would replace Node's hybrid post-quantum key exchange (X25519MLKEM768):`,
     ...findings.map((f) => `  ${f.file}${f.line ? `:${f.line}` : ''}  ${f.why}: ${f.text}`),
-    `Setting ecdhCurve, ecdh_curve, TLS groups, or curve/cipher/--tls-max flags replaces the default group list instead of adding to it.`,
+    `Setting ecdhCurve, ecdh_curve or TLS groups, or curve/cipher flags, replaces the default group list instead of adding to it; capping TLS below 1.3 (maxVersion, secureProtocol, --tls-max-v1.x) removes it.`,
     `Remove the setting. If one host truly needs it, scope it to that host and read ${DOC} first.`,
   ].join('\n');
 }
@@ -135,6 +140,8 @@ test('guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NOD
     'infra/Dockerfile': 'ENV NODE_OPTIONS=--tls-max-v1.2\n',
     'packages/secure-vibe-runtime/src/net.ts': "tls.DEFAULT_ECDH_CURVE = 'prime256v1';\n",
     'scripts/py.mjs': "const opts = { ecdh_curve: 'secp384r1' };\n",
+    'lib/legacy.ts': "new https.Agent({ maxVersion: 'TLSv1.2' });\n",
+    'lib/proto.js': "tls.createSecureContext({ secureProtocol: 'TLSv1_2_method' });\n",
     'package.json': JSON.stringify({ scripts: { start: 'node --tls-cipher-list=ECDHE-RSA-AES128-GCM-SHA256 server.js' } }),
     '.github/workflows/ci.yml': 'env:\n  NODE_OPTIONS: --tls-max-v1.2\n',
     '.env.example': 'NODE_OPTIONS="--max-old-space-size=4096 --tls-cipher-list=AES128"\n',
@@ -146,6 +153,8 @@ test('guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NOD
       '.github/workflows/ci.yml',
       'convex/http.js',
       'infra/Dockerfile',
+      'lib/legacy.ts',
+      'lib/proto.js',
       'lib/wrapped.ts',
       'package.json',
       'packages/secure-vibe-runtime/src/net.ts',
@@ -165,6 +174,7 @@ test('guard ignores excluded paths, comments and unrelated "groups"', () => {
     [SELF]: pin,
     'lib/notes.ts': "// never set ecdhCurve: it replaces the hybrid default\n",
     'components/nav.tsx': "const sections = { groups: ['Account', 'Billing'] };\n",
+    'lib/modern.ts': "new https.Agent({ minVersion: 'TLSv1.2', maxVersion: 'TLSv1.3' });\n",
     'package.json': JSON.stringify({ scripts: { dev: 'NODE_OPTIONS=--max-old-space-size=4096 next dev' } }),
   });
   try {
