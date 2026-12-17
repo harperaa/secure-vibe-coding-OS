@@ -28,17 +28,45 @@ test('extractTableOfContents slugs titles like rehype-slug and suffixes duplicat
   );
 });
 
-// Known bug (reported with issue #134, not fixed here): rehype-slug uses
-// github-slugger, which drops "." and "&" without a dash, keeps "_" and
-// non-ASCII letters, and keeps one dash per space. The ids below are what
-// rehype-slug puts on the rendered headings; extractTableOfContents differs,
-// so these contents links point at anchors that do not exist.
-test('extractTableOfContents ids match rehype-slug for punctuation and non-ASCII', { todo: 'TOC slugger diverges from github-slugger' }, () => {
-  const titles = ['Why Node.js 24?', 'C++ & Rust', 'foo_bar', 'café', 'A - B'];
+// rehype-slug uses github-slugger, which drops "." and "&" without a dash,
+// keeps "_" and non-ASCII letters, and keeps one dash per space. The ids below
+// are what rehype-slug puts on the rendered headings (issue #142).
+test('extractTableOfContents ids match rehype-slug for punctuation and non-ASCII', () => {
+  const titles = ['Why Node.js 24?', 'C++ & Rust', 'foo_bar', 'café', 'A - B', 'Über Größe', '日本語の見出し'];
   assert.deepEqual(
     extractTableOfContents(titles.map((t) => `## ${t}`).join('\n')).map((h) => h.id),
-    ['why-nodejs-24', 'c--rust', 'foo_bar', 'café', 'a---b']
+    ['why-nodejs-24', 'c--rust', 'foo_bar', 'café', 'a---b', 'über-größe', '日本語の見出し']
   );
+});
+
+test('extractTableOfContents numbers a heading repeated twice like rehype-slug', () => {
+  assert.deepEqual(
+    extractTableOfContents('## Setup\n## Setup\n### Setup').map((h) => h.id),
+    ['setup', 'setup-1', 'setup-2']
+  );
+});
+
+test('extractTableOfContents ids equal the ids rehype-slug renders', async () => {
+  const { unified } = await import('unified');
+  const { default: remarkParse } = await import('remark-parse');
+  const { default: remarkRehype } = await import('remark-rehype');
+  const { default: rehypeSlug } = await import('rehype-slug');
+  const md = [
+    '## Why Node.js 24?',
+    '## C++ & Rust',
+    '### foo_bar',
+    '## café',
+    '#### A - B',
+    '## Setup',
+    '## Setup',
+    '## Hello, World!',
+    '## Step 1: Install',
+    '## 日本語の見出し',
+  ].join('\n\n');
+  const processor = unified().use(remarkParse).use(remarkRehype).use(rehypeSlug);
+  const tree = await processor.run(processor.parse(md));
+  const rendered = tree.children.filter((n) => n.type === 'element' && /^h[2-4]$/.test(n.tagName)).map((n) => n.properties.id);
+  assert.deepEqual(extractTableOfContents(md).map((h) => h.id), rendered);
 });
 
 test('extractTableOfContents skips headings inside ``` and ~~~ fences', () => {
