@@ -20,17 +20,16 @@ const SKIP_PATHS = new Set(['.claude/skills/pq-migrate/cookbook', SELF]);
 
 const CODE_EXT = /\.(?:[cm]?[jt]sx?)$/;
 // Files that can carry NODE_OPTIONS or node-options besides code.
-const CONFIG_FILE = /(?:\.(?:ya?ml|json|sh|toml)|^\.env.*|^\.npmrc|^Dockerfile.*)$/;
+const CONFIG_FILE = /(?:\.(?:ya?ml|json|sh|toml)|^\.env.*|^\.npmrc|^Dockerfile.*|\.dockerfile)$/i;
 
 // Code: options that replace the default group list.
 const CODE_RULES = [
   { re: /\becdh_?[Cc]urves?\b/, why: 'ecdhCurve / ecdh_curve TLS option' },
   { re: /\bDEFAULT_ECDH_CURVE\b/, why: 'tls.DEFAULT_ECDH_CURVE override' },
-  {
-    re: /\bgroups\s*[:=]\s*[[('"`][^\n]*?(?:X25519|X448|MLKEM|P-\d{3}|prime\d|secp\d|ffdhe)/i,
-    why: 'TLS groups option',
-  },
 ];
+// A groups list naming a curve. Matched across lines (up to the end of the
+// statement or object) so a Prettier-wrapped array is still caught.
+const GROUPS_RE = /\bgroups\s*[:=]\s*[[('"`][^;{}]{0,300}?(?:X25519|X448|MLKEM|P-\d{3}|prime\d|secp\d|ffdhe)/gi;
 // Node CLI flags: cipher lists, curves/groups, or capping TLS below 1.3.
 const FLAG_RE = /--(?:tls-cipher-list|tls-max-v1\.[0-2]|[\w-]*ecdh[\w-]*|[\w-]*curves?|tls[\w-]*groups)\b/;
 
@@ -48,6 +47,10 @@ export function scanFile(rel, text) {
         if (re.test(line)) findings.push({ file: rel, line: i + 1, why, text: line.trim() });
       }
     });
+    for (const m of text.matchAll(GROUPS_RE)) {
+      const i = text.slice(0, m.index).split('\n').length - 1;
+      if (!isComment(lines[i])) findings.push({ file: rel, line: i + 1, why: 'TLS groups option', text: lines[i].trim() });
+    }
   }
 
   if (name === 'package.json') {
@@ -128,6 +131,8 @@ test('guard fails on a planted ecdhCurve and points to POST-QUANTUM.md', () => {
 test('guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NODE_OPTIONS', () => {
   const dir = plant({
     'convex/http.js': "tls.connect({ host, groups: ['X25519'] });\n",
+    'lib/wrapped.ts': "tls.connect({\n  host,\n  groups: [\n    'X25519MLKEM768',\n    'X25519',\n  ],\n});\n",
+    'infra/Dockerfile': 'ENV NODE_OPTIONS=--tls-max-v1.2\n',
     'packages/secure-vibe-runtime/src/net.ts': "tls.DEFAULT_ECDH_CURVE = 'prime256v1';\n",
     'scripts/py.mjs': "const opts = { ecdh_curve: 'secp384r1' };\n",
     'package.json': JSON.stringify({ scripts: { start: 'node --tls-cipher-list=ECDHE-RSA-AES128-GCM-SHA256 server.js' } }),
@@ -140,6 +145,8 @@ test('guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NOD
       '.env.example',
       '.github/workflows/ci.yml',
       'convex/http.js',
+      'infra/Dockerfile',
+      'lib/wrapped.ts',
       'package.json',
       'packages/secure-vibe-runtime/src/net.ts',
       'scripts/py.mjs',
