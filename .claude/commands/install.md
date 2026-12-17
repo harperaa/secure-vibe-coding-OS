@@ -435,7 +435,7 @@ Claude review workflows on pull requests need the `CLAUDE_CODE_OAUTH_TOKEN` repo
 ### Post-quantum key exchange
 Your site uses hybrid post-quantum key exchange (X25519MLKEM768) where the platform supports it: Vercel's edge and Node 24 (pinned by `engines` and `.nvmrc`) offer it by default. `/deploy-to-dev` and `/deploy-to-prod` measure each link after deploying (`node scripts/pq-check.mjs`); some vendor links are still classical. Run the check on Node 24.19 or later: older 24.x offers the hybrid but cannot name it, so those links show as `??` (unknown). See docs/security/POST-QUANTUM.md.
 
-For your own machine: GitHub over HTTPS is classical, so use SSH remotes for GitHub, and opt in to hybrid SSH key exchange with one `~/.ssh/config` line (we never edit your SSH config). See "Post-quantum SSH for GitHub" in README.md.
+For your own machine: GitHub over HTTPS is classical, so use SSH remotes for GitHub once an SSH key is set up there, and opt in to hybrid SSH key exchange with a `Host github.com` block in `~/.ssh/config` (we never edit your SSH config). See "Post-quantum SSH for GitHub" in README.md.
 
 ### Start Development
 
