@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,6 +7,7 @@ import path from 'node:path';
 // lib/blog.ts resolves content/blog from process.cwd() at import time, so point
 // cwd at a throwaway tree of fixture posts before importing it.
 const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'blog-queries-')));
+after(() => fs.rmSync(root, { recursive: true, force: true }));
 const blogDir = path.join(root, 'content', 'blog');
 fs.mkdirSync(blogDir, { recursive: true });
 
