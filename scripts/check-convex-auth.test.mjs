@@ -171,3 +171,40 @@ test('the repository\'s own convex/ folder passes the gate', () => {
   assert.equal(r.status, 0, r.stdout);
   assert.ok(JSON.parse(r.stdout).stats.total > 0);
 });
+
+test('text mode: a clean tree prints the summary and exits 0', (t) => {
+  const root = makeRoot(t, CLEAN);
+  const r = gate(root);
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^Convex auth gate\n/);
+  assert.match(r.stdout, /exported functions checked : 5\n/);
+  assert.match(r.stdout, /internal \(not client-reachable\) : 2\n/);
+  assert.match(r.stdout, /public, identity checked {3}: 2\n/);
+  assert.match(r.stdout, /public, declared via @public-endpoint : 1\n/);
+  assert.match(r.stdout, /violations {17}: 0\n/);
+  assert.match(r.stdout, /OK — every public Convex function checks identity or declares itself public\./);
+  assert.doesNotMatch(r.stdout, /VIOLATIONS/);
+});
+
+test('text mode: violations are listed with file:line and fixes, and exit 1', (t) => {
+  const root = makeRoot(t, {
+    'open.ts': `${HEADER}\nexport const leaky = mutation({ handler: async () => {} });\n`,
+  });
+  const r = gate(root);
+  assert.equal(r.status, 1);
+  assert.match(r.stdout, /violations {17}: 1\n/);
+  assert.match(r.stdout, /\nVIOLATIONS\n/);
+  assert.match(r.stdout, new RegExp(`  ${path.join('convex', 'open.ts').replace(/\\/g, '\\\\')}:3  leaky \\(mutation\\)\\n`));
+  assert.match(r.stdout, /exported public function with no identity check and no @public-endpoint declaration/);
+  assert.match(r.stdout, /Fix by one of:/);
+  assert.match(r.stdout, /\/\/ @public-endpoint: <why this cannot require auth, and what bounds abuse>/);
+  assert.doesNotMatch(r.stdout, /OK — every/);
+});
+
+test('text mode on the repository\'s own convex/ folder prints OK and exits 0', () => {
+  const r = spawnSync(process.execPath, [path.join(SCRIPTS_DIR, 'check-convex-auth.mjs')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout);
+  assert.match(r.stdout, /^Convex auth gate\n/);
+  assert.match(r.stdout, /violations {17}: 0\n/);
+  assert.match(r.stdout, /OK — every public Convex function checks identity or declares itself public\./);
+});
