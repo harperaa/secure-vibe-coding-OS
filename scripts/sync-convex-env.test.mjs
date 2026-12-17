@@ -213,7 +213,7 @@ test('prd refuses to run without an operator deploy key (a copy in Doppler does 
     extraEnv: { CONVEX_DEPLOY_KEY: 'prod:doppler-deploy-key' }, // as `doppler run --config prd` would export it
   });
   assert.equal(r.status, 1, r.output);
-  assert.match(r.stderr, /Missing CONVEX_DEPLOY_KEY/);
+  assert.match(r.stderr, /Missing CONVEX_PROD_DEPLOY_KEY/);
   assert.match(r.stderr, /CONVEX_PROD_DEPLOY_KEY not found/);
   assert.deepEqual(r.calls, []);
   assert.ok(!r.output.includes('doppler-deploy-key'), r.output);

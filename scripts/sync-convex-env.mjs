@@ -149,7 +149,7 @@ async function main() {
   if (config === 'prd') {
     const dk = resolveConvexProdKey();
     if (!dk.value) {
-      console.error(`Missing CONVEX_DEPLOY_KEY: cannot target the production deployment. ${dk.error}`);
+      console.error(`Missing CONVEX_PROD_DEPLOY_KEY: cannot target the production deployment. ${dk.error}`);
       process.exit(1);
     }
     deployKey = dk.value;
