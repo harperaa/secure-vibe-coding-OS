@@ -21,6 +21,7 @@ const argv = process.argv.slice(2);
 const stdin = argv[2] === 'set' ? fs.readFileSync(0, 'utf8') : null;
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify({
   argv, stdin, deployKey: process.env.CONVEX_DEPLOY_KEY ?? null,
+  prodKey: process.env.CONVEX_PROD_DEPLOY_KEY ?? null,
 }) + '\\n');
 const stateFile = process.env.FAKE_CONVEX_STATE;
 const state = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
@@ -72,7 +73,9 @@ function makeBox(t) {
   const stateFile = path.join(root, 'convex-state.json');
   const testPath = isolatedTestPath([bin], t);
 
-  const run = ({ args = ['--config', 'dev'], doppler = {}, convex = {}, failKey, dropKey } = {}) => {
+  const run = ({ args = ['--config', 'dev'], doppler = {}, convex = {}, failKey, dropKey, extraEnv = {}, envLocal = null } = {}) => {
+    if (envLocal === null) fs.rmSync(path.join(root, '.env.local'), { force: true });
+    else fs.writeFileSync(path.join(root, '.env.local'), envLocal);
     fs.rmSync(log, { force: true });
     fs.writeFileSync(stateFile, JSON.stringify(convex));
     const env = {
@@ -85,6 +88,8 @@ function makeBox(t) {
       FAKE_DROP_KEY: dropKey ?? '',
     };
     delete env.CONVEX_DEPLOY_KEY;
+    delete env.CONVEX_PROD_DEPLOY_KEY;
+    Object.assign(env, extraEnv);
     const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'sync-convex-env.mjs'), ...args], {
       cwd: root,
       env,
@@ -201,23 +206,58 @@ test('a failing `convex env list` exits non-zero before any write', (t) => {
   assert.deepEqual(r.writes, []);
 });
 
-test('prd refuses to run without CONVEX_DEPLOY_KEY and calls no convex command', (t) => {
-  const r = makeBox(t).run({ args: ['--config=prd'], doppler: { ADMIN_EMAIL: 'a@example.com' } });
-  assert.equal(r.status, 1, r.output);
-  assert.match(r.stderr, /Missing CONVEX_DEPLOY_KEY/);
-  assert.deepEqual(r.calls, []);
-});
-
-test('prd passes CONVEX_DEPLOY_KEY to every convex command and does not sync it', (t) => {
+test('prd refuses to run without an operator deploy key (a copy in Doppler does not count) and calls no convex command', (t) => {
   const r = makeBox(t).run({
     args: ['--config=prd'],
-    doppler: { ADMIN_EMAIL: 'a@example.com', CONVEX_DEPLOY_KEY: 'prod:fake-deploy-key' },
+    doppler: { ADMIN_EMAIL: 'a@example.com', CONVEX_DEPLOY_KEY: 'prod:doppler-deploy-key' },
+    extraEnv: { CONVEX_DEPLOY_KEY: 'prod:doppler-deploy-key' }, // as `doppler run --config prd` would export it
+  });
+  assert.equal(r.status, 1, r.output);
+  assert.match(r.stderr, /Missing CONVEX_DEPLOY_KEY/);
+  assert.match(r.stderr, /CONVEX_PROD_DEPLOY_KEY not found/);
+  assert.deepEqual(r.calls, []);
+  assert.ok(!r.output.includes('doppler-deploy-key'), r.output);
+});
+
+test('prd passes the key from .env.local to every convex command as CONVEX_DEPLOY_KEY and does not sync it', (t) => {
+  const r = makeBox(t).run({
+    args: ['--config=prd'],
+    envLocal: 'CONVEX_DEPLOYMENT=dev:fake-dev-1\nCONVEX_PROD_DEPLOY_KEY=prod:fake-deploy-key\n',
+    doppler: { ADMIN_EMAIL: 'a@example.com', CONVEX_DEPLOY_KEY: 'prod:doppler-deploy-key' },
   });
   assert.equal(r.status, 0, r.output);
   assert.ok(r.calls.length >= 3, JSON.stringify(r.calls));
-  for (const c of r.calls) assert.equal(c.deployKey, 'prod:fake-deploy-key');
+  for (const c of r.calls) {
+    assert.equal(c.deployKey, 'prod:fake-deploy-key');
+    assert.equal(c.prodKey, null);
+  }
   assert.deepEqual(r.state, { ADMIN_EMAIL: 'a@example.com' });
   assert.ok(!r.output.includes('fake-deploy-key'), r.output);
+});
+
+test('prd takes CONVEX_PROD_DEPLOY_KEY from the shell before .env.local', (t) => {
+  const r = makeBox(t).run({
+    args: ['--config=prd'],
+    envLocal: 'CONVEX_PROD_DEPLOY_KEY=prod:file-deploy-key\n',
+    extraEnv: { CONVEX_PROD_DEPLOY_KEY: 'prod:shell-deploy-key' },
+    doppler: { ADMIN_EMAIL: 'a@example.com' },
+  });
+  assert.equal(r.status, 0, r.output);
+  for (const c of r.calls) assert.equal(c.deployKey, 'prod:shell-deploy-key');
+});
+
+test('dev never hands the production key to convex', (t) => {
+  const r = makeBox(t).run({
+    envLocal: 'CONVEX_PROD_DEPLOY_KEY=prod:file-deploy-key\n',
+    extraEnv: { CONVEX_PROD_DEPLOY_KEY: 'prod:shell-deploy-key', CONVEX_DEPLOY_KEY: 'prod:shell-deploy-key' },
+    doppler: { ADMIN_EMAIL: 'a@example.com' },
+  });
+  assert.equal(r.status, 0, r.output);
+  assert.ok(r.calls.length >= 2, JSON.stringify(r.calls));
+  for (const c of r.calls) {
+    assert.equal(c.deployKey, null, c.argv.join(' '));
+    assert.equal(c.prodKey, null, c.argv.join(' '));
+  }
 });
 
 test('rejects a missing or unknown --config before touching Doppler or Convex', (t) => {

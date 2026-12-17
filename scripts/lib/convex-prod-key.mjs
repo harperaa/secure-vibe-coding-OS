@@ -1,0 +1,109 @@
+/**
+ * The production Convex deploy key stays on the operator's machine.
+ *
+ * Whoever holds it can push their own functions to the production backend, so
+ * it is never stored where the running app can read it: not in Vercel env, and
+ * not in Doppler (the app downloads its whole Doppler config at runtime).
+ *
+ * It lives in the shell env or in the gitignored .env.local under the name
+ * CONVEX_PROD_DEPLOY_KEY. The Convex CLI loads .env.local into every command
+ * but only acts on CONVEX_DEPLOY_KEY, so under this name `npx convex dev`
+ * cannot reach production. A production key saved as CONVEX_DEPLOY_KEY in
+ * .env.local would make every dev push hit production: that gets a warning.
+ *
+ * Sources, in order: the --deploy-key flag (kept for compatibility), the
+ * CONVEX_PROD_DEPLOY_KEY shell variable, then CONVEX_PROD_DEPLOY_KEY in
+ * .env.local. Only production keys (`prod:`) are accepted from the last two.
+ *
+ * The key is handed to Convex as CONVEX_DEPLOY_KEY only in the child-process
+ * env of a production `npx convex ...` call (prodConvexEnv). It is never
+ * exported globally and never printed.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const PROD_KEY_NAME = 'CONVEX_PROD_DEPLOY_KEY';
+
+const DEFAULT_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+export const isProdDeployKey = (v) => typeof v === 'string' && v.startsWith('prod:');
+
+/** The value of `name` in a dotenv-style file, or null. */
+function readEnvLine(file, name) {
+  if (!fs.existsSync(file)) return null;
+  const raw = fs.readFileSync(file, 'utf-8').match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1];
+  return raw ? raw.trim().replace(/^(["'])(.*)\1$/, '$2') : null;
+}
+
+export const MISSING_KEY_HINT =
+  'Generate a production deploy key (Convex Dashboard → your project → Production → Settings → Deploy Keys, ' +
+  'or `node scripts/deploy.mjs convex-deploy-key`, which saves it for you) and save it in .env.local as ' +
+  `${PROD_KEY_NAME}=prod:... (not CONVEX_DEPLOY_KEY), or export ${PROD_KEY_NAME}. Never put it in Doppler or Vercel.`;
+
+/**
+ * A warning when .env.local holds a production key under CONVEX_DEPLOY_KEY,
+ * else null. The caller shows it; nothing is renamed automatically.
+ */
+export function envLocalProdKeyWarning(root = DEFAULT_ROOT) {
+  if (!isProdDeployKey(readEnvLine(path.join(root, '.env.local'), 'CONVEX_DEPLOY_KEY'))) return null;
+  return '.env.local holds a production key as CONVEX_DEPLOY_KEY. The Convex CLI loads .env.local into every command, ' +
+    `so \`npx convex dev\` would push to production. Rename it to ${PROD_KEY_NAME} in .env.local.`;
+}
+
+/**
+ * Resolve the production deploy key. Returns { value, source } or { error }
+ * (the error names places, never values).
+ */
+export function resolveConvexProdKey({ flag, root = DEFAULT_ROOT, env = process.env } = {}) {
+  if (flag) return { value: flag, source: 'flag' };
+  const skipped = [];
+
+  const fromEnv = env[PROD_KEY_NAME];
+  if (fromEnv) {
+    if (isProdDeployKey(fromEnv)) return { value: fromEnv, source: 'environment' };
+    skipped.push(`the ${PROD_KEY_NAME} environment variable`);
+  }
+
+  const fromFile = readEnvLine(path.join(root, '.env.local'), PROD_KEY_NAME);
+  if (fromFile && !fromFile.includes('<')) {
+    if (isProdDeployKey(fromFile)) return { value: fromFile, source: '.env.local' };
+    skipped.push('.env.local');
+  }
+
+  let error = `${PROD_KEY_NAME} not found (checked the ${PROD_KEY_NAME} environment variable, .env.local, --deploy-key).`;
+  if (skipped.length) error += ` Skipped the value in ${skipped.join(', ')}: expected a production deploy key (prod:...).`;
+  error += ` ${MISSING_KEY_HINT}`;
+  const warning = envLocalProdKeyWarning(root);
+  if (warning) error += ` ${warning}`;
+  return { error };
+}
+
+/** Save a production key to .env.local as CONVEX_PROD_DEPLOY_KEY (replacing any earlier one). */
+export function saveConvexProdKey(key, root = DEFAULT_ROOT) {
+  if (!isProdDeployKey(key)) throw new Error('Refusing to save a deploy key that is not a production key (prod:...).');
+  const file = path.join(root, '.env.local');
+  const content = fs.existsSync(file) ? fs.readFileSync(file, 'utf-8') : '';
+  const line = `${PROD_KEY_NAME}=${key}`;
+  const pattern = new RegExp(`^${PROD_KEY_NAME}=.*$`, 'm');
+  const next = pattern.test(content)
+    ? content.replace(pattern, () => line)
+    : `${content}${content === '' || content.endsWith('\n') ? '' : '\n'}${line}\n`;
+  fs.writeFileSync(file, next, { mode: 0o600 });
+  return '.env.local';
+}
+
+/** Child env for a production `npx convex ...` call. */
+export function prodConvexEnv(key, env = process.env) {
+  const out = { ...env, CONVEX_DEPLOY_KEY: key };
+  delete out[PROD_KEY_NAME];
+  return out;
+}
+
+/** Child env for a development `npx convex ...` call: no production key. */
+export function devConvexEnv(env = process.env) {
+  const out = { ...env };
+  delete out[PROD_KEY_NAME];
+  if (isProdDeployKey(out.CONVEX_DEPLOY_KEY)) delete out.CONVEX_DEPLOY_KEY;
+  return out;
+}

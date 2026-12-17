@@ -28,6 +28,12 @@ const PER_ATTEMPT_TIMEOUT_MS = 5_000;
 
 type DopplerResponse = Record<string, string>;
 
+// Operator-only credentials: never loaded into the running app, even when
+// someone stores them in the Doppler config it downloads. The Convex deploy
+// key lets whoever holds it push functions to the production backend, so it
+// stays on the operator's machine. The warning names the key, never its value.
+const NEVER_LOADED = new Set(['CONVEX_DEPLOY_KEY', 'CONVEX_PROD_DEPLOY_KEY']);
+
 let secretsPromise: Promise<void> | null = null;
 
 /**
@@ -98,6 +104,12 @@ async function applySecrets(): Promise<void> {
   }
   const secrets = await fetchFromDoppler(token);
   for (const [key, value] of Object.entries(secrets)) {
+    if (NEVER_LOADED.has(key)) {
+      console.warn(
+        `[secrets] Skipped ${key} from Doppler: it must stay on the operator's machine. Delete it from this Doppler config and rotate it.`
+      );
+      continue;
+    }
     if (typeof value === 'string') {
       process.env[key] = value;
     }

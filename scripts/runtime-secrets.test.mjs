@@ -10,7 +10,7 @@ const { ensureSecretsLoaded, revalidateSecrets } = await import(
 );
 
 const TOKEN = "dp.st.test-only-not-a-real-token";
-const KEYS = ["DOPPLER_TOKEN", "SVR_TEST_A", "SVR_TEST_B", "SVR_TEST_NUM", "SVR_TEST_NULL"];
+const KEYS = ["DOPPLER_TOKEN", "SVR_TEST_A", "SVR_TEST_B", "SVR_TEST_NUM", "SVR_TEST_NULL", "CONVEX_DEPLOY_KEY"];
 
 const ok = (body) => new Response(JSON.stringify(body), { status: 200 });
 const status = (code, text) => new Response("{}", { status: code, statusText: text });
@@ -79,6 +79,21 @@ test("non-string values in the Doppler response are not written to process.env",
   assert.equal(process.env.SVR_TEST_A, "alpha");
   assert.equal(process.env.SVR_TEST_NUM, undefined);
   assert.equal(process.env.SVR_TEST_NULL, undefined);
+});
+
+test("CONVEX_DEPLOY_KEY in the Doppler download is skipped with a warning that names it, never its value", async () => {
+  process.env.DOPPLER_TOKEN = TOKEN;
+  const deployKey = "prod:happy-cat-123|dk-synthetic-secret";
+  fakeFetch(ok({ SVR_TEST_A: "alpha", CONVEX_DEPLOY_KEY: deployKey }));
+
+  await ensureSecretsLoaded();
+
+  assert.equal(process.env.SVR_TEST_A, "alpha");
+  assert.equal(process.env.CONVEX_DEPLOY_KEY, undefined);
+  const warnings = logged.filter((line) => line.includes("CONVEX_DEPLOY_KEY"));
+  assert.equal(warnings.length, 1);
+  assert.ok(!warnings[0].includes("\n"), "one line");
+  assert.ok(logged.every((line) => !line.includes("dk-synthetic-secret") && !line.includes("happy-cat-123")));
 });
 
 test("concurrent and repeated callers share a single fetch", async () => {

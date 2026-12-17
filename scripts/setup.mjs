@@ -46,6 +46,7 @@ import {
 } from './lib/doppler.mjs';
 import { resolveGithubRepo, isTemplateRepo } from './lib/github-repo.mjs';
 import { convexEnvListWithValues } from './lib/convex-env-list.mjs';
+import { devConvexEnv, envLocalProdKeyWarning } from './lib/convex-prod-key.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -509,6 +510,10 @@ function convexFunctionsLive({ prod = false } = {}) {
  */
 function pushConvexAndVerify({ prod = false } = {}) {
   const cmd = prod ? 'npx convex deploy' : 'npx convex dev --once';
+  // A production deploy key in .env.local would turn this dev push into a
+  // production push (the Convex CLI loads .env.local). Refuse; never move it.
+  const prodKeyWarning = prod ? null : envLocalProdKeyWarning(ROOT_DIR);
+  if (prodKeyWarning) return { ok: false, detail: prodKeyWarning };
   let detail = '';
   try {
     execSync(cmd, {
@@ -516,6 +521,7 @@ function pushConvexAndVerify({ prod = false } = {}) {
       encoding: 'utf-8',
       stdio: 'pipe',
       timeout: 180000,
+      ...(prod ? {} : { env: devConvexEnv() }),
     });
   } catch (err) {
     detail = ((err.stdout || '') + (err.stderr || '') + (err.message || ''))
@@ -1419,7 +1425,10 @@ async function runDopplerSyncEnvLocal() {
     // VERCEL_* (e.g. VERCEL_OIDC_TOKEN) is written into .env.local by the Vercel
     // CLI on `vercel link` / `env pull`. Those are short-lived Vercel credentials,
     // not app config: never copy them into Doppler.
-    if (key.startsWith('VERCEL_') || !value || value.includes('your_') || value.includes('<')) {
+    // CONVEX_DEPLOY_KEY stays on this machine: Doppler configs are downloaded
+    // by the running app, and a deploy key there lets anyone who reads the
+    // app's env push functions to Convex.
+    if (key.startsWith('VERCEL_') || OPERATOR_ONLY_KEYS.has(key) || !value || value.includes('your_') || value.includes('<')) {
       result.skipped.push(key);
       continue;
     }
@@ -1540,15 +1549,20 @@ const PROTECTED_KEYS = new Set([
   'TURBO_REMOTE_ONLY', 'TURBO_RUN_SUMMARY',
 ]);
 
-// Keys that must stay in Convex env after migration. Two reasons a key lands here:
-//   1. Convex-local: lives only in Convex, never elsewhere (deploy keys).
-//   2. Convex-mirrored: source of truth lives in Doppler, but Convex functions
-//      run in Convex's runtime — they read process.env from Convex's env store,
-//      not Doppler. So these have to be in BOTH places (Doppler upstream,
-//      Convex mirror). `scripts/sync-convex-env.mjs` keeps the mirror current.
-//      Keep this list in sync with sync-convex-env.mjs's CONVEX_ALLOWLIST.
+// Operator-only credentials: never copied into Doppler (the running app
+// downloads its Doppler config) and never left in Vercel. They stay on the
+// operator's machine, in the shell env or .env.local: the production Convex
+// deploy key as CONVEX_PROD_DEPLOY_KEY (see scripts/lib/convex-prod-key.mjs),
+// a dev deploy key as CONVEX_DEPLOY_KEY.
+const OPERATOR_ONLY_KEYS = new Set(['CONVEX_DEPLOY_KEY', 'CONVEX_PROD_DEPLOY_KEY']);
+
+// Keys that must stay in Convex env after migration (Convex-mirrored): the
+// source of truth lives in Doppler, but Convex functions run in Convex's
+// runtime — they read process.env from Convex's env store, not Doppler. So
+// these have to be in BOTH places (Doppler upstream, Convex mirror).
+// `scripts/sync-convex-env.mjs` keeps the mirror current. Keep this list in
+// sync with sync-convex-env.mjs's CONVEX_ALLOWLIST.
 const KEEP_IN_CONVEX = new Set([
-  'CONVEX_DEPLOY_KEY',                    // Convex-local
   'CLERK_WEBHOOK_SECRET',                 // Convex-mirrored (used by convex/http.ts)
   'NEXT_PUBLIC_CLERK_FRONTEND_API_URL',   // Convex-mirrored (used by convex/auth.config.ts)
   'CLERK_JWT_ISSUER_DOMAIN',              // Convex-mirrored (preferred issuer name in auth.config.ts)
@@ -1708,7 +1722,7 @@ function findMigrationConflicts(inventory) {
   const seen = new Map(); // key -> Map(value -> [source names])
   for (const [name, map] of devSources) {
     for (const [k, v] of Object.entries(map || {})) {
-      if (PROTECTED_KEYS.has(k) || /^(VERCEL_|TURBO_|NX_)/.test(k) || typeof v !== 'string' || v === '') continue;
+      if (PROTECTED_KEYS.has(k) || OPERATOR_ONLY_KEYS.has(k) || /^(VERCEL_|TURBO_|NX_)/.test(k) || typeof v !== 'string' || v === '') continue;
       if (!seen.has(k)) seen.set(k, new Map());
       const byValue = seen.get(k);
       if (!byValue.has(v)) byValue.set(v, []);
@@ -1771,7 +1785,7 @@ async function runMigrateToDoppler(args) {
     // own env is not counted either (it always holds its runtime allowlist).
     const ROUTING_KEYS = new Set(['CONVEX_DEPLOYMENT', 'NEXT_PUBLIC_CONVEX_URL', 'NEXT_PUBLIC_CONVEX_SITE_URL']);
     const isAppKey = (k, v) =>
-      !PROTECTED_KEYS.has(k) && !/^(VERCEL_|TURBO_|NX_)/.test(k) &&
+      !PROTECTED_KEYS.has(k) && !OPERATOR_ONLY_KEYS.has(k) && !/^(VERCEL_|TURBO_|NX_)/.test(k) &&
       typeof v === 'string' && v !== '' && !v.includes('your_') && !v.includes('<');
     const envLocalAppKeys = Object.entries(inventory.envLocal)
       .filter(([k, v]) => !ROUTING_KEYS.has(k) && isAppKey(k, v)).map(([k]) => k).sort();
@@ -1788,7 +1802,24 @@ async function runMigrateToDoppler(args) {
 
     const conflicts = findMigrationConflicts(inventory);
 
-    console.log(JSON.stringify({ success: true, phase: 'inventory', inventoryPath, counts, legacy, conflicts }, null, 2));
+    // Where operator-only keys sit today (names and places, never values).
+    // They are not migrated; a copy in Vercel is removed by --phase=cleanup.
+    const operatorOnly = {};
+    for (const key of OPERATOR_ONLY_KEYS) {
+      const where = [];
+      if (inventory.envLocal[key]) where.push('.env.local');
+      if (inventory.convex.map[key]) where.push('Convex env');
+      for (const [target, map] of Object.entries(inventory.vercel.byTarget)) {
+        if (map[key]) where.push(`Vercel ${target}`);
+      }
+      if (where.length) operatorOnly[key] = where;
+    }
+    const prodKeyWarning = envLocalProdKeyWarning(ROOT_DIR);
+
+    console.log(JSON.stringify({
+      success: true, phase: 'inventory', inventoryPath, counts, legacy, conflicts, operatorOnly,
+      ...(prodKeyWarning ? { warnings: [prodKeyWarning] } : {}),
+    }, null, 2));
     return;
   }
 
@@ -1830,7 +1861,7 @@ async function runMigrateToDoppler(args) {
 
     const merge = (target, source) => {
       for (const [k, v] of Object.entries(source || {})) {
-        if (PROTECTED_KEYS.has(k)) continue;
+        if (PROTECTED_KEYS.has(k) || OPERATOR_ONLY_KEYS.has(k)) continue;
         if (k in target) continue; // first writer wins
         target[k] = v;
       }
@@ -1856,7 +1887,7 @@ async function runMigrateToDoppler(args) {
       merge(devPayload, vercelProd);
     }
 
-    const result = { success: true, phase: 'migrate', pushedDev: [], pushedPrd: [] };
+    const result = { success: true, phase: 'migrate', pushedDev: [], pushedPrd: [], notMigrated: [...OPERATOR_ONLY_KEYS] };
 
     if (Object.keys(devPayload).length > 0) {
       try {
@@ -1959,12 +1990,14 @@ async function runMigrateToDoppler(args) {
       }
     }
 
-    // 3. Remove migrated keys from Vercel env in each target.
+    // 3. Remove migrated keys from Vercel env in each target, and any
+    //    operator-only key: the running app must not hold a deploy key. It is
+    //    not migrated either; the operator keeps it locally.
     if (inventory.vercel.ok && vercelAvailable()) {
       for (const target of ['production', 'preview', 'development']) {
         const targetMap = inventory.vercel.byTarget?.[target] || {};
         for (const key of Object.keys(targetMap)) {
-          if (!allMigrated.has(key)) continue;
+          if (!allMigrated.has(key) && !OPERATOR_ONLY_KEYS.has(key)) continue;
           if (PROTECTED_KEYS.has(key)) continue;
           const r = spawnSync('vercel', ['env', 'rm', key, target, '--yes'], { stdio: 'inherit' });
           if (r.status === 0) result.removedFromVercel[target].push(key);
