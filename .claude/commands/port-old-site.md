@@ -608,8 +608,12 @@ npm run lint
 npm run typecheck
 npm test
 npx convex dev --once --typecheck=enable 2>&1 | tail -20
-node scripts/port/<parity runner>.mjs        # every case ≤1%, desktop + mobile
-node scripts/port/<security checks>.mjs http://localhost:3000   # new site: all pass
+# Stop the dev server, serve the production build you just made (in the background),
+# and wait until http://localhost:3000 answers before running the checks:
+doppler run -- npm start
+node scripts/port/parity.mjs                                          # every case ≤1%, desktop + mobile
+node scripts/port/security-checks.mjs http://localhost:3000 --label new   # new site: all pass
+# Then stop the production server.
 ```
 
 Also: `git status` clean apart from the final commit; no old-site files in the repo; no secrets in tracked files (`/scan-secrets`). Check off the Final local gate items, set `Status:` to `Port complete — ready to push`, and make the final `/commit`.
