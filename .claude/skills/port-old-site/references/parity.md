@@ -8,7 +8,7 @@ Write the runnable version into the new project as `scripts/port/parity.mjs` (pl
 
 | Item | Value |
 |---|---|
-| Old site | `OLD_BASE_URL`, e.g. `http://localhost:4000` — guarded by `assertAllowedOld`; shot once with `--baseline`, then read from `test-results/port/parity/old/` |
+| Old site | `OLD_BASE_URL`, e.g. `http://localhost:4000` — guarded by `assertAllowedOld`; shot once with `--baseline`, then read from `test-results/port/parity/old/`. Public asset hosts it needs (fonts, CDNs) go in `OLD_ASSET_HOSTS` only with the user's approval; every other request is blocked |
 | New site | `NEW_BASE_URL`, default `http://localhost:3000` (`npm run dev:doppler` / `npm run dev`; use the production build for the final gate) |
 | Viewports | desktop `1440×900`, mobile `390×844`, `deviceScaleFactor: 1` on both sides |
 | Threshold | pixelmatch `threshold: 0.1` per pixel; a case passes when `diffPixels / (width × height) ≤ 0.01` |
@@ -76,16 +76,28 @@ const NEW = process.env.NEW_BASE_URL ?? 'http://localhost:3000';
 const OLD_DIR = 'test-results/port/parity/old';
 const VIEWPORTS = [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }];
 
-// Old side only: check every navigation and every redirect hop BEFORE the browser requests it.
-const guardNavigation = (page) => page.route('**/*', async (route) => {
-  const req = route.request();
-  if (!req.isNavigationRequest()) return route.continue();
-  const allowed = (url) => { try { assertAllowedOld(url, PERMITTED); return true; } catch { return false; } };
-  if (!allowed(req.url())) return route.abort('blockedbyclient');
-  const res = await route.fetch({ maxRedirects: 0 });       // fetch this hop only
-  const loc = res.headers()['location'];
-  if (loc && !allowed(new URL(loc, req.url()).href)) return route.abort('blockedbyclient');
-  return route.fulfill({ response: res });                  // the next hop comes back through this handler
+// Public asset hosts (fonts, CDNs) the user approved for the old site, HTTPS only. Anything else is blocked;
+// a missing approved host shows up as a parity failure, not as an unchecked request.
+const ASSET_HOSTS = (process.env.OLD_ASSET_HOSTS ?? '').split(',').filter(Boolean);
+const allowed = (url, nav) => {
+  try { assertAllowedOld(url, PERMITTED); return true; } catch {}
+  const u = new URL(url);
+  return !nav && u.protocol === 'https:' && ASSET_HOSTS.includes(u.hostname);
+};
+
+// Old side only: every request (navigation, popup, subresource) and every redirect hop is checked
+// BEFORE it is sent. Redirects are followed here, hop by hop, and only the final response is fulfilled.
+const guard = (context) => context.route('**/*', async (route) => {
+  const req = route.request(), nav = req.isNavigationRequest();
+  let url = req.url();
+  if (!allowed(url, nav)) return route.abort('blockedbyclient');
+  let res = await route.fetch({ maxRedirects: 0 });
+  for (let hops = 0; res.status() >= 300 && res.status() < 400 && res.headers()['location']; hops++) {
+    url = new URL(res.headers()['location'], url).href;
+    if (hops >= 10 || !allowed(url, nav)) return route.abort('blockedbyclient');
+    res = await route.fetch({ url, maxRedirects: 0 });
+  }
+  return route.fulfill({ response: res });
 });
 
 const browser = await chromium.launch();
@@ -93,8 +105,10 @@ mkdirSync(OLD_DIR, { recursive: true });
 let failed = 0;
 for (const vp of VIEWPORTS) for (const c of CASES) {
   const shot = async (base, side) => {
-    const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 1, locale: 'en-US', timezoneId: 'UTC' });
-    if (side === 'old') await guardNavigation(page);
+    // Service workers are blocked: they could answer or send requests outside the route handler.
+    const context = await browser.newContext({ viewport: vp, deviceScaleFactor: 1, locale: 'en-US', timezoneId: 'UTC', serviceWorkers: 'block' });
+    if (side === 'old') await guard(context);  // on the context, so popups are guarded from their first request
+    const page = await context.newPage();
     await stabilize(page);
     await c.auth?.(page, side);               // only what must precede navigation (sign-in)
     await page.goto(base + c.path);
@@ -102,7 +116,7 @@ for (const vp of VIEWPORTS) for (const c of CASES) {
     await settle(page);
     const mask = [...MASKS.volatile[side], ...MASKS.deviations[side]].map((s) => page.locator(s));
     const png = PNG.sync.read(await page.screenshot({ fullPage: true, mask, maskColor: '#ff00ff' }));
-    await page.close();
+    await context.close();
     return png;
   };
   const oldFile = `${OLD_DIR}/${c.id}__${vp.name}.png`;

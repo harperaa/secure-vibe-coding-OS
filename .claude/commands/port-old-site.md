@@ -605,19 +605,21 @@ Read `.claude/skills/port-old-site/references/security-testing.md`. Then:
 Nothing is pushed until all of this is green locally, in this order:
 
 ```bash
-# Doppler mode (legacy: drop "doppler run --")
+# Doppler mode (legacy: drop "doppler run --"). Run as one script: it stops at the first failure.
+set -eo pipefail                     # any failing step (or pipeline) fails the whole gate
 doppler run -- npm run build
 npm run lint
 npm run typecheck
 npm test
-set -o pipefail; npx convex dev --once --typecheck=enable 2>&1 | tail -20   # pipefail keeps Convex's exit status
-# Stop the dev server, then serve the production build you just made in the background
-# and wait until http://localhost:3000 answers before running the checks:
+npx convex dev --once --typecheck=enable 2>&1 | tail -20
+# Serve the production build you just made. Stop the dev server first: port 3000 must be
+# free, or the checks would hit whatever else is listening there.
+if curl -s -o /dev/null http://localhost:3000; then echo "port 3000 is busy, stop it first"; exit 1; fi
 doppler run -- npm start & SERVER_PID=$!
-until curl -sf -o /dev/null http://localhost:3000; do sleep 1; done
+trap 'kill $SERVER_PID 2>/dev/null' EXIT      # the server is stopped on success and on failure
+until curl -sf -o /dev/null http://localhost:3000; do kill -0 $SERVER_PID || exit 1; sleep 1; done
 node scripts/port/parity.mjs                                          # every case ≤1%, desktop + mobile
 node scripts/port/security-checks.mjs http://localhost:3000 --label new   # new site: all pass
-kill $SERVER_PID                                                      # stop the production server
 ```
 
 Also: `git status` clean apart from the final commit; no old-site files in the repo; no secrets in tracked files (`/scan-secrets`). Check off the Final local gate items, set `Status:` to `Port complete — ready to push`, and make the final `/commit`.
@@ -628,7 +630,7 @@ If a sub-step fails three times, note it in the plan, stop, and tell the user wh
 
 The command ends here. Stop the local dev server and the old site, then tell the user:
 
-1. **Point `origin` at your product repo** (`git remote get-url origin`). On a fresh clone it still points at the template, so there is nowhere to push. Create your private repo without pushing or deploying: `node scripts/deploy.mjs github-setup --repo-name="<name>" --owner="<user|org>" --no-push`, then in Doppler mode `node scripts/setup.mjs doppler-create-ci-token` so CI can read its secrets. `/deploy-to-dev` later finds the repo already configured.
+1. **Point `origin` at your product repo** (`git remote get-url origin`). On a fresh clone it still points at the template, so there is nowhere to push. Create your private repo without pushing or deploying: `node scripts/deploy.mjs github-setup --repo-name="<name>" --owner="<user|org>" --no-push`, then in Doppler mode `node scripts/setup.mjs doppler-create-ci-token` so CI can read its secrets. The new repo is empty, so publish its base branch before the port branch: `git push -u origin main` (local `main` is the installed site, without the port). `/deploy-to-dev` later finds the repo already configured.
 2. **Push once**: `/push` the working branch and open one PR to `main` with `/create-pull-request` (branch rules in `CLAUDE.md`).
 3. **Let CI run** (`/ci-status`). CI confirms what the local gate already proved; if it finds something, fix locally, re-run the gate, push again.
 4. **Merge the approved PR into `main`, then update local `main`**: `git checkout main && git pull`. `/deploy-to-dev` pushes local `main`, so a port still on the working branch would not be deployed.

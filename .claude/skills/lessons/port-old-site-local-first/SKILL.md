@@ -93,15 +93,17 @@ Port an existing site onto a Secure Vibe Coding OS install so that it **looks th
 Follow `/port-old-site`. The final local gate, in order:
 
 ```bash
+set -eo pipefail                     # stop at the first failing step or pipeline
 doppler run -- npm run build        # legacy mode: npm run build
 npm run lint && npm run typecheck && npm test
-set -o pipefail; npx convex dev --once --typecheck=enable 2>&1 | tail -20   # keep Convex's exit status
+npx convex dev --once --typecheck=enable 2>&1 | tail -20
+if curl -s -o /dev/null http://localhost:3000; then echo "port 3000 is busy, stop it first"; exit 1; fi
 doppler run -- npm start & SERVER_PID=$!    # serve the production build in the background
-until curl -sf -o /dev/null http://localhost:3000; do sleep 1; done
+trap 'kill $SERVER_PID 2>/dev/null' EXIT    # stopped on success and on failure
+until curl -sf -o /dev/null http://localhost:3000; do kill -0 $SERVER_PID || exit 1; sleep 1; done
 node scripts/port/parity.mjs                # compares against the saved old-site baseline
 node scripts/port/security-checks.mjs http://localhost:3000 --label new
-kill $SERVER_PID
-# then: product repo as origin → push once → CI → merge → git checkout main && git pull → /deploy-to-dev
+# then: product repo as origin (push its main first) → push once → CI → merge → git checkout main && git pull → /deploy-to-dev
 ```
 
 ## Related Skills
