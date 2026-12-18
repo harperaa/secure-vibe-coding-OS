@@ -213,7 +213,7 @@ Plan-doc skeleton (write this verbatim, filling in the placeholders):
 # Port plan: <Old site name> → this Secure Vibe Coding OS install
 
 - **Old-site path:** `<absolute path>`
-- **Old site runs at:** `http://localhost:<port>` (or `<live URL>` — owner permission: <who, date>)
+- **Old site runs at:** `http://localhost:<port>` (or `<live URL>` — owner permission given on <date>; who gave it is kept in the local `test-results/port/permission.md`)
 - **New-site path:** `<absolute path of this repo>`
 - **Working branch:** `feat/port-<old-site-slug>`
 - **Env mode:** `<DOPPLER | LEGACY>`
@@ -302,7 +302,7 @@ Plan-doc skeleton (write this verbatim, filling in the placeholders):
 - [ ] Results table below
 - [ ] Milestone commit
 
-<results table: check | old site | new site | control on the new site (file)>
+<summary table, one row per check category: check | old site pass/fail | new site pass/fail | control on the new site (file). Per-route findings stay in the local `test-results/port/security/`>
 
 ## Final local gate
 - [ ] Build, lint, typecheck, tests green
@@ -340,9 +340,9 @@ Every phase commits here. Make sure `test-results/` is in `.gitignore` (add it i
 
 Take the "before" picture now, before any page changes, so parity and security have a fixed reference.
 
-1. **Run the old site locally.** Start it from `$OLD` with its own dev/start script (install its deps there, in its own directory), on a port that doesn't clash with the new site (3000). Never copy it into this repo, never commit it, never deploy it. If it can't run locally, use its live URL **only with the site owner's permission**; record who gave it and when in the plan.
+1. **Run the old site locally.** Start it from `$OLD` with its own dev/start script (install its deps there, in its own directory), on a port that doesn't clash with the new site (3000). Never copy it into this repo, never commit it, never deploy it. If it can't run locally, use its live URL **only with the site owner's permission**; record who gave it and when in `test-results/port/permission.md` (local, gitignored) and only the date in the plan.
 2. **Screenshot it** at desktop and mobile for every page and state in the parity matrix (`references/parity.md` → "What to shoot"). Store under `test-results/port/parity/old/`.
-3. **Run the security checks against it** (`references/security-testing.md`) and record the old-site column of the results table. Findings here feed **Never port these** and the Deviations log.
+3. **Run the security checks against it** (`references/security-testing.md`) and record the old-site column of the summary table (detail stays in `test-results/port/security/`). Findings here feed **Never port these** and the Deviations log.
 
 Check off the Baseline items, then `/commit` ("chore: port baseline and plan").
 
@@ -591,7 +591,7 @@ Read `.claude/skills/port-old-site/references/parity.md`. Then:
 Read `.claude/skills/port-old-site/references/security-testing.md`. Then:
 
 1. Run the **same** checks against the old site and the new site: the OS's existing security tests and `/security-assessment`, security headers, auth/access control on protected routes, input validation, rate limiting, and a secrets/leak scan of the source, the built bundle and HTTP responses.
-2. Fill the results table in the plan: what the old site fails and the new site passes, with the control on the new site that makes it pass (a file, not a claim).
+2. Fill the summary table in the plan: per check category, what the old site fails and the new site passes, with the control on the new site that makes it pass (a file, not a claim). Itemized findings (routes, payloads, responses) stay in the gitignored `test-results/port/security/`, so the repo's history never holds a list of the old site's weaknesses.
 3. Anything the **new** site fails is a blocker: fix it, re-run, and log the fix. Fix every medium-or-higher `/security-assessment` finding.
 4. `/commit`.
 

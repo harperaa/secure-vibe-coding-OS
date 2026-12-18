@@ -17,16 +17,17 @@ Lessons from earlier ports: `.claude/skills/lessons/port-old-site-local-first/SK
 ## Shared conventions
 
 - **Helpers are files, run by path.** Write the runnable harness into the *new project* under `scripts/port/` (e.g. `scripts/port/parity.mjs`, `scripts/port/security-checks.mjs`, `scripts/port/gallery.mjs`) and run them with `node scripts/port/<name>.mjs`. No long inline one-liners.
-- **Evidence stays local.** Screenshots, diffs and raw reports go to `test-results/port/` (gitignored). Summary tables go into `docs/PORT-PLAN.md`.
+- **Evidence stays local.** Screenshots, diffs and raw reports go to `test-results/port/` (gitignored). Summary tables go into `docs/PORT-PLAN.md`; itemized security findings about the old site stay local.
 - **Deviations in one place.** Every deliberate difference (branding, the regenerated hero, each vulnerability fixed instead of ported) is a row in the plan's **Deviations log**. Parity masks and security results point at those rows.
-- **The old site is a reference, not part of the repo.** It runs from its own directory on localhost. Hit it only on localhost, or on a live URL with the site owner's permission (recorded in the plan). Never copy it into the repo, commit it or deploy it. Helpers that can reach the old site refuse any other host:
+- **The old site is a reference, not part of the repo.** It runs from its own directory on localhost. Hit it only on localhost, or on a live URL with the site owner's permission (who and when in the local `test-results/port/permission.md`; the plan notes only the date). Never copy it into the repo, commit it or deploy it. Helpers that can reach the old site refuse any other host:
 
   ```js
   // scripts/port/guard.mjs
   export function assertAllowedOld(url, permittedHost) {
     const { hostname } = new URL(url);
-    if (['localhost', '127.0.0.1', '::1'].includes(hostname) || hostname === permittedHost) return url;
+    if (['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname === permittedHost) return url;
     throw new Error(`Refusing to test ${hostname}: not localhost and not a permitted host`);
   }
   ```
+  The guard checks only the first URL. In the helpers, don't follow redirects to the old site blindly: use `fetch(url, { redirect: 'manual' })` and run `assertAllowedOld` on every `Location`, and in Playwright run the guard on `page.url()` after every navigation and stop if it fails. Use literal `localhost` / `127.0.0.1` / `[::1]` for local runs; anything else must be the one permitted host.
 - **No secrets in output.** Scripts print verdicts (`PASS: no secret-shaped strings in bundle`), never values. Reports never contain keys, tokens, passwords, IPs, user names or home paths.

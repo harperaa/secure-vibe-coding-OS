@@ -4,7 +4,7 @@ Goal: normal security testing of a real site, run twice. Run every check against
 
 **Hard rule: never port a vulnerability.** A weakness found on the old site is fixed on the new site and logged in the plan's Deviations log as a security improvement.
 
-**Scope:** test the old site only on localhost, or on a live URL with the site owner's permission (recorded in the plan). Never commit or deploy it. Every helper that can reach it calls `assertAllowedOld` (see `SKILL.md`).
+**Scope:** test the old site only on localhost, or on a live URL with the site owner's permission (who and when in the local `test-results/port/permission.md`). Never commit or deploy it. Every helper that can reach it calls `assertAllowedOld` (see `SKILL.md`).
 
 ## The checks
 
@@ -30,18 +30,18 @@ Print verdicts only (`PASS headers /pricing`, `FAIL access /dashboard/admin sign
 
 ## Reporting
 
-Paste this table into the plan's "Security testing — old vs new" section (example rows; file names depend on the port):
+Keep the itemized results (every route, payload and response) in `test-results/port/security/` — it stays local, because a committed list of the old site's weaknesses would outlive the port. Paste only the summary into the plan's "Security testing — old vs new" section, one row per check category (example rows; file names depend on the port):
 
 | Check | Old site | New site | Control on the new site |
 |---|---|---|---|
-| Headers: CSP on `/` | missing | present | `proxy.ts` |
-| Access: `/dashboard/orders` signed out | 200 | redirect to sign-in | `proxy.ts`, `convex/orders.ts` (`requireUser`) |
-| Input: `<script>` in contact form | executed | rendered as text | the page's Convex validators (`convex/contact.ts`) |
-| Leak: API key in client bundle | found | none | key moved to Doppler, server-only |
+| Security headers | fail | pass | `proxy.ts` |
+| Auth / access control | fail | pass | `proxy.ts`, `convex/orders.ts` |
+| Input validation | fail | pass | the pages' Convex validators (`convex/contact.ts`) |
+| Secrets / leak scan | fail | pass | keys moved to Doppler, server-only |
 
 Rules:
 - The "Control" column cites a file, not a claim.
-- Every row the old site fails becomes a Deviations-log entry ("fixed, not ported").
+- Every category the old site fails becomes a Deviations-log entry ("fixed, not ported"), described in general terms.
 - Anything the **new** site fails: fix it, re-run the whole suite on the new site, update the row.
 
 ## Done when
