@@ -21,7 +21,7 @@ Write the runnable version into the new project as `tests/port/attack-suite.spec
 |---|---|
 | `TARGET` | `old` or `new` (required; the suite exits if missing) |
 | `OLD_BASE_URL` | old site, localhost only |
-| `NEW_BASE_URL` | new site: localhost for the local gate; the preview URL after `/deploy-to-dev` |
+| `NEW_BASE_URL` | new site: localhost for the local gate; the deployed URL after `/deploy-to-dev` |
 | test-account credentials | from Doppler / `.env.local` — never in the test file |
 
 ## Skeleton

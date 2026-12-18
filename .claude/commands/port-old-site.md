@@ -25,12 +25,12 @@ Read `.claude/skills/port-old-site/SKILL.md` and the lesson `.claude/skills/less
 Do everything locally first. Then, strictly in this order:
 
 ```
-LOCAL build + test + parity + evidence  →  ONE push  →  CI  →  /deploy-to-dev (preview, never production)
+LOCAL build + test + parity + evidence  →  ONE push  →  CI  →  /deploy-to-dev (dev-keyed project)
 ```
 
 - **Never push to CI incrementally.** Commit locally after every milestone; do not `git push` until the Phase 10 local gate is fully green.
 - There is exactly **one** branch push and **one** PR for the whole port.
-- Never run `/deploy-to-prod` as part of a port.
+- After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner.
 
 ## Hard rules (apply to every phase)
 
@@ -60,7 +60,7 @@ LOCAL build + test + parity + evidence  →  ONE push  →  CI  →  /deploy-to-
 - No auth bypass in app code: no skip-auth branches, no test-only backdoor routes, no hardcoded admin IDs.
 
 **Branding**
-- The store name / branding is the **single intended visual deviation**. Mask it in parity and list it in `DEVIATIONS.md`.
+- The site name / branding is the **single intended visual deviation**. Mask it in parity and list it in `DEVIATIONS.md`.
 
 **The old site**
 - The old vulnerable site is a **reference clone**: gitignored, run on localhost only, never committed, never deployed, never pushed.
@@ -214,11 +214,11 @@ Draft the plan using the skeleton below. Show it inline (phases + task count + t
 - [ ] Committed
 ## Phase 3 — Build in layers
 - [ ] 3a Data layer (Convex schema, queries, mutations, seed) — committed
-- [ ] 3b Store shell / homepage — committed
+- [ ] 3b Site shell / homepage — committed
 - [ ] 3c Auth + profile — committed
-- [ ] 3d Admin / live views — committed
-- [ ] 3e Shopping (cart, checkout, orders) — committed
-- [ ] 3f Admin documents — committed
+- [ ] 3d Admin views — committed
+- [ ] 3e Core user flows — committed
+- [ ] 3f Remaining pages — committed
 ## Phase 4 — Parity (desktop + mobile, ≤1% diff)
 - [ ] Parity harness + mask map
 - [ ] Every ported page and state ≤1% at both widths
@@ -237,12 +237,12 @@ Draft the plan using the skeleton below. Show it inline (phases + task count + t
 - [ ] docs/port/DEVIATIONS.md written
 ## Phase 9 — Bonus checks (existing OS tooling only)
 - [ ] pq-check: old baseline FAILS, new site PASSES
-## Phase 10 — Final local gate → one push → CI → /deploy-to-dev (preview)
+## Phase 10 — Final local gate → one push → CI → /deploy-to-dev
 - [ ] build / lint / typecheck / unit tests green
 - [ ] attack suite / parity (both widths) / leak-hunt green
 - [ ] ONE push + ONE PR
 - [ ] CI green (TODO: final CI specifics pending)
-- [ ] /deploy-to-dev preview verified (TODO: final deploy-to-dev specifics pending)
+- [ ] /deploy-to-dev deployment verified (TODO: final deploy-to-dev specifics pending)
 
 ## Deviations log
 <date, what, why, mitigation — every user-approved deviation>
@@ -289,18 +289,18 @@ Check off and commit.
 
 ## Phase 3 — Build in layers (commit each layer)
 
-Build in this order. Each layer ends with `npm run typecheck`, `npx convex dev --once --typecheck=enable 2>&1 | tail -20` when Convex changed, `/commit`, and a checked box. Adapt the layer names to the old site's domain; this order is the default for a store-type app.
+Build in this order. Each layer ends with `npm run typecheck`, `npx convex dev --once --typecheck=enable 2>&1 | tail -20` when Convex changed, `/commit`, and a checked box. Adapt the layer names to the old site's domain; keep the order (each layer depends on the ones before it).
 
 1. **Data layer (Convex)** — entities from 0.3 in `convex/schema.ts` with indexes matching the old access patterns; queries/mutations with `v.*` validators, identity checks and per-row authorization (`node scripts/check-convex-auth.mjs` must pass); a seed for parity data. Seed data must be deterministic so parity screenshots are stable.
-2. **Store shell / homepage** — layout, header, footer, homepage at the old paths and look.
+2. **Site shell / homepage** — layout, header, footer, homepage at the old paths and look.
    - Reuse the old site's copy and images (local files under `public/`, no new external image domains).
    - `NEXT_PUBLIC_SITE_NAME` set in Doppler `dev`; `app/layout.tsx` metadata from the old site's title/description.
    - **Hero image**: reuse the old hero for parity. Generate a new one only if the user asks — then use `node scripts/generate-image.js "<prompt>" "public/landing/hero.jpg" --aspect-ratio 16:9` (wrapped in `doppler run --`); for a missing `GEMINI_API_KEY` follow the flow in `.claude/commands/create-blog.md`.
    - **Blog**: only if the old site had one — install the `blog` module and port its posts; use `/create-blog` for any new posts the user asks for. Restrict MDX to whitelisted components; frontmatter images local only.
 3. **Auth + profile** — Clerk sign-in at the old login path and look, profile page, roles from the old auth model, all checks server-side.
-4. **Admin / live** — admin views behind `checkIsAdmin` (server-side), live data via Convex subscriptions.
-5. **Shopping** — catalog, cart, checkout, orders; prices and totals computed server-side; rate limits on mutations a user can spam.
-6. **Admin documents** — document views at the old paths; port-and-strip any document that leaked data.
+4. **Admin views** — admin pages behind `checkIsAdmin` (server-side); live data via Convex subscriptions where the old site updated live.
+5. **Core user flows** — the old site's main workflows; anything security-relevant (amounts, ownership, state transitions) computed and checked server-side; rate limits on mutations a user can spam.
+6. **Remaining pages** — everything else in the route table, including PORT-AND-STRIP pages at their old paths.
 
 Cross-cutting, whenever you see it in the old site:
 - Secrets in client env vars → server-side only; never copy a public exposure.
@@ -347,7 +347,7 @@ Never write a parallel tool. Use what ships:
 
 Commit.
 
-## Phase 10 — Final LOCAL gate → one push → CI → `/deploy-to-dev` (preview)
+## Phase 10 — Final LOCAL gate → one push → CI → `/deploy-to-dev`
 
 ### 10.1 Local gate — everything must pass before any push
 
@@ -376,11 +376,13 @@ Push the port branch once and open **one** PR to `main` of the new private repo 
 
 > **TODO: final CI + deploy-to-dev specifics pending** — job names, the exact HTTP-test job definition and its secret wiring will be folded in from the RealSec port once its CI stage completes.
 
-### 10.4 `/deploy-to-dev` — preview only
+### 10.4 `/deploy-to-dev`
 
-Run `/deploy-to-dev` (dev Clerk + dev Convex keys, Doppler `dev` config). It must produce a **preview** deployment; never `/deploy-to-prod`, never `prd` keys. Then run `pq-check` against the preview URL (Phase 9) and the attack suite with `TARGET=new` against the preview.
+After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner.
 
-> **TODO: final CI + deploy-to-dev specifics pending** — including how the preview-only rule is reconciled with `/deploy-to-dev`'s current use of Vercel's production target on the dev-keyed project, and the protected-preview access step for HTTP tests.
+Then run `pq-check` against the deployed URL (Phase 9) and the attack suite with `TARGET=new` against it.
+
+> **TODO: final CI + deploy-to-dev specifics pending.**
 
 ### 10.5 Wrap up
 

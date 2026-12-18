@@ -21,14 +21,14 @@ Past run: `.claude/skills/lessons/port-old-site-realsec/SKILL.md` (what worked, 
 
 1. **Independent clone.** New project dir from the latest OS; `origin` = new private repo; `upstream` push disabled. The old site is a gitignored, localhost-only reference clone in `.old-site/`.
 2. **`/install`** with Doppler and minimal modules.
-3. **Layers, one commit each:** data (Convex) → shell/homepage → auth + profile → admin/live → shopping → admin documents.
+3. **Layers, one commit each:** data (Convex) → shell/homepage → auth + profile → admin views → core user flows → remaining pages.
 4. **Parity** at desktop and mobile, ≤1% diff, masked, with a gallery.
 5. **Attack suite:** one script, `TARGET` picks the site; old = EXPLOITED, new = BLOCKED.
 6. **`/security-assessment`**: fix medium+, write the scorecard.
 7. **Port-and-strip** audit.
 8. **DEVIATIONS.md**: security-positive deviations + branding.
 9. **Bonus checks** with shipped tools only (`scripts/pq-check.mjs`).
-10. **Local gate → one push → CI → `/deploy-to-dev` preview.** (Final CI/deploy specifics: pending.)
+10. **Local gate → one push → CI → `/deploy-to-dev`.** After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner. (Final CI/deploy specifics: pending.)
 
 ## Shared conventions used by every playbook
 

@@ -2,7 +2,7 @@
 
 The port aims for parity. Every place the new site *intentionally* differs from the old one is listed here. There are only two kinds:
 
-1. **The branding deviation** — store name / logo. The single intended visual difference; masked in parity.
+1. **The branding deviation** — site name / logo. The single intended visual difference; masked in parity.
 2. **Security-positive deviations** — the new site is stricter than the old one. Never list a weakening here; a weakening is a defect to fix, or (with explicit owner approval) an entry in the plan's deviations log with a mitigation.
 
 Each row cites the control file and the evidence (parity case, attack-suite test or scorecard row).
@@ -17,7 +17,7 @@ Everything below is an intentional difference.
 
 | # | Where | Old | New | Why | Parity mask |
 |---|---|---|---|---|---|
-| V1 | Header logo, footer, `<title>` | <old store name> | <new store name> | Branding of the new project | `branding` mask (`[data-parity="brand"]`) |
+| V1 | Header logo, footer, `<title>` | <old site name> | <new site name> | Branding of the new project | `branding` mask (`[data-parity="brand"]`) |
 
 ## Security-positive
 

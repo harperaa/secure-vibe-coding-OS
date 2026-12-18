@@ -12,7 +12,7 @@ This file describes the harness. Write the runnable version into the new project
 | New site | `NEW_BASE_URL`, default `http://localhost:3000` (`npm run dev:doppler`, or `doppler run -- npm run build && npm start` for the final gate) |
 | Viewports | desktop `1440×900`, mobile `390×844` (`deviceScaleFactor: 1` on both sides, so pixels compare 1:1) |
 | Threshold | pixelmatch `threshold: 0.1` per pixel; page passes when `diffPixels / (width × height) ≤ 0.01` |
-| Data | the same deterministic seed on both sites (same products, prices, users, orders) |
+| Data | the same deterministic seed on both sites (same records, users and timestamps) |
 
 ## Stabilize before the shot
 
@@ -35,7 +35,7 @@ export const MASKS = {
     old: ['#footer-build', '.order-date'],
     new: ['[data-parity="build-id"]', '[data-parity="date"]'],
   },
-  branding: { // the single intended visual deviation: store name / logo
+  branding: { // the single intended visual deviation: site name / logo
     old: ['.site-logo', '.brand-name'],
     new: ['[data-parity="brand"]'],
   },
@@ -53,7 +53,7 @@ Rules:
 Build the matrix from the route classification table. For each PORT or PORT-AND-STRIP route, every **state** a user can see:
 
 - logged out / logged in as a member / logged in as an admin
-- empty / populated (cart empty vs with items; no orders vs orders)
+- empty / populated (no records vs records; first page vs paginated)
 - form validation error state; success state
 - mobile nav open
 - PORT-AND-STRIP pages: the placeholder state (mask the placeholder only if it differs in footprint, and list it)
@@ -79,7 +79,7 @@ for (const vp of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile
       const shot = async (base: string, side: 'old' | 'new') => {
         const page = await browser.newPage({ viewport: vp, deviceScaleFactor: 1 });
         await stabilize(page);
-        await c.setup?.(page, side);            // log in, add to cart, open nav…
+        await c.setup?.(page, side);            // log in, create a record, open nav…
         await page.goto(base + c.path);
         await settle(page);
         const masks = [...MASKS.volatile[side], ...MASKS.branding[side]].map((s) => page.locator(s));

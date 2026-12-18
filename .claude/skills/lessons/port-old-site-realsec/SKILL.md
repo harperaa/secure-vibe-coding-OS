@@ -1,6 +1,6 @@
 ---
 name: Port Old Site — RealSec Port
-description: Lessons from porting a deliberately vulnerable store site (the "RealSec port") onto Secure Vibe Coding OS with /port-old-site. Covers the independent-clone, local-first, one-push model; Playwright + pixelmatch parity at desktop and mobile; a one-script two-site attack suite (TARGET=old|new) with a leak-hunt test; the old-vs-new scorecard; the port-and-strip rule for routes that hosted leaks; DEVIATIONS.md; and reusing pq-check for the post-quantum bonus check. Use this before porting any legacy or vulnerable site.
+description: Lessons from porting a deliberately vulnerable site (the "RealSec port") onto Secure Vibe Coding OS with /port-old-site. Covers the independent-clone, local-first, one-push model; Playwright + pixelmatch parity at desktop and mobile; a one-script two-site attack suite (TARGET=old|new) with a leak-hunt test; the old-vs-new scorecard; the port-and-strip rule for routes that hosted leaks; DEVIATIONS.md; and reusing pq-check for the post-quantum bonus check. Use this before porting any legacy or vulnerable site.
 triggers:
   - "port old site"
   - "port-old-site"
@@ -19,7 +19,7 @@ triggers:
 
 ## Goal
 
-Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS project so that it **looks the same** (≤1% pixel diff at desktop and mobile), **does the same legitimate things**, and is **provably not exploitable**: every challenge that the old site loses is blocked on the new one, with a cited control.
+Port a deliberately vulnerable site onto a fresh Secure Vibe Coding OS project so that it **looks the same** (≤1% pixel diff at desktop and mobile), **does the same legitimate things**, and is **provably not exploitable**: every challenge that the old site loses is blocked on the new one, with a cited control.
 
 ## Context
 
@@ -34,8 +34,8 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 
 1. **Independent clone.** New project dir from the latest OS, `origin` = new private repo, `upstream` push disabled (`git remote set-url --push upstream DISABLED`). The old site lives in a gitignored, lint/type-check-excluded `.old-site/` and runs on localhost only.
 2. **`/install` with Doppler and minimal modules**, then add only the modules the old site actually has.
-3. **Build in layers, one commit each:** data layer (Convex) → store shell/homepage → auth + profile → admin/live → shopping → admin documents. Each layer is reviewable and resumable.
-4. **Local-first, one push.** Everything (build, lint, typecheck, unit tests, attack suite, parity at both widths, leak-hunt) green locally before the first push. One push, one PR, then CI, then `/deploy-to-dev` to a preview.
+3. **Build in layers, one commit each:** data layer (Convex) → site shell/homepage → auth + profile → admin views → core user flows → remaining pages. Each layer is reviewable and resumable.
+4. **Local-first, one push.** Everything (build, lint, typecheck, unit tests, attack suite, parity at both widths, leak-hunt) green locally before the first push. One push, one PR, then CI. After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner.
 5. **One attack script, two targets.** `TARGET=old|new`, same request per challenge, EXPLOITED vs BLOCKED, control file recorded. Tests named by challenge number and linked to the roadmap writeups.
 6. **Port-and-strip** for every legitimate page that hosted a leak: same path and look, sensitive part replaced by "Contact support for details.", auth enforced server-side.
 7. **Reuse shipped tooling for bonus checks:** `node scripts/pq-check.mjs` shows the classical-only baseline failing and the new site negotiating X25519MLKEM768.
@@ -92,7 +92,7 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 - ⚠️ **Don't commit, lint, type-check or deploy `.old-site/`.**
 - ⚠️ **Don't put secrets in `NEXT_PUBLIC_*`** (an explicit, documented feature flag is the only exception) or print keys in scripts.
 - ⚠️ **Don't store password hashes** or add auth bypasses of any kind.
-- ⚠️ **Don't deploy a port to production**; `/deploy-to-dev` preview only.
+- ⚠️ **Don't deploy a port to production.** After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner.
 
 ## Final Working Solution
 
@@ -104,7 +104,7 @@ npm run lint && npm run typecheck && npm test
 TARGET=old OLD_BASE_URL=http://localhost:<port> npx playwright test tests/port/attack-suite.spec.ts
 TARGET=new NEW_BASE_URL=http://localhost:3000 npx playwright test tests/port/attack-suite.spec.ts
 npx playwright test tests/port/parity.spec.ts tests/port/leak-hunt.spec.ts
-# then ONE push → ONE PR → CI → /deploy-to-dev (preview)
+# then ONE push → ONE PR → CI → /deploy-to-dev (dev-keyed project)
 ```
 
 **TODO: final CI + deploy-to-dev specifics pending** — to be folded in from the RealSec port once its CI and `/deploy-to-dev` stages finish.
