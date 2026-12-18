@@ -1,19 +1,44 @@
 ---
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep, Skill, AskUserQuestion
 argument-hint: <path-to-old-site> (absolute or relative to cwd)
-description: Port an old site into this Secure Vibe Coding OS install — homepage, blogs, dashboard, and backend pages — without opening new vulnerabilities
+description: Port an old site into a fresh, independent Secure Vibe Coding OS project — local-first, parity-checked, attack-tested, one push — without opening new vulnerabilities
 ---
 
-# /port-old-site — Port a legacy site onto this Secure Vibe Coding OS install
+# /port-old-site — Port a legacy site onto a new Secure Vibe Coding OS project
 
-You are porting an existing application (the **old site**) onto this repo (the **new site** — a Secure Vibe Coding OS install). Your job is to translate the old site's purpose, content, and feature surface into this repo's framework **without weakening its security posture**.
+You are porting an existing application (the **old site**) into a **new, independent project** cloned from this template (the **new site**). Your job is to reproduce the old site's purpose, look and feature surface on this stack **without carrying over its vulnerabilities**, and to *prove* that with parity screenshots, a two-site attack suite and a scorecard.
+
+This command is the driver. The detailed playbooks live in the `port-old-site-playbooks` skill:
+
+| Playbook | Use it in |
+|---|---|
+| `.claude/skills/port-old-site/references/port-and-strip.md` | Phase 0.4 (route inventory) and Phase 7 |
+| `.claude/skills/port-old-site/references/parity.md` | Phase 4 |
+| `.claude/skills/port-old-site/references/attack-suite.md` | Phase 5 |
+| `.claude/skills/port-old-site/references/scorecard.md` | Phase 6 |
+| `.claude/skills/port-old-site/references/deviations-template.md` | Phase 8 |
+| `.claude/skills/port-old-site/references/clerk-dev-gotchas.md` | Phase 3 (auth layer) |
+
+Read `.claude/skills/port-old-site/SKILL.md` and the lesson `.claude/skills/lessons/port-old-site-realsec/SKILL.md` before Phase 1.
+
+## Core principle — local first, ONE push
+
+Do everything locally first. Then, strictly in this order:
+
+```
+LOCAL build + test + parity + evidence  →  ONE push  →  CI  →  /deploy-to-dev (preview, never production)
+```
+
+- **Never push to CI incrementally.** Commit locally after every milestone; do not `git push` until the Phase 10 local gate is fully green.
+- There is exactly **one** branch push and **one** PR for the whole port.
+- Never run `/deploy-to-prod` as part of a port.
 
 ## Hard rules (apply to every phase)
 
-1. **Never make assumptions about behavior, data, or auth.** When in doubt, stop and `AskUserQuestion`.
-2. **Default to this repo's stack** (Next.js App Router, Convex, Clerk, Tailwind, shadcn/ui, Doppler/.env.local for secrets). If the old site used a different stack, you re-implement equivalent functionality on this stack — do NOT copy-paste server code, framework configs, middleware, auth code, payment code, or env loading from the old site.
-3. **Always recommend the more secure option.** If the user requests something that weakens posture (disable CSRF, skip auth on a route, embed third-party scripts, hardcode secrets, accept arbitrary HTML, etc.), explain the risk, propose the secure alternative, and only proceed with the insecure path on explicit confirmation — and document the deviation in the phase's PR description.
-4. **Consult the security skills** in `.claude/skills/security/` for every change that touches an attack surface. Map work to skills:
+1. **Never assume behavior, data or auth.** When in doubt, stop and `AskUserQuestion`.
+2. **Default to this repo's stack** (Next.js App Router, Convex, Clerk, Tailwind, shadcn/ui, Doppler/.env.local). Re-implement the old site's features on it. Do NOT copy server code, framework config, middleware, auth code, payment code or env loading from the old site.
+3. **Always recommend the more secure option.** If the user asks for something that weakens posture, explain the risk, propose the secure alternative, and only proceed on explicit confirmation. Log it in the plan's deviations log.
+4. **Consult the security skills** in `.claude/skills/security/` for every change that touches an attack surface:
    - New API routes / server actions → `input-validation`, `rate-limiting`, `csrf-protection`, `error-handling`
    - Auth-touching code → `auth-security`
    - Payments / billing → `payment-security`
@@ -21,9 +46,42 @@ You are porting an existing application (the **old site**) onto this repo (the *
    - Headers, CSP, cookies → `security-headers`
    - New deps → `dependency-security`
    - Tests → `security-testing`
-5. **No hardcoded secrets, no `@ts-ignore`, no `npm run dev` started by you** (per project CLAUDE.md). Use the env layer the install picked (Doppler if `.doppler.yaml` exists, else `.env.local`).
-6. **Each phase is a separate branch + PR** per the project's `CLAUDE.md` rules. Branch from `main` with `feat/port-<phase>-<slug>`. Don't push directly to `main`.
-7. **Plan, then confirm, then execute.** At the start of every phase, present the concrete change list and `AskUserQuestion` to confirm before editing files.
+5. **No hardcoded secrets, no `@ts-ignore`, no `npm run dev` started by you unless the phase says so** (Phases 4, 5 and 10 need a running local server; start it in the background and stop it when the phase ends).
+6. **Plan, then confirm, then execute.** Present each phase's change list and confirm before editing files.
+7. **Commit each phase before starting the next** (`/commit`, conventional message). Locally only — see the core principle.
+
+## Guardrails (non-negotiable)
+
+**Secrets**
+- Secrets live only in Doppler or `.env.local`. Never in the repo, never in a `NEXT_PUBLIC_*` variable. The single allowed `NEXT_PUBLIC_` exception is an explicit demo flag (see below).
+- Never print a secret, key or password to the terminal, a log, a commit, a PR or evidence. When a script must check a key, check its *prefix* and print only the verdict.
+
+**Auth**
+- Store NO password hashes. Clerk hashes; the app never sees or stores a password.
+- No auth bypass in app code: no "if demo then skip auth", no test-only backdoor routes, no hardcoded admin IDs.
+
+**Demo credentials**
+- The old site's demo accounts and the login-page demo box are **not a vulnerability**. Keep them for parity.
+- Put them behind a demo flag that is **on for local and preview, off by default** (unset in the `prd` Doppler config). Prefer a server-side `DEMO_MODE` read in a server component; `NEXT_PUBLIC_DEMO_MODE` is acceptable only if a client component must read it.
+- Demo users are real Clerk users seeded through the Clerk API. Their passwords come from Doppler/`.env.local`, never from source.
+
+**Clerk dev-instance gotchas** (they block seeded demo users)
+- The breached-password (HIBP) check and the new-device / client-trust email-code step.
+- Handle them on the **DEV instance only**, behind an `sk_test_`-only guard, never printing keys. Production keeps every protection on.
+- If no API change is possible, document the exact dev-dashboard step. Details: `references/clerk-dev-gotchas.md`.
+
+**Branding**
+- The store name / branding is the **single intended visual deviation**. Mask it in parity and list it in `DEVIATIONS.md`.
+
+**The old site**
+- The old vulnerable site is a **reference clone**: gitignored, run on localhost only, never committed, never deployed, never pushed.
+- Every test that hits it must refuse any base URL that is not `localhost` / `127.0.0.1`.
+
+**Operational**
+- On a stall, resume the SAME session; don't start a fresh one that loses context.
+- Commit per milestone. Don't batch a day of work into one commit, and don't go silent: report progress at each phase boundary.
+- If a sub-step keeps failing (3 attempts), record it in the plan's "Notes for resume", skip it and move on. Come back at the Phase 10 gate.
+- Write helper scripts to files (e.g. `scripts/port/<name>.mjs` or `.sh`) and run them by path. Long inline shell one-liners trigger false "outside worktree" / command-classifier approval prompts.
 
 ## Usage
 
@@ -31,85 +89,65 @@ You are porting an existing application (the **old site**) onto this repo (the *
 /port-old-site <path-to-old-site>
 ```
 
-The path is **required** but can be **absolute or relative to the current working directory** (e.g. `/Users/me/code/oldsite`, `~/code/oldsite`, `../oldsite`, or `oldsite`). Always normalize it to an absolute path before any further use, and from that point on store/print the absolute form (so the plan file is unambiguous if the user later runs the command from a different `cwd`).
-
-Resolution recipe — run this once at the very top, after the resume check:
+The path is **required** and can be absolute or relative to the current working directory. Normalize it once, right after the resume check:
 
 ```bash
 RAW="$ARGUMENTS"
-# Expand ~ if the user typed it
 EXPANDED="${RAW/#\~/$HOME}"
-# Resolve to absolute. -m so it doesn't fail if a sub-segment is symlinked oddly.
 OLD="$(cd "$(dirname -- "$EXPANDED")" 2>/dev/null && cd "$(basename -- "$EXPANDED")" 2>/dev/null && pwd -P)"
-# Fallback if the cd-twice form failed (e.g., path is a single segment in cwd):
 [ -z "$OLD" ] && OLD="$(cd "$EXPANDED" 2>/dev/null && pwd -P)"
 echo "$OLD"
 ```
 
-If `$ARGUMENTS` is empty, or the resolved `$OLD` is empty / not a directory / not readable, `AskUserQuestion` for a corrected path. **Reject** any resolved path that equals the new-site path (`pwd -P` of this repo) — porting a repo onto itself is a mistake; ask the user for the correct old-site path. From here on, every reference to "the old-site path" means the absolute, resolved `$OLD`.
+If `$ARGUMENTS` is empty, or `$OLD` is empty / not a readable directory, `AskUserQuestion` for a corrected path. Reject a path equal to this repo (`pwd -P`). From here on "the old-site path" means the absolute `$OLD`.
 
 ## Living plan document
 
-The full port is tracked in **`docs/PORT-PLAN.md`** in this repo. It is the single source of truth for what's done and what's next, and it survives across Claude Code sessions. Treat it as a living checklist:
+The port is tracked in **`docs/PORT-PLAN.md` inside the new project**. It is the single source of truth and survives across sessions:
 
-- Every phase's tasks live there as `- [ ]` items grouped under a phase heading.
-- When you finish a task, flip its checkbox to `- [x]` and append the date.
-- When the user confirms a phase passed their test, mark the phase's "User accepted" line and update the "Status" line.
-- Never rewrite the file from scratch mid-port — only append, edit specific lines, or check off boxes.
+- Every phase's tasks are `- [ ]` items under a phase heading.
+- Flip a task to `- [x] <task> (<YYYY-MM-DD>)` as soon as it is done. Do not batch checkbox updates.
+- Never rewrite the file mid-port; only edit lines, append or check boxes.
 
-### Resume check (run FIRST, before anything else)
+### Resume check (run FIRST)
 
 ```bash
 test -f docs/PORT-PLAN.md && echo PLAN_EXISTS || echo NO_PLAN
 ```
 
-- **If `PLAN_EXISTS`**: read the file fully. Identify the old-site path it was created for, the current phase, and which items are still unchecked. Then `AskUserQuestion`:
-
-  > "I found an existing port plan in `docs/PORT-PLAN.md` targeting `<old-path-from-plan>`, currently at `<current-phase>` with `<N>` items still open. Continue this plan, or start over?"
-
-  Options:
-  - `Continue this plan` — verify the `$ARGUMENTS` old-site path matches the plan; if it doesn't, ask which is correct. Then jump straight to the next unchecked item under the next active phase. **Skip Phase 0 discovery** — re-read the existing summary from the plan instead.
-  - `Start over (replace the plan)` — confirm a second time (this is destructive): `AskUserQuestion` "Confirm: I will overwrite docs/PORT-PLAN.md and any in-flight `feat/port-*` branches you have are unaffected on disk but will no longer be referenced by the plan. Proceed?". On confirm, `Read` the existing file once for archival reference, rename it to `docs/PORT-PLAN.archive-<YYYY-MM-DD>.md`, then continue with Phase 0.
-  - `Cancel` — stop.
-
-- **If `NO_PLAN`**: continue to Phase 0.
+- **`PLAN_EXISTS`**: read it fully; identify the old-site path, current phase and open items. `AskUserQuestion`:
+  > "I found a port plan in `docs/PORT-PLAN.md` targeting `<old-path>`, at `<current phase>` with `<N>` items open. Continue, or start over?"
+  - `Continue this plan`: check `$ARGUMENTS` matches the plan's old-site path (ask if not), then jump to the first unchecked item. Skip Phase 0.
+  - `Start over (replace the plan)`: confirm a second time, rename the file to `docs/PORT-PLAN.archive-<YYYY-MM-DD>.md`, then run Phase 0.
+  - `Cancel`: stop.
+- **`NO_PLAN`**: run Phase 0. (Phase 0 is read-only and may run from the template clone; the plan file itself is written into the new project in Phase 1.)
 
 ---
 
-## Phase 0 — Pre-flight (run before showing any plan)
+## Phase 0 — Pre-flight (read-only)
 
-### 0.1 Confirm Secure Vibe Coding OS is installed *here*
-
-Run these checks in the current working directory (`pwd`):
+### 0.1 Where am I?
 
 ```bash
-test -f package.json && test -f app/layout.tsx && test -d app/dashboard && test -d convex && test -d .claude/skills/security && echo OS_PRESENT || echo OS_MISSING
-test -f .doppler.yaml && echo DOPPLER || (test -f .env.local && echo LEGACY || echo NO_ENV)
-test -f docs/INSTALL.md && echo INSTALLED || echo NOT_INSTALLED
-node scripts/modules.mjs status
+test -f package.json && test -f app/layout.tsx && test -d convex && test -d .claude/skills/security && echo OS_PRESENT || echo OS_MISSING
+git remote -v
 ```
 
-- If `OS_MISSING`: STOP. Tell the user this directory does not look like a Secure Vibe Coding OS install and ask them to run `/install` first or `cd` to the right project.
-- If `NOT_INSTALLED` or `NO_ENV`: tell the user the OS files are present but `/install` has not run. Ask whether to abort and run `/install` first (recommended) or proceed knowing env wiring may be incomplete.
-- Capture the env mode (`DOPPLER` or `LEGACY`) — every later command that touches secrets or runs the app must respect it.
-- Capture the installed content modules. Porting phases build on them:
-  - **Phase 1 (homepage)** requires `homepage-content`; **Phase 2 (blog)** requires `blog`; the dashboard remap can start from `dashboard-sample`; offer `pricing` if the old site sold subscriptions.
-  - Before the relevant phase, if its module is missing, AskUserQuestion: "Module X isn't installed — install it now?" On yes, run `node scripts/modules.mjs install <name>` and perform the steps in `templates/modules/<name>/INSTALL.md` (the `/add-module` flow).
+- `OS_MISSING`: STOP — this is not a Secure Vibe Coding OS checkout.
+- If `origin` is the template repo (or this is the user's working clone of it), Phase 1 will create the independent project. Do not build the port here.
 
 ### 0.2 Confirm the old-site path is reachable and reviewable
 
-`$OLD` was already resolved to an absolute path in the **Usage** step above. Confirm two things now:
-
-**(a) Reachable from this Claude Code session.** A path can resolve and still be unreadable if it lies outside the harness's allowed directories. Probe before relying on it:
+**(a) Reachable.** A path can resolve and still be outside the harness's allowed directories:
 
 ```bash
 test -d "$OLD" -a -r "$OLD" && echo READABLE || echo UNREADABLE
 ls -1 "$OLD" 2>/dev/null | head -5
 ```
 
-If `UNREADABLE` (or the listing is empty when the dir clearly should not be), the path resolves but Claude can't read it — the user likely needs to add the parent dir to `additionalDirectories` in their settings, or move/symlink the repo into an already-allowed directory. Stop, explain that, and `AskUserQuestion` whether to retry the same path, accept a different path, or cancel.
+If `UNREADABLE`, the user likely needs to add the parent dir to `additionalDirectories`, or move the repo into an allowed directory. Explain, then ask: retry / different path / cancel.
 
-**(b) Enough markers to actually review.** Look for at least one credible codebase marker (read-only, don't execute):
+**(b) Markers.** Look for at least one codebase marker (read-only, don't execute anything from the old site):
 
 ```bash
 for f in package.json requirements.txt pyproject.toml composer.json Gemfile go.mod Cargo.toml \
@@ -120,413 +158,247 @@ for f in package.json requirements.txt pyproject.toml composer.json Gemfile go.m
 done
 ```
 
-If no markers come back, the directory may not actually be a code repo. Echo the resolved absolute `$OLD` back to the user, ask whether they pointed at the right path, and `AskUserQuestion` for the next step (retry path / cancel).
+No markers: echo `$OLD` back and ask whether it is the right path. Otherwise read each marker hit and identify framework, language, routes, data layer, auth, payments, public APIs and integrations.
 
-Once readable + at least one marker found, read each marker you got a hit on (e.g., `package.json` for deps + scripts, `next.config.*` to confirm framework, `README.md` for the product description). Identify: framework, language, primary pages/routes, data layer, auth, payments (if any), public APIs, third-party integrations.
+### 0.2.5 Brief identification — confirm the site BEFORE the deep read
 
-### 0.2.5 Brief identification — confirm this is the right site BEFORE the deep read
+Reply in this exact shape (~5 lines):
 
-Before sinking time into the full deep-read in 0.3, present a **short** identification of what you found and ask the user to confirm it's the intended old site. Keep this to ~5 lines; do not draft the full summary yet.
-
-Write back to the user, in this exact shape:
-
-> I read the codebase at `<resolved absolute $OLD>`. Quick identification:
-> - **Project name / package**: `<name from package.json or repo dir>`
-> - **Stack**: `<framework + language + key libs>` (e.g., "Next.js 14 + TypeScript + Prisma + NextAuth")
-> - **Apparent purpose** (from README + top-level routes): `<one-line guess>`
-> - **Top-level dirs**: `<comma-separated, max 8>`
-> - **Last modified** (newest file under src/app/pages, ignoring node_modules): `<date>`
+> I read the codebase at `<$OLD>`. Quick identification:
+> - **Project name / package**: `<name>`
+> - **Stack**: `<framework + language + key libs>`
+> - **Apparent purpose**: `<one line>`
+> - **Top-level dirs**: `<max 8>`
+> - **Last modified**: `<date of newest source file>`
 >
 > Is this the site you want to port?
 
-Then `AskUserQuestion`:
-
-- `Yes, this is the right site — proceed to deep-read`
-- `Wrong path / wrong repo — let me give you a different one`
-- `Right path but my description is off — let me clarify`
-
-Behavior:
-- `Yes`: continue to Phase 0.3.
-- `Wrong path`: collect the corrected path via the "Other" field, re-run the resolution recipe from the **Usage** step against it, re-run 0.2 (reachable + markers), and re-run 0.2.5. Loop until the user says yes or cancels.
-- `Right path but my description is off`: take the user's correction (free text via "Other") as ground truth — if they say it's a different stack or product than you guessed (e.g., "no, this is a Django app served behind Next, not Next itself"), revise your understanding accordingly and re-show the brief identification. Only proceed to 0.3 once they confirm.
-
-This brief confirmation is mandatory. Do not skip it even if 0.2 found markers — the marker scan tells you the path is *a* codebase, not that it's *the* codebase.
+`AskUserQuestion`: `Yes — proceed to deep-read` / `Wrong path — let me give you another` / `Right path but the description is off`. Loop (re-running 0.2) until the user says yes or cancels. This step is mandatory.
 
 ### 0.3 Deep-read the old site
 
-Read enough of the old site to *describe it back accurately*. Use `Read`/`Glob`/`Grep`. Build a written summary that includes:
+Build a written summary:
 
-- **What the product is** (1–2 sentences — what does it do, for whom?).
-- **Core pages** (public + authenticated) — list each route/page and its purpose.
-- **Data model** — main entities, where they live (DB, files, third-party).
-- **Auth model** — anonymous-vs-authenticated, roles/permissions if any.
-- **Payments / monetization** — none / Stripe / other.
-- **Third-party integrations** — OAuth providers, APIs, webhooks, analytics.
-- **Public assets** — branding, logos, hero imagery, color palette, copy tone.
+- **What the product is** (1–2 sentences).
+- **Route inventory** — every route/page (public + authenticated + admin) with its purpose. Include API routes and any "odd" paths (debug pages, raw files, `.git`, `.mcp.json`, hint pages).
+- **Data model** — entities and where they live.
+- **Auth model** — anonymous / member / admin, demo accounts.
+- **Payments**, **third-party integrations**, **public assets** (branding, logos, imagery, palette, copy tone).
+- **Known weaknesses** — if the old site is a deliberately vulnerable app with a challenge roadmap, list each challenge number with its writeup path. Flags and secrets stay where they are; never copy them into source.
 
-Present this summary to the user and `AskUserQuestion`:
+Present the summary and ask: `Looks correct, draft the plan` / `I have corrections` / `Cancel port`.
 
-> "Does this summary of your old site match your intent for the port? Anything to correct or add before I draft the phase plan?"
+### 0.4 Classify every route and draft the plan
 
-Options: `Looks correct, draft the plan` / `I have corrections` / `Cancel port`.
+Apply the **port-and-strip rule** (`references/port-and-strip.md`) to every route in the inventory:
 
-If `I have corrections`, take their input as free text via the "Other" field and revise the summary; re-confirm.
+- **PORT** — a normal page: port it at the old path and look.
+- **PORT-AND-STRIP** — a legitimate page that hosts a leak or vuln: port it at the old path and look, remove the sensitive part, show a "contact support for details" placeholder, enforce auth server-side.
+- **UNPORTED (CTF scaffolding)** — pure scaffolding with no legitimate page (flags, hints, hall of fame, `.git`, `.mcp.json`, raw internal files). Becomes an exploited-only scorecard row.
+- When unsure, choose PORT-AND-STRIP.
 
-### 0.4 Draft the phase plan and write it to `docs/PORT-PLAN.md`
-
-Build the plan tailored to what you found in 0.3. Each backend page in the old site becomes its own Phase 4+ entry. Write the file using the structure below, with **every actionable task as a `- [ ]` checkbox**, so the user can see at a glance what is queued and you can check items off as you finish them.
-
-Plan-doc skeleton (write this verbatim, filling in the placeholders):
+Draft the plan using the skeleton below. Show it inline (phases + task count + the route classification table) and ask: `Approve` / `I want changes` / `Cancel`. The plan file is written in Phase 1.5, once the new project exists.
 
 ```markdown
-# Port plan: <Old site name> → this Secure Vibe Coding OS install
+# Port plan: <Old site name> → <new project name>
 
-- **Old-site path:** `<absolute path>`
-- **New-site path:** `<absolute path of this repo>`
-- **Env mode:** `<DOPPLER | LEGACY>`
+- **Old-site reference clone:** `<new project>/.old-site/` (gitignored, localhost only)
+- **New project path:** `<absolute path>`
+- **Env mode:** `DOPPLER`
 - **Created:** `<YYYY-MM-DD>`
-- **Status:** `Awaiting plan approval`
-- **Current phase:** `Phase 0 — pending approval`
+- **Status:** `Phase 1 in progress`
 
-## Old-site summary (confirmed by user in Phase 0.3)
+## Old-site summary (confirmed in Phase 0.3)
+<summary>
 
-<the summary text the user accepted>
+## Route classification (port-and-strip rule)
+| Old path | Purpose | Decision | Stripped part / reason | Server-side gate |
+|---|---|---|---|---|
 
-## Phase 1 — Homepage
-- [ ] Branch `feat/port-1-homepage` cut from latest main
-- [ ] Old-site asset inventory complete — every homepage image and copy block catalogued
-- [ ] Old-site images copied into `public/` and wired to landing components (feature illustrations, section graphics, logos, etc.)
-- [ ] `NEXT_PUBLIC_SITE_NAME` updated to the old site's product name (Doppler `dev` config in Doppler mode, `.env.local` in legacy mode; also push to Vercel envs if already deployed)
-- [ ] `app/layout.tsx` `metadata.title` set to old site's title (reuse if strong; improve if vague/keyword-stuffed)
-- [ ] `app/layout.tsx` `metadata.description` set to old site's description (the template currently mis-uses SITE_NAME as the description — replace with a real description string)
-- [ ] OG tags (`openGraph.title`, `openGraph.description`, `openGraph.images`) updated to match
-- [ ] Boilerplate references purged: `app/(landing)/hero-section.tsx` no longer reads `Build Secure Applications with <SITE_NAME>` — replaced with the old site's hero copy
-- [ ] `app/feed.xml/route.ts`, `app/(landing)/footer.tsx`, `app/(landing)/header.tsx`, `app/dashboard/app-sidebar.tsx` verified to render the new product name via `NEXT_PUBLIC_SITE_NAME`
-- [ ] Hero copy: reused from old site if strong, improved otherwise
-- [ ] **Hero banner: freshly generated 16:9 image projecting the backend UI** (per Phase 0 plan — dashboard / data / workflow this product's authenticated users will actually see). The old hero is NOT reused here — backend projection is the whole point of this image.
-- [ ] Feature section images: reused from old site
-- [ ] Every other landing image: reused from old site
-- [ ] Feature sections: copy reused verbatim from old site where strong, improved otherwise
-- [ ] Testimonials reconciled (real reused with attribution / removed / clearly placeholder)
-- [ ] FAQs reused from old-site content (light copy edits OK; do not invent)
-- [ ] CTAs point to existing routes
-- [ ] `npx tsc --noEmit` green
-- [ ] User accepted: <pending>
-
-## Phase 2 — Blog
-- [ ] Branch `feat/port-2-blog` cut from latest main
-- [ ] Removed `content/blog/getting-started-with-secure-vibe-coding.mdx`
-- [ ] Removed `content/blog/llm-seo-optimization-guide.mdx`
-- [ ] Removed `content/blog/security-best-practices-for-saas.mdx`
-- [ ] Removed orphaned banner images under `public/blog/images/`
-- [ ] User approved 10-topic list
-- [ ] Post 1 created (<topic>)
-- [ ] Post 2 created (<topic>)
-- [ ] Post 3 created (<topic>)
-- [ ] Post 4 created (<topic>)
-- [ ] Post 5 created (<topic>)
-- [ ] Post 6 created (<topic>)
-- [ ] Post 7 created (<topic>)
-- [ ] Post 8 created (<topic>)
-- [ ] Post 9 created (<topic>)
-- [ ] Post 10 created (<topic>)
-- [ ] `npx tsc --noEmit` green
-- [ ] User accepted: <pending>
-
-## Phase 3 — Dashboard relevance
-- [ ] Branch `feat/port-3-dashboard` cut from latest main
-- [ ] `section-cards.tsx` metric labels/icons updated
-- [ ] `chart-area-interactive.tsx` axis/series labels updated
-- [ ] `data.json` rows reshaped to old-site primary entity
-- [ ] `data-table.tsx` columns reshaped to new schema
-- [ ] Security dashboard untouched (verified)
-- [ ] `convex/schema.ts` untouched (verified)
-- [ ] `npx tsc --noEmit` green
-- [ ] User accepted: <pending>
-
-## Phase 4+ — Backend pages
-<one subsection per old-site backend page; each with checkboxes for branch, inventory, schema additions, queries/mutations, page UI, validation, rate limiting, CSRF (if applicable), error handling, security logging, tests, user accept>
+## Phase 1 — Independent clone
+- [ ] New project dir cloned from latest OS main
+- [ ] `origin` = new PRIVATE repo; `upstream` push disabled
+- [ ] Old site copied to `.old-site/` and gitignored / lint-ignored / type-check-excluded
+- [ ] Committed
+## Phase 2 — /install (Doppler, minimal modules)
+- [ ] /install complete, `.doppler.yaml` present, modules = minimal (+ only what the old site needs)
+- [ ] Committed
+## Phase 3 — Build in layers
+- [ ] 3a Data layer (Convex schema, queries, mutations, seed) — committed
+- [ ] 3b Store shell / homepage — committed
+- [ ] 3c Auth + profile (demo users seeded, demo flag) — committed
+- [ ] 3d Admin / live views — committed
+- [ ] 3e Shopping (cart, checkout, orders) — committed
+- [ ] 3f Admin documents — committed
+## Phase 4 — Parity (desktop + mobile, ≤1% diff)
+- [ ] Parity harness + mask map
+- [ ] Every ported page and state ≤1% at both widths
+- [ ] Evidence gallery generated
+## Phase 5 — Two-site attack suite
+- [ ] One script, TARGET=old|new, one test per challenge
+- [ ] TARGET=old: every challenge EXPLOITED
+- [ ] TARGET=new: every challenge BLOCKED, control file cited
+- [ ] Leak-hunt test green
+## Phase 6 — Security assessment + scorecard
+- [ ] /security-assessment run; all medium+ findings fixed
+- [ ] docs/port/SCORECARD.md written
+## Phase 7 — Port-and-strip audit
+- [ ] Every PORT-AND-STRIP route served at the old path, stripped, gated server-side
+## Phase 8 — DEVIATIONS.md
+- [ ] docs/port/DEVIATIONS.md written
+## Phase 9 — Bonus checks (existing OS tooling only)
+- [ ] pq-check: old baseline FAILS, new site PASSES
+## Phase 10 — Final local gate → one push → CI → /deploy-to-dev (preview)
+- [ ] build / lint / typecheck / unit tests green
+- [ ] attack suite / parity (both widths) / leak-hunt green
+- [ ] ONE push + ONE PR
+- [ ] CI green (TODO: final CI specifics pending)
+- [ ] /deploy-to-dev preview verified (TODO: final deploy-to-dev specifics pending)
 
 ## Deviations log
-<every time the user approves an insecure-by-default choice, append a row: date, what, why, mitigation>
+<date, what, why, mitigation — every user-approved deviation>
 
 ## Notes for resume
-<short pointer to the next unchecked item, kept updated at end of every phase>
+<pointer to the next unchecked item; skipped sub-steps>
 ```
-
-After writing the file, summarize the plan inline in chat (top-level phases + total task count) and `AskUserQuestion`:
-
-> "I've written the full port plan to `docs/PORT-PLAN.md`. Please review it. Approve to start Phase 1, request changes, or cancel."
-
-Options: `Approve and start Phase 1` / `I want changes to the plan` / `Cancel`.
-
-- If `I want changes to the plan`: collect the user's edits via "Other", apply them by editing `docs/PORT-PLAN.md` (Edit tool, do not rewrite the file), then re-confirm. Loop until approved.
-- If `Cancel`: stop and leave the plan file in place so they can resume later.
-- Only on `Approve and start Phase 1` do you proceed to Phase 1 work. Update the plan's `Status:` to `Phase 1 in progress` and `Current phase:` to `Phase 1 — Homepage` before doing anything else.
 
 ---
 
-## Phase completion protocol (apply to every phase, 1 through N)
+## Phase 1 — Independent clone
 
-This protocol is mandatory. Do **not** skip steps and do **not** start the next phase without it.
+Goal: a new project that cannot accidentally push to the template, with the old site available as a local-only reference.
 
-1. **Open the phase**: read `docs/PORT-PLAN.md`, find the next phase whose tasks aren't all checked, update `Status:` and `Current phase:` to reflect that phase is in progress, list the open `- [ ]` items in chat.
-2. **Execute one task at a time**: after each task completes, update its checkbox to `- [x] <task> (<YYYY-MM-DD>)` in `docs/PORT-PLAN.md` using the Edit tool. Do not batch checkbox updates — flip them as you go so a session restart sees accurate progress.
-3. **Phase build/verify**: run `npx tsc --noEmit` (and `npx convex dev --once --typecheck=enable` for Convex changes). Fix anything red before moving on. Check the corresponding plan items.
-4. **User test gate**: at the end of every phase, before opening the PR, `AskUserQuestion`:
+1. **Clone the latest OS** into a new project directory the user names (sibling of the template clone, not inside it):
+   ```bash
+   git clone https://github.com/harperaa/secure-vibe-coding-OS.git <new-project-dir>
+   ```
+2. **Rewire remotes.** Ask the user to create a new **PRIVATE** GitHub repo (or create it with `gh repo create <name> --private` on their confirmation). Then:
+   ```bash
+   git remote rename origin upstream
+   git remote set-url --push upstream DISABLED   # template push is impossible
+   git remote add origin <new private repo URL>
+   git remote -v                                  # verify: upstream push = DISABLED
+   ```
+   Do not push yet (core principle).
+3. **Reference clone of the old site.** Copy (or `git clone`) `$OLD` into `<new project>/.old-site/`, then exclude it everywhere it could leak:
+   - `.gitignore`: `/.old-site/`
+   - `tsconfig.json` `exclude`, ESLint ignores, and `.vercelignore` — so it is never type-checked, linted, bundled or deployed.
+   - Run it on `localhost` only, with its own instructions, from a script file under `scripts/port/`.
+4. **Continue in the new project.** Tell the user to open Claude Code in the new project directory and re-run `/port-old-site .old-site` — the resume check will find the plan.
+5. **Write `docs/PORT-PLAN.md`** (approved skeleton from 0.4) in the new project, check off Phase 1, and `/commit` (`chore: start port of <old site>`).
 
-   > "Phase `<N>` (`<name>`) is implemented and typechecks clean. Please test it locally (homepage in browser / blog index / dashboard / etc.) and tell me whether it's accepted."
+## Phase 2 — `/install` (Doppler, minimal modules)
 
-   Options:
-   - `Accepted, proceed to PR and next phase`
-   - `Needs changes — I have feedback`
-   - `Pause here, I'll come back later`
-
-   - On `Accepted`: flip the phase's `User accepted: <pending>` line to `User accepted: <YYYY-MM-DD>`, run `/commit` then `/create-pull-request`, then continue to the next phase by re-entering this protocol at step 1.
-   - On `Needs changes`: take the feedback (free text via "Other"), apply edits, re-run typecheck, re-ask the test gate. Do NOT mark the phase accepted.
-   - On `Pause`: update `Status:` in the plan to `Paused at end of Phase <N>` and `Notes for resume` to point at the first unchecked item of Phase `<N+1>`. Stop the command. The user will re-run `/port-old-site <path>` later — the resume check at the top of this command will find the plan and pick up where they left off.
-5. **Never proceed to phase `N+1` without an explicit "Accepted" answer for phase `N`.**
-
----
-
-## Phase 1 — Homepage port
-
-Goal: replace the new repo's landing page so that it is *fully relevant to the old site's product*. **Reuse the old site's images and copy** for the bulk of the page (feature sections, illustrations, testimonials, FAQs). The **hero banner is the one exception** — it is freshly generated to project the backend UI this product's authenticated users will see (per the Phase 0 plan), since the old site's hero typically advertises the marketing brand, not the application backend.
-
-### 1.1 Branch
+Run `/install` in the new project. Choose **Doppler** mode and the **minimal** module set; add a module (`/add-module`) only when the old site has that surface (e.g. `blog` only if the old site had a blog). Verify:
 
 ```bash
-git checkout main && git pull
-git checkout -b feat/port-1-homepage
+test -f .doppler.yaml && echo DOPPLER
+node scripts/modules.mjs status
 ```
 
-### 1.2 Inventory old-site assets
+Check off and commit.
 
-Before touching any landing component, walk the old site and catalogue:
+## Phase 3 — Build in layers (commit each layer)
 
-- **Images**: hero, feature illustrations, section graphics, logos, OG/social images. Note path on disk (or URL if remote), dimensions, and intended placement.
-- **Copy**: hero headline + subhead, feature section titles + body copy, testimonials (with attribution), FAQ Q+A pairs, CTA text, footer text.
-- **Brand**: color palette / typography hints — to keep the regenerated hero stylistically aligned.
+Build in this order. Each layer ends with `npm run typecheck`, `npx convex dev --once --typecheck=enable 2>&1 | tail -20` when Convex changed, `/commit`, and a checked box. Adapt the layer names to the old site's domain; this order is the default for a store-type app.
 
-Write the inventory into the plan (`docs/PORT-PLAN.md`) under Phase 1 so the user can review what's being carried over.
+1. **Data layer (Convex)** — entities from 0.3 in `convex/schema.ts` with indexes matching the old access patterns; queries/mutations with `v.*` validators, identity checks and per-row authorization (`node scripts/check-convex-auth.mjs` must pass); a seed for parity data. Seed data must be deterministic so parity screenshots are stable.
+2. **Store shell / homepage** — layout, header, footer, homepage at the old paths and look.
+   - Reuse the old site's copy and images (local files under `public/`, no new external image domains).
+   - `NEXT_PUBLIC_SITE_NAME` set in Doppler `dev`; `app/layout.tsx` metadata from the old site's title/description.
+   - **Hero image**: reuse the old hero for parity. Generate a new one only if the user asks — then use `node scripts/generate-image.js "<prompt>" "public/landing/hero.jpg" --aspect-ratio 16:9` (wrapped in `doppler run --`); for a missing `GEMINI_API_KEY` follow the flow in `.claude/commands/create-blog.md`.
+   - **Blog**: only if the old site had one — install the `blog` module and port its posts; use `/create-blog` for any new posts the user asks for. Restrict MDX to whitelisted components; frontmatter images local only.
+3. **Auth + profile** — Clerk sign-in at the old login path and look, profile page, demo flag + login demo box, demo users seeded via the Clerk API. Read `references/clerk-dev-gotchas.md` first: HIBP and client trust will block seeded users otherwise.
+4. **Admin / live** — admin views behind `checkIsAdmin` (server-side), live data via Convex subscriptions.
+5. **Shopping** — catalog, cart, checkout, orders; prices and totals computed server-side; rate limits on mutations a user can spam.
+6. **Admin documents** — document views at the old paths; port-and-strip any document that leaked data.
 
-### 1.3 Files in scope
+Cross-cutting, whenever you see it in the old site:
+- Secrets in client env vars → server-side only; never copy a public exposure.
+- Stored passwords / custom auth → don't port; Clerk.
+- `dangerouslySetInnerHTML` on user content → sanitize (`input-validation`).
+- String-built SQL → Convex queries.
+- Background workers / cron → Convex scheduled functions or Vercel Schedules.
+- Blob/S3 storage → Convex file storage or Vercel Blob, private by default.
+- Data migration → only from an export file the user places under a gitignored path; never connect to the old DB with live credentials pasted into chat.
 
-- **Site name (env var)** — `NEXT_PUBLIC_SITE_NAME`. Set during `/install`, read in 6+ places. Update first via the env layer:
-  - **Doppler mode**: `doppler secrets set NEXT_PUBLIC_SITE_NAME=<old-site-product-name> --config dev`. If the app is already deployed, also push to Vercel envs (the prebuild fetches at build time so the new name lands on next deploy).
-  - **Legacy mode**: edit the `NEXT_PUBLIC_SITE_NAME=` line in `.env.local`.
-  - Restart the dev server (user does this — you do not start it) so Next.js inlines the new value.
-- `app/layout.tsx` — set `metadata.title` and `metadata.description` to literals derived from the old site. The template currently has `description: process.env.NEXT_PUBLIC_SITE_NAME || "..."` — that's a bug (description ≠ name). Replace with the old site's actual description (or improved if weak). Also update `openGraph.title`, `openGraph.description`, and `openGraph.images` (point at `public/landing/hero.jpg` once generated).
-- `app/(landing)/page.tsx` and every component it imports from `app/(landing)/` (hero, features, testimonials, FAQs, CTA, footer text, etc.).
-- `app/(landing)/hero-section.tsx` — the boilerplate reads `Build Secure Applications with {NEXT_PUBLIC_SITE_NAME}`. Replace the entire headline with the old site's hero copy. The "Build Secure Applications with X" prefix must go for a ported product.
-- `app/(landing)/header.tsx`, `app/(landing)/footer.tsx`, `app/dashboard/app-sidebar.tsx`, `app/feed.xml/route.ts` — these read `NEXT_PUBLIC_SITE_NAME` and will pick up the new name automatically once the env var is updated and the app is rebuilt. Verify visually after restart — do not edit them unless something is hardcoded.
-- Old-site images: copy them into `public/` (e.g., `public/landing/<name>.jpg`) and rewire the imports in the landing components. Local files only — don't add new external image domains to `next.config` without explicit user approval (see security checks in 1.6).
-- Hero image only: freshly generated via `scripts/generate-image.js` (see 1.4). Save to `public/landing/hero.jpg` (or similar) and import from the hero component.
+## Phase 4 — Parity tooling
 
-### 1.4 Hero banner — generate fresh, project the backend UI
+Follow `references/parity.md`: Playwright + pixelmatch, **desktop AND mobile**, **≤1% pixel diff** per page and state, masking volatile regions (dates, build id) and the branding deviation, and an evidence gallery. Target: every ported page and state matches at both widths. Fix the new site, not the threshold. Commit the harness (not the screenshots).
 
-The hero is the one image that must be regenerated. The old site's hero almost certainly advertises a marketing brand, not the application backend the new site puts behind auth — so reusing it would mis-set expectations. Generate a new 16:9 hero that:
+## Phase 5 — Two-site attack/evidence suite
 
-- (a) Is visually relevant to the old site's product domain, and
-- (b) **Projects what the backend of the application can look like** — suggest the dashboard / data / workflow / map / chart / queue / table that authenticated users will see (pull these specifics from the Phase 0 plan).
+Follow `references/attack-suite.md`: **one** script, `TARGET=old|new` picks the site; each challenge is one test, named by challenge number and linked to its roadmap writeup, that EXPLOITS the old site (quoting the flag, leak or abuse in the local evidence output) and is BLOCKED on the new site (403/404/429/validation error) with the control file cited. Flags live only in `docs/`. The leak-hunt test asserts no flags or secrets in source, bundle or HTTP responses. Commit.
 
-Prompt template (fill in from the plan):
+## Phase 6 — Security assessment + scorecard
+
+1. Run `/security-assessment`. Fix **every finding of medium severity or higher**; re-run until clean. Record any accepted low findings in the plan.
+2. Write `docs/port/SCORECARD.md` from `references/scorecard.md`: one row per challenge, old EXPLOITED vs new BLOCKED. Rows that can't run over HTTP read "per roadmap writeup" and cite the code control.
+3. Commit.
+
+## Phase 7 — Port-and-strip audit
+
+Re-walk the route classification table. For every PORT-AND-STRIP route, confirm: served at the old path with the old look, sensitive part removed, "contact support for details" placeholder present, auth enforced **server-side** (not just hidden in the UI), and an attack-suite test covers it. UNPORTED rows appear in the scorecard as exploited-only. Commit any fixes.
+
+## Phase 8 — DEVIATIONS.md
+
+Write `docs/port/DEVIATIONS.md` from `references/deviations-template.md`: the branding deviation plus every **security-positive** deviation (e.g. an admin-only monitoring/SIEM page at the old path behind a server-side admin gate; admin SSO + MFA). Each row: old behavior, new behavior, why, control file, evidence. Commit.
+
+## Phase 9 — Bonus checks (reuse existing OS tooling)
+
+Never write a parallel tool. Use what ships:
+
+- **Hybrid post-quantum key exchange (X25519MLKEM768)** — `scripts/pq-check.mjs`, documented in `docs/security/POST-QUANTUM.md`:
+  ```bash
+  node scripts/pq-check.mjs --site <old-site HTTPS baseline URL> --json   # expect exit 1: classical-only, FAIL
+  node scripts/pq-check.mjs --site <new-site URL> --json                  # expect exit 0: X25519MLKEM768, PASS
+  ```
+  Run on Node 24.19+ (older 24.x shows `??`). If the old site has no HTTPS endpoint at all, its row reads "no TLS — FAIL". The new-site measurement needs a deployed URL, so its PASS row is filled in after Phase 10's `/deploy-to-dev` (which runs `pq-check` itself). Put both results in the scorecard's bonus section.
+- Other bonus rows reuse shipped checks the same way: `node scripts/check-convex-auth.mjs`, `node scripts/audit-gate.mjs`, the security dashboard. Reference them by path.
+
+Commit.
+
+## Phase 10 — Final LOCAL gate → one push → CI → `/deploy-to-dev` (preview)
+
+### 10.1 Local gate — everything must pass before any push
 
 ```bash
-# Doppler mode
-doppler run -- node scripts/generate-image.js "<product domain> dashboard hero — <specific backend artifact, e.g., 'analytics overview with KPI cards and time-series chart'>, modern UI, 16:9, no text in image, <brand-aligned style>" "public/landing/hero.jpg" --aspect-ratio 16:9
-# Legacy mode
-node scripts/generate-image.js "<...same prompt...>" "public/landing/hero.jpg" --aspect-ratio 16:9
+npm run build          # via doppler run -- in Doppler mode
+npm run lint
+npm run typecheck
+npm test
+npx convex dev --once --typecheck=enable 2>&1 | tail -20
+node scripts/check-convex-auth.mjs
+# attack suite, both targets (old on localhost only), parity at both widths, leak-hunt:
+# run the commands recorded in references/attack-suite.md and references/parity.md
 ```
 
-If the script reports `GEMINI_API_KEY is not set`, follow the missing-key flow documented in `.claude/commands/create-blog.md` (offer "I'll add it" or "I'll paste it here, you handle it" — never echo the key back in chat).
+Any red → fix locally, commit, re-run the whole gate. Do not push a "fix CI" series.
 
-### 1.5 Copy & section content — reuse first, improve where weak
+### 10.2 One push, one PR
 
-For everything below the hero, the directive is **reuse**:
+Push the port branch once and open **one** PR to `main` of the new private repo (`/create-pull-request`). Attach the parity gallery, attack-suite summary (no flag values in the PR body — link `docs/port/SCORECARD.md` instead) and DEVIATIONS.md.
 
-- **Feature sections**: copy verbatim from the old site's actual sections (titles + body copy). Improve only if a block is genuinely weak — vague, broken, or full of dead-link CTAs. Do not invent capabilities the old site doesn't advertise.
-- **Testimonials**: if the old site has real testimonials with attribution, reuse them as-is. If they're stock/placeholder, either remove the section or mark it clearly as a placeholder.
-- **FAQs**: pull from the old site's actual FAQ / docs / support content. Light copy edits are fine; do not invent Q+A.
-- **Hero copy** (headline + subhead): reuse the old site's value prop verbatim if strong. If it's weak, improve it using the Phase 0.3 summary the user accepted.
-- **CTAs**: point to routes that exist on the new site (sign-in, dashboard, contact). If a route doesn't exist yet, use `#` and add a note in the PR.
+### 10.3 CI
 
-### 1.6 Security checks for Phase 1
+- Jobs that need **no secrets**: lint, typecheck, unit tests, `security` (audit gate, Convex auth gate), Semgrep, detect-secrets.
+- Jobs that need **`DOPPLER_TOKEN`** (repo Actions secret): `build`, and any HTTP test job (attack suite `TARGET=new`, leak-hunt over HTTP). Gate those steps on the secret (`if: env.DOPPLER_TOKEN != ''`) so forks and Dependabot skip instead of failing.
+- `TARGET=old` and parity never run in CI: the old site is local-only. Their results travel as PR evidence.
 
-Even on a content-only homepage, watch for:
-- **No raw HTML from the old site** — if you copy copy or markup, sanitize. If you must render HTML, use a vetted sanitizer (see `input-validation`).
-- **Image hosting**: keep images local in `public/`. Don't add new external image domains to `next.config` without explicit user approval.
-- **External scripts** (analytics, chat widgets, embeds): default = don't add them. If the user requests one, route through `security-headers` (CSP) and `dependency-security` first.
-- **Metadata leaks**: don't include internal URLs, staging hosts, or admin emails in `<meta>`.
+> **TODO: final CI + deploy-to-dev specifics pending** — job names, the exact HTTP-test job definition and its secret wiring will be folded in from the RealSec port once its CI stage completes.
 
-### 1.7 Verify and PR
+### 10.4 `/deploy-to-dev` — preview only
 
-```bash
-npx tsc --noEmit
-```
+Run `/deploy-to-dev` (dev Clerk + dev Convex keys, Doppler `dev` config). It must produce a **preview** deployment; never `/deploy-to-prod`, never `prd` keys. Then run `pq-check` against the preview URL (Phase 9) and the attack suite with `TARGET=new` against the preview.
 
-Then ask the user (per CLAUDE.md, you do not start the dev server) to run `npm run dev:doppler` (Doppler) or `npm run dev` (legacy) and visually confirm the homepage. After they confirm, run `/commit` then `/create-pull-request`.
+> **TODO: final CI + deploy-to-dev specifics pending** — including how the preview-only rule is reconciled with `/deploy-to-dev`'s current use of Vercel's production target on the dev-keyed project, and the protected-preview access step for HTTP tests.
 
----
+### 10.5 Wrap up
 
-## Phase 2 — Blog content port
-
-Goal: remove the 3 placeholder posts and replace with 10 articles relevant to the old site's product.
-
-### 2.1 Branch
-
-```bash
-git checkout main && git pull
-git checkout -b feat/port-2-blog
-```
-
-### 2.2 Remove placeholders
-
-The placeholders live in `content/blog/`:
-- `getting-started-with-secure-vibe-coding.mdx`
-- `llm-seo-optimization-guide.mdx`
-- `security-best-practices-for-saas.mdx`
-
-Delete those three files and any images they reference under `public/blog/images/` that are no longer used.
-
-### 2.3 Generate 10 new posts via `/create-blog`
-
-Propose a list of 10 topics derived from the old site's product domain. Examples of topic angles to pull from:
-- The product's core problem and how to solve it (top-of-funnel, SEO).
-- The product's primary features, one per post.
-- Industry / domain context that would attract the product's target users.
-- Comparison / "vs." posts (only if accurate — never invent competitive claims).
-- Migration / how-to guides specific to the product.
-
-Present the 10-topic list and `AskUserQuestion` for approval / edits before generating.
-
-For each approved topic, invoke the create-blog skill:
-
-```
-Skill: create-blog with arg "<topic>"
-```
-
-Each post will produce a banner image via `scripts/generate-image.js`. Do **not** regenerate or alter any post that the user has already accepted; treat each blog as atomic.
-
-### 2.4 Security checks for Phase 2
-
-- MDX content can execute components — restrict imports in posts to the existing whitelisted MDX components (see `app/blog/components/`). Do not enable arbitrary component imports.
-- Frontmatter `image:` paths must be local under `public/blog/images/`. Reject external URLs.
-- If a topic touches code samples, verify samples don't include real secrets or insecure patterns (see `security-awareness/injection-vulnerabilities`).
-
-### 2.5 Verify and PR
-
-`npx tsc --noEmit`, ask the user to view `/blog` in dev, then `/commit` and `/create-pull-request`.
-
----
-
-## Phase 3 — Dashboard relevance
-
-Goal: keep the new repo's dashboard layout/format intact, but change *what is shown* so it is meaningful to the old site's domain. Do **not** restructure the dashboard or change its routing/auth model in this phase.
-
-### 3.1 Branch
-
-```bash
-git checkout main && git pull
-git checkout -b feat/port-3-dashboard
-```
-
-### 3.2 Files in scope
-
-- `app/dashboard/page.tsx` — top-level layout stays; section composition can change.
-- `app/dashboard/section-cards.tsx` — card metrics: change labels, units, icons to match the old site's domain (e.g., "Active Customers", "Open Tickets", "Inventory On Hand"). Use placeholder numbers for now and clearly mark them as such.
-- `app/dashboard/chart-area-interactive.tsx` — change axis labels, series names, and legend to the old site's domain. Keep the chart shape; do not wire to real data yet.
-- `app/dashboard/data.json` — replace seed rows with rows whose schema matches the old site's primary entity (e.g., Orders, Patients, Projects). Keep field count similar so the existing `data-table.tsx` columns work.
-- `app/dashboard/data-table.tsx` — adjust column headers and accessor keys to match the new `data.json` schema.
-- `components/section-cards.tsx` icons (lucide / tabler) — pick icons that match the new domain.
-
-### 3.3 Hard constraints for Phase 3
-
-- **Do NOT** modify `app/dashboard/security/` or `app/dashboard/app-sidebar.tsx` admin gating logic. Security dashboard stays as-is.
-- **Do NOT** change Convex schemas (`convex/schema.ts`) yet — Phase 4+ phases handle real entities.
-- **Do NOT** add new API routes or Convex queries in this phase. Keep it presentational.
-
-### 3.4 Security checks for Phase 3
-
-- Confirm any new copy/labels do not leak admin-only terminology to non-admin users (review `app-sidebar.tsx` admin gates remain intact).
-- Re-read `auth-security` to confirm the admin-vs-member split still matches the old site's role model. If the old site has roles beyond admin/member, defer that to a later phase and note it.
-
-### 3.5 Verify and PR
-
-`npx tsc --noEmit`, user views `/dashboard`, `/commit`, `/create-pull-request`.
-
----
-
-## Phase 4+ — One backend page per phase
-
-For each authenticated/backend page identified in Phase 0.3, run a dedicated phase. Order them by dependency (entities that other pages reference go first).
-
-### Per-page phase template
-
-Before starting each phase, present the page's plan and `AskUserQuestion` for approval.
-
-#### A. Branch
-
-```bash
-git checkout main && git pull
-git checkout -b feat/port-<N>-<page-slug>
-```
-
-#### B. Inventory the old page
-
-Read the old site's implementation of this page. Document:
-- Inputs (URL params, query string, form fields, file uploads).
-- Auth (anonymous, member, admin) and any per-row authorization.
-- Reads (which DB tables / external APIs).
-- Writes (mutations, side effects, emails, payments, webhooks).
-- Validation and error handling.
-- Rate limits, CSRF tokens, idempotency.
-
-#### C. Map to this stack
-
-- **Routing**: a new file under `app/dashboard/<slug>/page.tsx` (or a public route under `app/<slug>/page.tsx` if it was unauthenticated). Match the old slug if SEO-relevant.
-- **Server logic**: Convex queries/mutations under `convex/<entity>.ts`. Never use `fetch` to call external APIs from a client component for sensitive operations — proxy through Convex actions or a Next.js Route Handler.
-- **Schema**: extend `convex/schema.ts` with the entity. Add indexes that match the old site's access patterns.
-- **Auth**: use `useQuery(api.users.checkIsAdmin)` and existing Clerk gates. For per-row authorization, read `auth-security`.
-- **Validation**: every mutation argument validated via Convex `v.*` validators **and** server-side business-rule checks (see `input-validation`). Never trust the client.
-- **Rate limiting**: any mutation that can be triggered repeatedly (search, contact, AI prompts, login adjacent) gets rate-limited per `rate-limiting`.
-- **CSRF**: any non-Convex POST endpoint must use the project's CSRF helper (see `csrf-protection`). Convex mutations are CSRF-safe by design — do not introduce parallel REST endpoints.
-- **Error handling**: never echo raw error messages to the client (see `error-handling`). Return structured, non-leaky errors.
-- **Logging**: log auth-relevant events to `securityEvents` (see `convex/security.ts`).
-
-#### D. UI
-
-- Reuse existing shadcn/ui primitives in `components/ui/` and the dashboard layout.
-- Don't add new UI libraries without `dependency-security` review.
-- All forms use server-side validation; client validation is UX-only.
-
-#### E. Tests
-
-Add at minimum one happy-path and one auth-failure test using the patterns in `security-testing`.
-
-#### F. Migration of data (if applicable)
-
-If the user wants existing data migrated:
-- **STOP and confirm** the source DB credentials path. Never paste live credentials into chat.
-- Write a one-shot migration as a Convex action that reads from a temporary export file (CSV / JSON) the user places under a gitignored path. Do not connect to the old DB directly from this repo without a written, time-boxed credential and explicit approval.
-
-#### G. Verify and PR
-
-`npx tsc --noEmit`, user verifies in dev, `/commit`, `/create-pull-request`.
-
----
-
-## Cross-cutting "do this if you see it" list
-
-- **The old site has client-side env vars with secrets** (e.g., `NEXT_PUBLIC_*` containing API keys that should be private): treat as a finding. Move to server-side; never copy a public exposure.
-- **The old site stores passwords directly**: do not port the auth code. Use Clerk; document this as a security improvement.
-- **The old site uses `dangerouslySetInnerHTML` on user content**: refuse to port verbatim. Sanitize via the input-validation skill.
-- **The old site uses raw SQL with string concatenation**: re-implement as Convex queries (no SQL surface). Note as a security improvement.
-- **The old site runs a long-lived background worker / cron**: map to a Convex scheduled action or a Vercel Cron, not a separate Node process.
-- **The old site has S3 / blob storage**: map to Vercel Blob or Convex file storage. Default new buckets to private; only the user can flip to public after explicit confirmation.
+Mark the plan `Status: Complete`, then run `/retrospective` to capture new lessons.
 
 ---
 
 ## When you're unsure
 
-Stop. `AskUserQuestion`. The right answer to "should I keep the old site's auth check?" or "should I copy this middleware?" is almost always **no, re-implement on this stack** — but ask before deviating from a literal port of business logic.
+Stop. `AskUserQuestion`. "Should I keep the old site's auth check / middleware?" is almost always **no — re-implement on this stack**. "Should I drop this leaky page?" is almost always **no — port-and-strip it**.
