@@ -1,5 +1,5 @@
 ---
-name: port-old-site-playbooks
+name: port-old-site
 description: Playbooks for /port-old-site — visual parity between the old and new site (Playwright screenshots + pixelmatch, desktop and mobile, ≤1% diff, masked volatile regions, screenshot gallery) and running the same security checks against the old and the new site (headers, access control, input validation, rate limiting, secrets/leak scan, /security-assessment). Use while running /port-old-site, or when proving a ported site looks the same and is more secure.
 ---
 

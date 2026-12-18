@@ -104,7 +104,7 @@ node scripts/port/security-checks.mjs http://localhost:3000 --label new
 
 ## Related Skills
 
-- `port-old-site-playbooks` (`.claude/skills/port-old-site/`)
+- `port-old-site` playbooks skill (`.claude/skills/port-old-site/`)
 - `security-testing`, `security-headers`, `auth-security`, `rate-limiting`, `input-validation`, `csrf-protection` (`.claude/skills/security/`)
 
 ## When to Use This Skill
