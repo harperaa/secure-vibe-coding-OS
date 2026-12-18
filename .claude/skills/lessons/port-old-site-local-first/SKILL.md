@@ -96,6 +96,7 @@ Follow `/port-old-site`. The final local gate, in order:
 doppler run -- npm run build        # legacy mode: npm run build
 npm run lint && npm run typecheck && npm test
 npx convex dev --once --typecheck=enable 2>&1 | tail -20
+doppler run -- npm start           # serve the production build (background) for the checks below
 node scripts/port/parity.mjs
 node scripts/port/security-checks.mjs http://localhost:3000 --label new
 # then: push once → CI → /deploy-to-dev
