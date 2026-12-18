@@ -340,7 +340,7 @@ Every phase commits here. Make sure `test-results/` is in `.gitignore` (add it i
 
 Take the "before" picture now, before any page changes, so parity and security have a fixed reference.
 
-1. **Run the old site locally.** Start it from `$OLD` with its own dev/start script (install its deps there, in its own directory), on a port that doesn't clash with the new site (3000). Never copy it into this repo, never commit it, never deploy it. If it can't run locally, use its live URL **only with the site owner's permission**; record who gave it and when in `test-results/port/permission.md` (local, gitignored) and only the date in the plan.
+1. **Run the old site locally.** Start it from `$OLD` with its own dev/start script (install its deps there, in its own directory), on a port that doesn't clash with the new site (3000). Never copy it into this repo, never commit it, never deploy it. If it can't run locally, use its live URL **only with the site owner's permission**. The security checks actively probe auth, CSRF, rate limits and input handling, so getting that permission is the user's legal responsibility; you can't verify it, so ask the user to confirm it explicitly and stop if they can't; record who gave it and when in `test-results/port/permission.md` (local, gitignored) and only the date in the plan.
 2. **Screenshot it** at desktop and mobile for every page and state in the parity matrix (`references/parity.md` → "What to shoot"). Store under `test-results/port/parity/old/`.
 3. **Run the security checks against it** (`references/security-testing.md`) and record the old-site column of the summary table (detail stays in `test-results/port/security/`). Findings here feed **Never port these** and the Deviations log.
 
