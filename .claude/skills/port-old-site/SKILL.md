@@ -1,43 +1,32 @@
 ---
 name: port-old-site-playbooks
-description: Playbooks for /port-old-site — visual parity (Playwright + pixelmatch, desktop and mobile, ≤1% diff), the two-site attack suite (one script, TARGET=old|new, EXPLOITED vs BLOCKED per challenge, leak-hunt), the old-vs-new security scorecard, the port-and-strip rule for leaky routes, and the DEVIATIONS.md template. Use while running /port-old-site, or when porting a deliberately vulnerable or legacy site onto Secure Vibe Coding OS.
+description: Playbooks for /port-old-site — visual parity between the old and new site (Playwright screenshots + pixelmatch, desktop and mobile, ≤1% diff, masked volatile regions, screenshot gallery) and running the same security checks against the old and the new site (headers, access control, input validation, rate limiting, secrets/leak scan, /security-assessment). Use while running /port-old-site, or when proving a ported site looks the same and is more secure.
 ---
 
 # Port-old-site playbooks
 
-`/port-old-site` (`.claude/commands/port-old-site.md`) drives the port phase by phase. This skill holds the reference material it points to. Read the matching file when you reach its phase; don't load them all up front.
+`/port-old-site` (`.claude/commands/port-old-site.md`) drives the port. It runs after `/install` and before `/deploy-to-dev`, entirely on the local machine, with one milestone commit per phase on one working branch. This skill holds the two playbooks it points to. Read each when you reach its phase.
 
-| File | Phase | What it gives you |
+| File | When | What it gives you |
 |---|---|---|
-| [references/port-and-strip.md](references/port-and-strip.md) | 0.4, 7 | The decision rule: PORT, PORT-AND-STRIP or UNPORTED for every old route |
-| [references/parity.md](references/parity.md) | 4 | Playwright + pixelmatch harness design, masking, evidence gallery |
-| [references/attack-suite.md](references/attack-suite.md) | 5 | One-script, two-target attack suite and the leak-hunt test |
-| [references/scorecard.md](references/scorecard.md) | 6 | `docs/port/SCORECARD.md` template |
-| [references/deviations-template.md](references/deviations-template.md) | 8 | `docs/port/DEVIATIONS.md` template |
+| [references/parity.md](references/parity.md) | Baseline (old screenshots), then the parity phase | Screenshot matrix, stabilizing, masking, pixel diff, gallery |
+| [references/security-testing.md](references/security-testing.md) | Baseline (old site), then the security phase (new site) | The checks to run against both sites and how to report them |
 
-Past run: `.claude/skills/lessons/port-old-site-realsec/SKILL.md` (what worked, what failed).
+Lessons from earlier ports: `.claude/skills/lessons/port-old-site-local-first/SKILL.md`.
 
-## The model in one screen
+## Shared conventions
 
-1. **Independent clone.** New project dir from the latest OS; `origin` = new private repo; `upstream` push disabled. The old site is a gitignored, localhost-only reference clone in `.old-site/`.
-2. **`/install`** with Doppler and minimal modules.
-3. **Layers, one commit each:** data (Convex) → shell/homepage → auth + profile → admin views → core user flows → remaining pages.
-4. **Parity** at desktop and mobile, ≤1% diff, masked, with a gallery.
-5. **Attack suite:** one script, `TARGET` picks the site; old = EXPLOITED, new = BLOCKED.
-6. **`/security-assessment`**: fix medium+, write the scorecard.
-7. **Port-and-strip** audit.
-8. **DEVIATIONS.md**: security-positive deviations + branding.
-9. **Bonus checks** with shipped tools only (`scripts/pq-check.mjs`).
-10. **Local gate → one push → CI → `/deploy-to-dev`.** After CI is green, run /deploy-to-dev as it works today (the dev-keyed Vercel project with dev Clerk/Convex/Doppler keys). Never deploy a port to the real production site, production keys or a production domain; /deploy-to-prod is out of scope for a port and needs the owner. (Final CI/deploy specifics: pending.)
+- **Helpers are files, run by path.** Write the runnable harness into the *new project* under `scripts/port/` (e.g. `scripts/port/parity.mjs`, `scripts/port/security-checks.mjs`, `scripts/port/gallery.mjs`) and run them with `node scripts/port/<name>.mjs`. No long inline one-liners.
+- **Evidence stays local.** Screenshots, diffs and raw reports go to `test-results/port/` (gitignored). Summary tables go into `docs/PORT-PLAN.md`.
+- **Deviations in one place.** Every deliberate difference (branding, the regenerated hero, each vulnerability fixed instead of ported) is a row in the plan's **Deviations log**. Parity masks and security results point at those rows.
+- **The old site is a reference, not part of the repo.** It runs from its own directory on localhost. Hit it only on localhost, or on a live URL with the site owner's permission (recorded in the plan). Never copy it into the repo, commit it or deploy it. Helpers that can reach the old site refuse any other host:
 
-## Shared conventions used by every playbook
-
-- **Docs, not template code.** These files describe the harness and give skeletons. The runnable versions are written into the *new project* (e.g. `tests/port/`, `scripts/port/`), not into the template.
-- **Paths in the new project:**
-  - `.old-site/` — reference clone (gitignored, lint/type-check excluded, `.vercelignore`d)
-  - `tests/port/parity.spec.ts`, `tests/port/attack-suite.spec.ts`, `tests/port/leak-hunt.spec.ts`
-  - `scripts/port/*.mjs|sh` — helpers run by path (start old site, seed data, build gallery)
-  - `docs/port/SCORECARD.md`, `docs/port/DEVIATIONS.md`, `docs/port/roadmap/` (challenge writeups; the only place flags may appear)
-  - `test-results/port/` — gitignored evidence (screenshots, diffs, attack JSON, gallery)
-- **Localhost guard.** Any code that can hit the old site calls an `assertLocalhost(url)` that throws unless the hostname is `localhost`, `127.0.0.1` or `::1`.
-- **No secrets in output.** Scripts print verdicts (`OK: dev key`) never values. Evidence files and PR bodies never contain keys, tokens, passwords, IPs, user names or home paths. Flag values may appear only in `docs/port/` and in gitignored `test-results/`.
+  ```js
+  // scripts/port/guard.mjs
+  export function assertAllowedOld(url, permittedHost) {
+    const { hostname } = new URL(url);
+    if (['localhost', '127.0.0.1', '::1'].includes(hostname) || hostname === permittedHost) return url;
+    throw new Error(`Refusing to test ${hostname}: not localhost and not a permitted host`);
+  }
+  ```
+- **No secrets in output.** Scripts print verdicts (`PASS: no secret-shaped strings in bundle`), never values. Reports never contain keys, tokens, passwords, IPs, user names or home paths.
