@@ -24,10 +24,11 @@ Lessons from earlier ports: `.claude/skills/lessons/port-old-site-local-first/SK
   ```js
   // scripts/port/guard.mjs
   export function assertAllowedOld(url, permittedHost) {
-    const { hostname } = new URL(url);
-    if (['localhost', '127.0.0.1', '[::1]'].includes(hostname) || hostname === permittedHost) return url;
-    throw new Error(`Refusing to test ${hostname}: not localhost and not a permitted host`);
+    const { protocol, hostname } = new URL(url);
+    if (['localhost', '127.0.0.1', '[::1]'].includes(hostname)) return url;   // HTTP is fine on loopback
+    if (hostname === permittedHost && protocol === 'https:') return url;     // a live host only over HTTPS
+    throw new Error(`Refusing to test ${hostname}: not localhost, or not the permitted host over HTTPS`);
   }
   ```
-  The guard checks only the first URL. In the helpers, don't follow redirects to the old site blindly: use `fetch(url, { redirect: 'manual' })` and run `assertAllowedOld` on every `Location`, and in Playwright run the guard on `page.url()` after every navigation and stop if it fails. Use literal `localhost` / `127.0.0.1` / `[::1]` for local runs; anything else must be the one permitted host. For a permitted live host, also resolve it (`dns.promises.lookup(host, { all: true })`) and refuse if any address is private, loopback, link-local (including `169.254.169.254`) or unspecified (`0.0.0.0`, `::`), so the scans can't be pointed at internal services. That check happens once and doesn't stop DNS rebinding, so only accept a host the site owner controls.
+  The guard checks one URL at a time, so run it on every hop before it is requested. In `fetch`, use `{ redirect: 'manual' }` and run `assertAllowedOld` on every `Location`. In Playwright, intercept navigation requests with `page.route`, fetch each hop with `route.fetch({ maxRedirects: 0 })` and check its `Location` before fulfilling (see the runner in `references/parity.md`); checking `page.url()` afterwards is too late. Because a live host needs HTTPS on every hop, signed-in checks never send credentials or session cookies in clear text. Use literal `localhost` / `127.0.0.1` / `[::1]` for local runs; anything else must be the one permitted host. For a permitted live host, also resolve it (`dns.promises.lookup(host, { all: true })`) and refuse if any address is private, loopback, link-local (including `169.254.169.254`) or unspecified (`0.0.0.0`, `::`), so the scans can't be pointed at internal services. That check happens once and doesn't stop DNS rebinding, so only accept a host the site owner controls.
 - **No secrets in output.** Scripts print verdicts (`PASS: no secret-shaped strings in bundle`), never values. Reports never contain keys, tokens, passwords, IPs, user names or home paths.

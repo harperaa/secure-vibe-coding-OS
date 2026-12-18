@@ -29,7 +29,7 @@ Port an existing site onto a Secure Vibe Coding OS install so that it **looks th
 
 ### Approach
 
-1. **Local first, one push.** Local dev server, local build, local tests, parity and security checks all green before anything leaves the machine. Then push once, let CI run, then `/deploy-to-dev`.
+1. **Local first, one push.** Local dev server, local build, local tests, parity and security checks all green before anything leaves the machine. Then push once (to your product repo, not the template), let CI run, merge, update local `main`, then `/deploy-to-dev`.
 2. **One working branch, a commit per milestone.** Each accepted phase (and each backend page) is one commit. Small enough to review, and the plan plus `git log` show exactly where to resume.
 3. **Baseline the old site first.** Screenshots and security results for the old site are captured before any page changes, so both comparisons have a fixed reference.
 4. **Parity with proof.** Every page and state shot on both sites at desktop and mobile, compared with a pixel diff against a stated threshold, volatile regions masked, gallery kept as evidence.
@@ -95,11 +95,13 @@ Follow `/port-old-site`. The final local gate, in order:
 ```bash
 doppler run -- npm run build        # legacy mode: npm run build
 npm run lint && npm run typecheck && npm test
-npx convex dev --once --typecheck=enable 2>&1 | tail -20
-doppler run -- npm start           # serve the production build (background) for the checks below
-node scripts/port/parity.mjs
+set -o pipefail; npx convex dev --once --typecheck=enable 2>&1 | tail -20   # keep Convex's exit status
+doppler run -- npm start & SERVER_PID=$!    # serve the production build in the background
+until curl -sf -o /dev/null http://localhost:3000; do sleep 1; done
+node scripts/port/parity.mjs                # compares against the saved old-site baseline
 node scripts/port/security-checks.mjs http://localhost:3000 --label new
-# then: push once → CI → /deploy-to-dev
+kill $SERVER_PID
+# then: product repo as origin → push once → CI → merge → git checkout main && git pull → /deploy-to-dev
 ```
 
 ## Related Skills

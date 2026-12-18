@@ -13,7 +13,7 @@ You are porting an existing application (the **old site**) onto this repo (the *
 Run it **manually, after `/install` and before `/deploy-to-dev`**:
 
 ```
-/install  →  /port-old-site <path>  →  push once  →  CI  →  /deploy-to-dev
+/install  →  /port-old-site <path>  →  push once  →  CI  →  merge  →  /deploy-to-dev
 ```
 
 - It does **not** clone or create a repo, and it does **not** run `/install`. It works in the install you are in.
@@ -98,7 +98,7 @@ test -f docs/PORT-PLAN.md && echo PLAN_EXISTS || echo NO_PLAN
   > "I found an existing port plan in `docs/PORT-PLAN.md` targeting `<old-path-from-plan>`, currently at `<current-phase>` with `<N>` items still open. Continue this plan, or start over?"
 
   Options:
-  - `Continue this plan` — verify the `$ARGUMENTS` old-site path matches the plan; if it doesn't, ask which is correct. Check out the plan's working branch (`git checkout <branch>`). Then jump straight to the next unchecked item under the next active phase. **Skip Phase 0 discovery** — re-read the existing summary from the plan instead. Prefer resuming in the same Claude Code session after a stall; the plan says where to continue either way.
+  - `Continue this plan` — verify the `$ARGUMENTS` old-site path matches the plan; if it doesn't, ask which is correct. If the plan's `Status:` is still `Awaiting plan approval`, no working branch exists yet: resume at the approval question at the end of 0.4, and cut the branch (0.5) only after `Approve and start`. Otherwise check out the plan's working branch (`git checkout <branch>`). Then jump straight to the next unchecked item under the next active phase. **Skip Phase 0 discovery** — re-read the existing summary from the plan instead. Prefer resuming in the same Claude Code session after a stall; the plan says where to continue either way.
   - `Start over (replace the plan)` — confirm a second time (this is destructive): `AskUserQuestion` "Confirm: I will overwrite docs/PORT-PLAN.md. Commits already on the working branch stay on disk but will no longer be referenced by the plan. Proceed?". On confirm, `Read` the existing file once for archival reference, rename it to `docs/PORT-PLAN.archive-<YYYY-MM-DD>.md`, then continue with Phase 0.
   - `Cancel` — stop.
 
@@ -193,7 +193,7 @@ Read enough of the old site to *describe it back accurately*. Use `Read`/`Glob`/
 - **Payments / monetization** — none / Stripe / other.
 - **Third-party integrations** — OAuth providers, APIs, webhooks, analytics.
 - **Public assets** — branding, logos, hero imagery, color palette, copy tone.
-- **Security concerns spotted while reading** — anything from **Never port these**.
+- **Security concerns spotted while reading** — name the **Never port these** categories only. Routes, payloads and responses go to the gitignored `test-results/port/security/`, never into `docs/PORT-PLAN.md` (it is committed).
 
 Present this summary to the user and `AskUserQuestion`:
 
@@ -223,7 +223,7 @@ Plan-doc skeleton (write this verbatim, filling in the placeholders):
 
 ## Old-site summary (confirmed by user in Phase 0.3)
 
-<the summary text the user accepted>
+<the summary text the user accepted; security concerns as category names only, no routes or payloads>
 
 ## Phase 0 — Baseline
 - [ ] Working branch `feat/port-<old-site-slug>` cut from latest main
@@ -331,8 +331,11 @@ Options: `Approve and start` / `I want changes to the plan` / `Cancel`.
 
 ```bash
 git checkout main && git pull
+git rev-parse --verify --quiet refs/heads/feat/port-<old-site-slug> && echo BRANCH_EXISTS
 git checkout -b feat/port-<old-site-slug>
 ```
+
+If `BRANCH_EXISTS` (for example after `Start over` on the same old site), don't reuse, reset or delete it — its commits stay as they are. `AskUserQuestion` for an unused name (suggest `feat/port-<old-site-slug>-2`), cut that instead, and record it as the plan's `Working branch:`.
 
 Every phase commits here. Make sure `test-results/` is in `.gitignore` (add it if missing) so screenshots and reports stay local.
 
@@ -341,7 +344,7 @@ Every phase commits here. Make sure `test-results/` is in `.gitignore` (add it i
 Take the "before" picture now, before any page changes, so parity and security have a fixed reference.
 
 1. **Run the old site locally.** Start it from `$OLD` with its own dev/start script (install its deps there, in its own directory), on a port that doesn't clash with the new site (3000). Never copy it into this repo, never commit it, never deploy it. If it can't run locally, use its live URL **only with the site owner's permission**. The security checks actively probe auth, CSRF, rate limits and input handling, so getting that permission is the user's legal responsibility; you can't verify it, so ask the user to confirm it explicitly and stop if they can't; record who gave it and when in `test-results/port/permission.md` (local, gitignored) and only the date in the plan.
-2. **Screenshot it** at desktop and mobile for every page and state in the parity matrix (`references/parity.md` → "What to shoot"). Store under `test-results/port/parity/old/`.
+2. **Screenshot it** at desktop and mobile for every page and state in the parity matrix (`references/parity.md` → "What to shoot") with `node scripts/port/parity.mjs --baseline`. It stores them under `test-results/port/parity/old/`; every later parity run compares against these saved images, not a fresh shot of the old site.
 3. **Run the security checks against it** (`references/security-testing.md`) and record the old-site column of the summary table (detail stays in `test-results/port/security/`). Findings here feed **Never port these** and the Deviations log.
 
 Check off the Baseline items, then `/commit` ("chore: port baseline and plan").
@@ -579,7 +582,7 @@ If the user wants existing data migrated:
 
 Read `.claude/skills/port-old-site/references/parity.md`. Then:
 
-1. Write the harness to `scripts/port/` and run it by path against the old site (localhost or permitted URL) and the new site on `http://localhost:3000`.
+1. Run the harness in `scripts/port/` by path: it compares the new site on `http://localhost:3000` against the old-site baseline saved in 0.6.
 2. Every page and state in the parity matrix, at **desktop and mobile**, must be **≤1% pixel diff**. Mask only volatile regions (dates, build ids, random ids) and the deviations in the Deviations log (branding, the new hero). Any other difference is a parity bug: fix the page.
 3. Build the screenshot gallery (old | new | diff per case) in `test-results/port/parity/`. It stays local; paste the summary table into the plan.
 4. `/commit`.
@@ -607,13 +610,14 @@ doppler run -- npm run build
 npm run lint
 npm run typecheck
 npm test
-npx convex dev --once --typecheck=enable 2>&1 | tail -20
-# Stop the dev server, serve the production build you just made (in the background),
+set -o pipefail; npx convex dev --once --typecheck=enable 2>&1 | tail -20   # pipefail keeps Convex's exit status
+# Stop the dev server, then serve the production build you just made in the background
 # and wait until http://localhost:3000 answers before running the checks:
-doppler run -- npm start
+doppler run -- npm start & SERVER_PID=$!
+until curl -sf -o /dev/null http://localhost:3000; do sleep 1; done
 node scripts/port/parity.mjs                                          # every case ≤1%, desktop + mobile
 node scripts/port/security-checks.mjs http://localhost:3000 --label new   # new site: all pass
-# Then stop the production server.
+kill $SERVER_PID                                                      # stop the production server
 ```
 
 Also: `git status` clean apart from the final commit; no old-site files in the repo; no secrets in tracked files (`/scan-secrets`). Check off the Final local gate items, set `Status:` to `Port complete — ready to push`, and make the final `/commit`.
@@ -624,9 +628,11 @@ If a sub-step fails three times, note it in the plan, stop, and tell the user wh
 
 The command ends here. Stop the local dev server and the old site, then tell the user:
 
-1. **Push once**: `/push` the working branch (and open one PR to `main` with `/create-pull-request`, per the branch rules in `CLAUDE.md`).
-2. **Let CI run** (`/ci-status`). CI confirms what the local gate already proved; if it finds something, fix locally, re-run the gate, push again.
-3. **Then run `/deploy-to-dev`.**
+1. **Point `origin` at your product repo** (`git remote get-url origin`). On a fresh clone it still points at the template, so there is nowhere to push. Create your private repo without pushing or deploying: `node scripts/deploy.mjs github-setup --repo-name="<name>" --owner="<user|org>" --no-push`, then in Doppler mode `node scripts/setup.mjs doppler-create-ci-token` so CI can read its secrets. `/deploy-to-dev` later finds the repo already configured.
+2. **Push once**: `/push` the working branch and open one PR to `main` with `/create-pull-request` (branch rules in `CLAUDE.md`).
+3. **Let CI run** (`/ci-status`). CI confirms what the local gate already proved; if it finds something, fix locally, re-run the gate, push again.
+4. **Merge the approved PR into `main`, then update local `main`**: `git checkout main && git pull`. `/deploy-to-dev` pushes local `main`, so a port still on the working branch would not be deployed.
+5. **Then run `/deploy-to-dev` from `main`.**
 
 ---
 

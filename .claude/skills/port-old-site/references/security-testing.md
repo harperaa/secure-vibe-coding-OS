@@ -18,7 +18,7 @@ node scripts/port/security-checks.mjs http://localhost:3000 --label new   # secu
 | # | Check | How | New site passes when |
 |---|---|---|---|
 | 1 | **Existing OS security tests** | `npm test` (includes the CSRF, rate-limit, secrets and access tests in `scripts/*.test.mjs`); `bash scripts/security-check.sh` (dependency audit) | All green. For the old site, run its own test suite if it has one and its package manager's audit; record "no tests" if none |
-| 2 | **`/security-assessment`** | Run on the new site's code. For the old site, point the same review at `$OLD` read-only and record its findings in the plan (never write reports into the old repo) | No medium-or-higher findings left on the new site |
+| 2 | **`/security-assessment`** | Run on the new site's code. For the old site, point the same review at `$OLD` read-only; keep its findings in the local `test-results/port/security/` (never in the old repo) and put only the category verdict in the plan | No medium-or-higher findings left on the new site |
 | 3 | **Security headers** | `GET` every page in the parity matrix; read `Content-Security-Policy`, `Strict-Transport-Security` (production build), `X-Frame-Options` / `frame-ancestors`, `X-Content-Type-Options` (record `Referrer-Policy` and `Permissions-Policy` for information only: the OS doesn't set them); cookie attributes (`HttpOnly`, `Secure`, `SameSite`) | All present with the values `proxy.ts` sets (see `security-headers`) |
 | 4 | **Auth / access control** | For every protected page and endpoint from the plan: request it signed out, as a member, and as an admin; for per-row data, request another user's record id | Signed out → redirect to sign-in or 401; member on admin route → 403/404; other user's record → 403/404. Enforced server-side, not just hidden in the UI |
 | 5 | **Input validation** | For every form and endpoint: oversized input, wrong types, missing fields, script/HTML payloads (`<script>`, `"><img src=x onerror=…>`), SQL/NoSQL metacharacters, path traversal (`../`) in any file or slug parameter | 400/422 with a non-leaky error; payloads rendered as text, never executed; no stack traces (see `input-validation`, `error-handling`) |
@@ -30,7 +30,7 @@ Print verdicts only (`PASS headers /pricing`, `FAIL access /dashboard/admin sign
 
 ## Reporting
 
-Keep the itemized results (every route, payload and response) in `test-results/port/security/` — it stays local, because a committed list of the old site's weaknesses would outlive the port. Paste only the summary into the plan's "Security testing — old vs new" section, one row per check category (example rows; file names depend on the port):
+Keep the itemized results (every route, payload, status code and verdict) in `test-results/port/security/` — it stays local, because a committed list of the old site's weaknesses would outlive the port. Don't save raw response bodies: where a response matters, keep its status, header names and a body with every secret-shaped match replaced by its pattern name (`[REDACTED:aws-key]`). Paste only the summary into the plan's "Security testing — old vs new" section, one row per check category (example rows; file names depend on the port):
 
 | Check | Old site | New site | Control on the new site |
 |---|---|---|---|
