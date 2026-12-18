@@ -22,7 +22,7 @@ Write the runnable version into the new project as `tests/port/attack-suite.spec
 | `TARGET` | `old` or `new` (required; the suite exits if missing) |
 | `OLD_BASE_URL` | old site, localhost only |
 | `NEW_BASE_URL` | new site: localhost for the local gate; the preview URL after `/deploy-to-dev` |
-| demo credentials | from Doppler / `.env.local` — never in the test file |
+| test-account credentials | from Doppler / `.env.local` — never in the test file |
 
 ## Skeleton
 
@@ -57,7 +57,7 @@ function challenge(id: string, title: string, writeup: string, control: string,
 
 challenge('C07', 'IDOR on order details', 'docs/port/roadmap/C07-order-idor.md', 'convex/orders.ts',
   async (base, request) => {
-    // log in as demo user A, request demo user B's order id
+    // log in as member A, request member B's order id
     const res = await request.get(`${base}/orders/<other user's order id>`);
     const body = await res.text();
     return { exploited: matchesFlagOrLeak(body, 'C07'), status: res.status(), evidence: excerpt(body) };
@@ -79,12 +79,12 @@ challenge('C12', 'No rate limit on login', 'docs/port/roadmap/C12-login-brutefor
 
 1. **Source** — every tracked file except `docs/` and `.old-site/` (`git ls-files`).
 2. **Bundle** — everything under `.next/static/` and `.next/server/` after `npm run build`.
-3. **HTTP responses** — crawl every new-site route from the route table (logged out, demo user, demo admin), plus headers.
+3. **HTTP responses** — crawl every new-site route from the route table (logged out, member, admin), plus headers.
 
 What it looks for:
 - **Every known flag** (loaded from `docs/port/roadmap/` at runtime) and the generic flag pattern used by the old site.
 - **Secret shapes**: `sk_live_`, `sk_test_`, `whsec_`, `dp.st.`, `dp.pt.`, Convex deploy keys (`prod:` / `dev:` key prefixes), private-key headers, `.env` contents.
-- **Allow-list**: the demo-account values only, only when the demo flag is on, only on the login page. Everything else is a failure.
+- **Allow-list**: none by default. Every match is a failure unless it is listed, with a reason, in the plan.
 
 It never prints a matched secret: it reports file/URL, line and the *kind* of match.
 

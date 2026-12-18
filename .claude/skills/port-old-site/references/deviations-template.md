@@ -27,7 +27,6 @@ Everything below is an intentional difference.
 | S2 | Admin sign-in | Password only | Admin SSO + MFA | Clerk instance settings, `proxy.ts` | scorecard row |
 | S3 | `<leaky page>` | Showed <sensitive field> | Same page; field replaced by "Contact support for details."; auth server-side | `<file>` | attack `C0x`, parity `<case>` |
 | S4 | Passwords | Stored by the app | No password hashes stored; Clerk hashes | `convex/schema.ts` | scorecard row |
-| S5 | Demo accounts | Always on | Behind the demo flag: on for local/preview, off by default | `<demo flag file>` | — |
 
 ## Not ported (CTF scaffolding)
 

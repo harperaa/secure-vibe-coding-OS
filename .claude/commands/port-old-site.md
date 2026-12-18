@@ -17,7 +17,6 @@ This command is the driver. The detailed playbooks live in the `port-old-site-pl
 | `.claude/skills/port-old-site/references/attack-suite.md` | Phase 5 |
 | `.claude/skills/port-old-site/references/scorecard.md` | Phase 6 |
 | `.claude/skills/port-old-site/references/deviations-template.md` | Phase 8 |
-| `.claude/skills/port-old-site/references/clerk-dev-gotchas.md` | Phase 3 (auth layer) |
 
 Read `.claude/skills/port-old-site/SKILL.md` and the lesson `.claude/skills/lessons/port-old-site-realsec/SKILL.md` before Phase 1.
 
@@ -53,22 +52,12 @@ LOCAL build + test + parity + evidence  →  ONE push  →  CI  →  /deploy-to-
 ## Guardrails (non-negotiable)
 
 **Secrets**
-- Secrets live only in Doppler or `.env.local`. Never in the repo, never in a `NEXT_PUBLIC_*` variable. The single allowed `NEXT_PUBLIC_` exception is an explicit demo flag (see below).
+- Secrets live only in Doppler or `.env.local`. Never in the repo, never in a `NEXT_PUBLIC_*` variable. The only exception is an explicit, documented feature flag.
 - Never print a secret, key or password to the terminal, a log, a commit, a PR or evidence. When a script must check a key, check its *prefix* and print only the verdict.
 
 **Auth**
 - Store NO password hashes. Clerk hashes; the app never sees or stores a password.
-- No auth bypass in app code: no "if demo then skip auth", no test-only backdoor routes, no hardcoded admin IDs.
-
-**Demo credentials**
-- The old site's demo accounts and the login-page demo box are **not a vulnerability**. Keep them for parity.
-- Put them behind a demo flag that is **on for local and preview, off by default** (unset in the `prd` Doppler config). Prefer a server-side `DEMO_MODE` read in a server component; `NEXT_PUBLIC_DEMO_MODE` is acceptable only if a client component must read it.
-- Demo users are real Clerk users seeded through the Clerk API. Their passwords come from Doppler/`.env.local`, never from source.
-
-**Clerk dev-instance gotchas** (they block seeded demo users)
-- The breached-password (HIBP) check and the new-device / client-trust email-code step.
-- Handle them on the **DEV instance only**, behind an `sk_test_`-only guard, never printing keys. Production keeps every protection on.
-- If no API change is possible, document the exact dev-dashboard step. Details: `references/clerk-dev-gotchas.md`.
+- No auth bypass in app code: no skip-auth branches, no test-only backdoor routes, no hardcoded admin IDs.
 
 **Branding**
 - The store name / branding is the **single intended visual deviation**. Mask it in parity and list it in `DEVIATIONS.md`.
@@ -182,7 +171,7 @@ Build a written summary:
 - **What the product is** (1–2 sentences).
 - **Route inventory** — every route/page (public + authenticated + admin) with its purpose. Include API routes and any "odd" paths (debug pages, raw files, `.git`, `.mcp.json`, hint pages).
 - **Data model** — entities and where they live.
-- **Auth model** — anonymous / member / admin, demo accounts.
+- **Auth model** — anonymous / member / admin, roles and per-row access.
 - **Payments**, **third-party integrations**, **public assets** (branding, logos, imagery, palette, copy tone).
 - **Known weaknesses** — if the old site is a deliberately vulnerable app with a challenge roadmap, list each challenge number with its writeup path. Flags and secrets stay where they are; never copy them into source.
 
@@ -226,7 +215,7 @@ Draft the plan using the skeleton below. Show it inline (phases + task count + t
 ## Phase 3 — Build in layers
 - [ ] 3a Data layer (Convex schema, queries, mutations, seed) — committed
 - [ ] 3b Store shell / homepage — committed
-- [ ] 3c Auth + profile (demo users seeded, demo flag) — committed
+- [ ] 3c Auth + profile — committed
 - [ ] 3d Admin / live views — committed
 - [ ] 3e Shopping (cart, checkout, orders) — committed
 - [ ] 3f Admin documents — committed
@@ -308,7 +297,7 @@ Build in this order. Each layer ends with `npm run typecheck`, `npx convex dev -
    - `NEXT_PUBLIC_SITE_NAME` set in Doppler `dev`; `app/layout.tsx` metadata from the old site's title/description.
    - **Hero image**: reuse the old hero for parity. Generate a new one only if the user asks — then use `node scripts/generate-image.js "<prompt>" "public/landing/hero.jpg" --aspect-ratio 16:9` (wrapped in `doppler run --`); for a missing `GEMINI_API_KEY` follow the flow in `.claude/commands/create-blog.md`.
    - **Blog**: only if the old site had one — install the `blog` module and port its posts; use `/create-blog` for any new posts the user asks for. Restrict MDX to whitelisted components; frontmatter images local only.
-3. **Auth + profile** — Clerk sign-in at the old login path and look, profile page, demo flag + login demo box, demo users seeded via the Clerk API. Read `references/clerk-dev-gotchas.md` first: HIBP and client trust will block seeded users otherwise.
+3. **Auth + profile** — Clerk sign-in at the old login path and look, profile page, roles from the old auth model, all checks server-side.
 4. **Admin / live** — admin views behind `checkIsAdmin` (server-side), live data via Convex subscriptions.
 5. **Shopping** — catalog, cart, checkout, orders; prices and totals computed server-side; rate limits on mutations a user can spam.
 6. **Admin documents** — document views at the old paths; port-and-strip any document that leaked data.

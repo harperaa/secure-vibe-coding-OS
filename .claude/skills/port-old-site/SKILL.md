@@ -1,6 +1,6 @@
 ---
 name: port-old-site-playbooks
-description: Playbooks for /port-old-site — visual parity (Playwright + pixelmatch, desktop and mobile, ≤1% diff), the two-site attack suite (one script, TARGET=old|new, EXPLOITED vs BLOCKED per challenge, leak-hunt), the old-vs-new security scorecard, the port-and-strip rule for leaky routes, the DEVIATIONS.md template, and Clerk dev-instance gotchas for seeded demo users. Use while running /port-old-site, or when porting a deliberately vulnerable or legacy site onto Secure Vibe Coding OS.
+description: Playbooks for /port-old-site — visual parity (Playwright + pixelmatch, desktop and mobile, ≤1% diff), the two-site attack suite (one script, TARGET=old|new, EXPLOITED vs BLOCKED per challenge, leak-hunt), the old-vs-new security scorecard, the port-and-strip rule for leaky routes, and the DEVIATIONS.md template. Use while running /port-old-site, or when porting a deliberately vulnerable or legacy site onto Secure Vibe Coding OS.
 ---
 
 # Port-old-site playbooks
@@ -10,7 +10,6 @@ description: Playbooks for /port-old-site — visual parity (Playwright + pixelm
 | File | Phase | What it gives you |
 |---|---|---|
 | [references/port-and-strip.md](references/port-and-strip.md) | 0.4, 7 | The decision rule: PORT, PORT-AND-STRIP or UNPORTED for every old route |
-| [references/clerk-dev-gotchas.md](references/clerk-dev-gotchas.md) | 3 (auth) | HIBP + new-device/client-trust on the DEV instance only, `sk_test_` guard |
 | [references/parity.md](references/parity.md) | 4 | Playwright + pixelmatch harness design, masking, evidence gallery |
 | [references/attack-suite.md](references/attack-suite.md) | 5 | One-script, two-target attack suite and the leak-hunt test |
 | [references/scorecard.md](references/scorecard.md) | 6 | `docs/port/SCORECARD.md` template |
@@ -37,7 +36,7 @@ Past run: `.claude/skills/lessons/port-old-site-realsec/SKILL.md` (what worked, 
 - **Paths in the new project:**
   - `.old-site/` — reference clone (gitignored, lint/type-check excluded, `.vercelignore`d)
   - `tests/port/parity.spec.ts`, `tests/port/attack-suite.spec.ts`, `tests/port/leak-hunt.spec.ts`
-  - `scripts/port/*.mjs|sh` — helpers run by path (start old site, seed demo users, build gallery)
+  - `scripts/port/*.mjs|sh` — helpers run by path (start old site, seed data, build gallery)
   - `docs/port/SCORECARD.md`, `docs/port/DEVIATIONS.md`, `docs/port/roadmap/` (challenge writeups; the only place flags may appear)
   - `test-results/port/` — gitignored evidence (screenshots, diffs, attack JSON, gallery)
 - **Localhost guard.** Any code that can hit the old site calls an `assertLocalhost(url)` that throws unless the hostname is `localhost`, `127.0.0.1` or `::1`.

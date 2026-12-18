@@ -52,7 +52,7 @@ Rules:
 
 Build the matrix from the route classification table. For each PORT or PORT-AND-STRIP route, every **state** a user can see:
 
-- logged out / logged in as demo user / logged in as demo admin
+- logged out / logged in as a member / logged in as an admin
 - empty / populated (cart empty vs with items; no orders vs orders)
 - form validation error state; success state
 - mobile nav open

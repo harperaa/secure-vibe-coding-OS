@@ -1,6 +1,6 @@
 ---
 name: Port Old Site — RealSec Port
-description: Lessons from porting a deliberately vulnerable store site (the "RealSec port") onto Secure Vibe Coding OS with /port-old-site. Covers the independent-clone, local-first, one-push model; Playwright + pixelmatch parity at desktop and mobile; a one-script two-site attack suite (TARGET=old|new) with a leak-hunt test; the old-vs-new scorecard; the port-and-strip rule for routes that hosted leaks; DEVIATIONS.md; Clerk dev-instance blockers (HIBP, client trust) for seeded demo users; and reusing pq-check for the post-quantum bonus check. Use this before porting any legacy or vulnerable site.
+description: Lessons from porting a deliberately vulnerable store site (the "RealSec port") onto Secure Vibe Coding OS with /port-old-site. Covers the independent-clone, local-first, one-push model; Playwright + pixelmatch parity at desktop and mobile; a one-script two-site attack suite (TARGET=old|new) with a leak-hunt test; the old-vs-new scorecard; the port-and-strip rule for routes that hosted leaks; DEVIATIONS.md; and reusing pq-check for the post-quantum bonus check. Use this before porting any legacy or vulnerable site.
 triggers:
   - "port old site"
   - "port-old-site"
@@ -13,9 +13,6 @@ triggers:
   - "security scorecard"
   - "port and strip"
   - "DEVIATIONS.md"
-  - "demo users clerk"
-  - "HIBP breached password clerk"
-  - "clerk client trust new device"
 ---
 
 # Port Old Site — RealSec Port
@@ -27,7 +24,7 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 ## Context
 
 - **Driver:** `/port-old-site` (`.claude/commands/port-old-site.md`)
-- **Playbooks:** `.claude/skills/port-old-site/` (`references/parity.md`, `attack-suite.md`, `scorecard.md`, `port-and-strip.md`, `deviations-template.md`, `clerk-dev-gotchas.md`)
+- **Playbooks:** `.claude/skills/port-old-site/` (`references/parity.md`, `attack-suite.md`, `scorecard.md`, `port-and-strip.md`, `deviations-template.md`)
 - **Stack:** Next.js App Router, Convex, Clerk, Doppler, Playwright + pixelmatch for evidence
 - **Key insight:** the port is only as credible as its evidence. Parity screenshots prove the look; the two-site attack suite proves the security; the scorecard and DEVIATIONS.md explain every difference.
 
@@ -54,8 +51,6 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 | Blocked statuses | 401 / 403 / 404 / 429 / 400 / 422, or the stripped placeholder with no leaked value |
 | Leak-hunt scope | tracked source (minus `docs/`, `.old-site/`), `.next/` bundle, HTTP responses of every route × role |
 | Flags | only in `docs/port/roadmap/`; tests load them at runtime |
-| Demo flag | on in Doppler `dev` (local + preview), unset in `prd` |
-| Clerk seeding | Backend API `createUser` with `skipPasswordChecks: true`, `sk_test_` guard, `+clerk_test` addresses |
 | PQ bonus | `node scripts/pq-check.mjs --site <url> --json` on Node ≥ 24.19 |
 
 ### Why It Worked
@@ -70,22 +65,18 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 |---------|---------------|---------------|----------------|
 | 1 | Pushing to CI after each phase / fix | Each push spent a CI cycle on problems a local run would have caught | Local gate first; exactly one push. CI confirms, it doesn't debug |
 | 2 | Excluding routes because they hosted a leak | Broke parity, removed legitimate features and hid the defense the new site actually provides | Port-and-strip: same path and look, strip the sensitive part, gate server-side. Only pure CTF scaffolding stays unported |
-| 3 | Seeding demo users with their original simple passwords | Clerk's breached-password (HIBP) check rejected them | Seed via the Backend API with `skipPasswordChecks`, dev instance only, behind an `sk_test_` guard |
-| 4 | Logging in as seeded demo users from a fresh browser | Clerk's new-device / client-trust step demanded an email code nobody could read | Use `+clerk_test` addresses (code `424242`) and testing tokens; if the demo needs one-step login, turn off Client Trust on the DEV instance only and record it |
-| 5 | Treating the login demo box / demo credentials as a vulnerability | Removing it broke parity and the demo itself; it was never a finding | Keep it behind a demo flag: on for local/preview, off by default |
-| 6 | Writing a separate post-quantum checker | A parallel tool duplicates `scripts/pq-check.mjs` and can disagree with `docs/security/POST-QUANTUM.md` | Never write a parallel tool; call the shipped script and cite it |
-| 7 | Long inline shell one-liners | Triggered false "outside worktree" / command-classifier approval prompts and stalled the run | Write helpers to `scripts/port/*` and run them by path |
-| 8 | Starting a fresh session after a stall | Lost context and redid finished work | Resume the SAME session; the plan doc says where to continue |
+| 3 | Writing a separate post-quantum checker | A parallel tool duplicates `scripts/pq-check.mjs` and can disagree with `docs/security/POST-QUANTUM.md` | Never write a parallel tool; call the shipped script and cite it |
+| 4 | Long inline shell one-liners | Triggered false "outside worktree" / command-classifier approval prompts and stalled the run | Write helpers to `scripts/port/*` and run them by path |
+| 5 | Starting a fresh session after a stall | Lost context and redid finished work | Resume the SAME session; the plan doc says where to continue |
 
 ## Lessons Learned 📚
 
 ### Key Insights
 
-1. **Demo credentials are a feature, not a finding.** Gate them; don't delete them.
-2. **"Excluded because it leaks" is almost always wrong.** The leaky page is exactly where the new site should demonstrate its control.
+1. **Never weaken or bypass auth protections to make a port work.** Any strictly dev-instance-only config change stays dev-only and is out of scope for a normal port.
+2. **"Excluded because it leaks" is almost always wrong.** The leaky page is exactly where the new site should prove its control.
 3. **Flags are toxic to source.** Keep them in `docs/` only and make the leak-hunt test prove it across source, bundle and HTTP.
 4. **Branding is the only visual deviation.** Every other mask in parity is a bug being hidden.
-5. **Clerk's best protections are what break seeded demos.** Fix it on the dev instance with a guard; production keeps them on.
 
 ### Best Practices
 
@@ -99,8 +90,8 @@ Port a deliberately vulnerable store site onto a fresh Secure Vibe Coding OS pro
 
 - ⚠️ **Don't attack anything but localhost** with `TARGET=old`.
 - ⚠️ **Don't commit, lint, type-check or deploy `.old-site/`.**
-- ⚠️ **Don't put secrets in `NEXT_PUBLIC_*`** (the demo flag is the only exception) or print keys in scripts.
-- ⚠️ **Don't store password hashes** or add auth bypasses for demos.
+- ⚠️ **Don't put secrets in `NEXT_PUBLIC_*`** (an explicit, documented feature flag is the only exception) or print keys in scripts.
+- ⚠️ **Don't store password hashes** or add auth bypasses of any kind.
 - ⚠️ **Don't deploy a port to production**; `/deploy-to-dev` preview only.
 
 ## Final Working Solution
@@ -122,7 +113,6 @@ npx playwright test tests/port/parity.spec.ts tests/port/leak-hunt.spec.ts
 
 - `port-old-site-playbooks` (`.claude/skills/port-old-site/`)
 - `security-testing`, `auth-security`, `rate-limiting`, `input-validation` (`.claude/skills/security/`)
-- `clerk-testing` — testing tokens for Playwright logins
 - `pq-migrate` and `docs/security/POST-QUANTUM.md`
 
 ## When to Use This Skill
