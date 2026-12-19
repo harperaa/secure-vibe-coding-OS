@@ -6,12 +6,41 @@ A modern, production-ready and security hardened SaaS starter template for build
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
+![Secure Vibe Coding OS landing page (dark theme)](public/hero-section-main-app-dark.png)
+
 ## 🎯 What This Is
 
 This Secure Vibe Coding OS is part of the [Secure Vibe Coding Masterclass](https://allenharper.com) by [Dr. Allen Harper](https://www.linkedin.com/in/drallenharper/). 
 
 See two sample course modules, in the docs folder.
 
+## Table of Contents
+
+- [Features](#features)
+- [Quick Start](#quick-start) — prerequisites, `/install`, content modules, secrets mode, headless and manual install
+- [Basic Use](#basic-use)
+  - [Run locally](#run-locally)
+  - [Everyday git workflow](#everyday-git-workflow)
+  - [Deploy to dev](#deploy-to-dev-deploy-to-dev)
+  - [Deploy to production](#deploy-to-production-deploy-to-prod)
+  - [Add a content module](#add-a-content-module-add-module)
+  - [Port an existing site](#port-an-existing-site-port-old-site)
+  - [Blog](#blog)
+- [Advanced](#advanced)
+  - [Security Configuration](#security-configuration)
+  - [Architecture](#architecture)
+  - [Secrets rotation and migration](#secrets-rotation-and-migration)
+  - [Post-quantum SSH for GitHub](#post-quantum-ssh-for-github)
+  - [Keeping Your OS Updated](#keeping-your-os-updated)
+  - [Continual Learning System](#continual-learning-system)
+  - [Project Structure](#project-structure)
+  - [Environment Variables](#environment-variables)
+  - [Scripts](#scripts)
+  - [Customization](#customization)
+  - [Production Deployment](#production-deployment)
+- [Why More Secure Starter DIY?](#why-more-secure-starter-diy)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
@@ -38,13 +67,16 @@ See two sample course modules, in the docs folder.
 - ✨ **Custom Animations** - React Bits and Framer Motion effects
 - 🧩 **shadcn/ui Components** - Modern component library with Radix UI
 - 📊 **Interactive Dashboard** - Complete admin interface with charts
-- �� **Webhook Integration** - Automated user and payment sync
+- 🔗 **Webhook Integration** - Automated user and payment sync
 - 🚢 **Vercel Ready** - One-click deployment
 - 📝 **SEO & LLM SEO Optimized Blog Engine** - Markdown-based blog with AI crawler optimization, llms.txt, sitemap generation, and RSS feed
 
-## Tech Stack
+![Security Monitoring dashboard (admin only)](public/security-dashboard.png)
 
-### Frontend
+<details>
+<summary><b>Tech Stack</b></summary>
+
+#### Frontend
 - **Next.js 16** - React framework with App Router
 - **TailwindCSS v4** - Utility-first CSS framework
 - **shadcn/ui** - Modern component library
@@ -55,18 +87,32 @@ See two sample course modules, in the docs folder.
 - **Recharts** - Data visualization components
 - **React Bits** - Custom animation components
 
-### Backend & Services
+#### Backend & Services
 - **Convex** - Real-time database and serverless functions
 - **Clerk** - Authentication and user management
 - **Clerk Billing** - Subscription billing and payments
 - **Svix** - Webhook handling and validation
 
-### Development & Deployment
+#### Development & Deployment
 - **TypeScript** - Type safety throughout
 - **Vercel** - Deployment platform
 - **Turbopack** - Fast build tool
 
-## Getting Started
+</details>
+
+---
+
+## Quick Start
+
+The whole path from an empty folder to a live production site is four commands. Each step is optional until you need it: you can stay on local development as long as you like.
+
+```mermaid
+flowchart LR
+    A["/install<br/>keys, Convex, secrets,<br/>content modules"] --> B["npm run dev<br/>build locally at<br/>localhost:3000"]
+    B --> C["/deploy-to-dev<br/>Vercel + Clerk/Convex<br/>dev instances"]
+    C --> D["/deploy-to-prod<br/>custom domain, Clerk prod,<br/>Convex prod, Stripe"]
+    B -. "/add-module, /create-blog,<br/>/port-old-site" .-> B
+```
 
 ### Prerequisites
 
@@ -74,7 +120,7 @@ See two sample course modules, in the docs folder.
 - Clerk account for authentication and billing
 - Convex account for database
 
-### Quick Install (Recommended)
+### Install with `/install` (Recommended)
 
 If you have [Claude Code](https://claude.ai/claude-code) installed, run the `/install` command for a guided, automated setup:
 
@@ -82,6 +128,13 @@ If you have [Claude Code](https://claude.ai/claude-code) installed, run the `/in
 claude
 # Then type: /install
 ```
+
+You'll receive a claim URL to create your Clerk account after setup completes.
+
+After installation, your app runs locally at the provided URL (typically `http://localhost:3000`). Develop and customize your app here — no deployment is needed until you're ready to share it with others.
+
+<details>
+<summary><b>What <code>/install</code> does</b></summary>
 
 This will:
 - Create a Clerk application automatically (no account needed upfront)
@@ -92,11 +145,10 @@ This will:
 - Set Convex environment variables
 - Ask which optional content modules to install (see below)
 
-You'll receive a claim URL to create your Clerk account after setup completes.
+</details>
 
-After installation, your app runs locally at the provided URL (typically `http://localhost:3000`). Develop and customize your app here — no deployment is needed until you're ready to share it with others.
-
-### Content Modules (optional pages — pick what you want)
+<details>
+<summary><b>Content modules (optional pages — pick what you want)</b></summary>
 
 This repository's `main` branch is the reference website, so it has every module
 below installed. Your own site is whatever you choose in `/install`, whatever
@@ -114,15 +166,52 @@ full; modules only add **pages and content** on top of it:
 | `pricing` | Clerk Billing pricing section + payment-gated dashboard page |
 
 `/install` asks which to include. Add any of them later — nothing is lost by
-starting minimal:
+starting minimal: see [Add a content module](#add-a-content-module-add-module).
+
+</details>
+
+<details>
+<summary><b>Secrets mode: Doppler (recommended) or legacy <code>.env.local</code></b></summary>
+
+This template supports two flows for environment variables. Pick one when running `/install`.
+
+#### Doppler mode (recommended)
+
+[Doppler](https://docs.doppler.com/docs/start) is the single source of truth for all secrets across local dev, Vercel, Convex, and CI. The architecture is a **runtime fetch**: only `DOPPLER_TOKEN` lives in Vercel — actual app values are pulled from Doppler at build time and at function cold start. This means:
+
+- Rotate any secret in Doppler → next cold start uses the new value (zero redeploy for server secrets).
+- If Vercel is compromised, run `/rotate` — revokes the Vercel-side token in 5 seconds and walks per-credential rotation.
+- One CLI-driven setup; no dashboard clicks required.
 
 ```bash
-claude
-# Then type: /add-module          (interactive picker)
-# or:        /add-module blog     (install one directly)
+# Local dev (two terminals):
+npm run convex:doppler   # Convex dev with Doppler env injected
+npm run dev:doppler      # Next.js dev with Doppler env injected
+
+# Sync Doppler dev secrets into Convex env:
+npm run sync:convex
 ```
 
-### Headless / CLI Install (no Claude Code)
+#### Legacy `.env.local` mode
+
+Values live in `.env.local` (gitignored), pushed to Vercel via `vercel env add` at deploy time. Use this if you don't want to use a secrets manager:
+
+```bash
+# Local dev (two terminals):
+npm run convex            # Convex dev
+npm run dev               # Next.js dev
+```
+
+`/install` asks which mode you want. The presence of `.doppler.yaml` in the repo signals Doppler mode for everything downstream (`/deploy-to-dev`, `/deploy-to-prod`, CI). For incident response in Doppler mode, run `/rotate`.
+
+**Doppler CLI install:** on **macOS** the helper tries `brew install dopplerhq/cli/doppler` first; if brew is missing or fails (e.g. outdated Xcode Command Line Tools), it automatically falls back to Doppler's official `curl | sudo sh` installer. On **Linux** it uses the curl installer directly. On **Windows** it tries `winget install Doppler.doppler` first (currently fails — Doppler isn't in the winget repo yet) and then `scoop install doppler` if scoop is already installed. If neither works, you'll see a clear error with three paths: install [scoop](https://scoop.sh) and re-run, run `/install` from a WSL shell, or download a release binary from https://github.com/DopplerHQ/cli/releases. We don't auto-install scoop because that requires changing PowerShell's execution policy — that's a decision you should make consciously.
+
+Already on legacy mode? See [Secrets rotation and migration](#secrets-rotation-and-migration) for `/migrate-to-doppler` and `/rotate`.
+
+</details>
+
+<details>
+<summary><b>Headless / CLI install (no Claude Code)</b></summary>
 
 Every step is also scriptable, so a driver script or CI job can install the
 framework and choose features purely from the command line:
@@ -140,181 +229,10 @@ node scripts/setup.mjs write-install-summary --modules-installed="homepage-conte
 `--apply-edits` applies each module's nav/section wiring automatically (safe on a
 fresh clone — on customized repos use `/add-module`, which adapts the edits).
 
-### Port an Existing Site (`/port-old-site`)
+</details>
 
-If you have an existing application you want to move onto this Secure Vibe Coding OS baseline, run `/port-old-site` and pass the path to the old repo. Both **absolute** and **relative** paths work:
-
-```bash
-claude
-# Then type:
-/port-old-site /Users/me/code/old-site
-# or relative to your current directory:
-/port-old-site ../old-site
-```
-
-The command runs a multi-phase, security-first port that **never weakens this template's security posture**. It walks you through:
-
-**Phase 0 — Pre-flight & discovery (read-only).** Confirms this directory is a Secure Vibe Coding OS install (looks for `app/`, `convex/`, `.claude/skills/security/`, `docs/INSTALL.md`, env mode), resolves the old-site path you passed, and verifies it is **reachable** from the Claude Code session and contains real codebase markers (`package.json`, `next.config.*`, `requirements.txt`, `go.mod`, etc.). Then it does a brief read of the old site and asks you to confirm "is this the right site?" *before* the deep read. After your yes, it produces a full summary (purpose, pages, data model, auth, payments, integrations) and a per-phase work plan.
-
-**Living plan: `docs/PORT-PLAN.md`.** The full plan is written to `docs/PORT-PLAN.md` as a checkbox-driven living document. Tasks flip from `- [ ]` to `- [x] (date)` as work completes. The file survives across sessions — if you re-run `/port-old-site` later, it detects the existing plan and asks whether to continue or start over (start-over archives, never deletes). You always approve the plan before any work begins.
-
-**Phase execution: one phase per branch, with a user-test gate.**
-
-- **Phase 1 — Homepage.** Updates `app/layout.tsx` metadata (title, description, OG), rewrites every section under `app/(landing)/` to match the old site's product, and **regenerates every landing image** via `scripts/generate-image.js`. The hero banner is required to project what the *backend* of the application looks like (data tables, charts, dashboards, queues — relevant to the old site's domain).
-- **Phase 2 — Blog.** Removes the three placeholder posts under `content/blog/` and uses `/create-blog` to generate 10 articles tailored to the old site's product domain. You approve the topic list first.
-- **Phase 3 — Dashboard relevance.** Keeps the dashboard layout, auth gates, and admin/security features intact; changes only what is *shown* (`section-cards.tsx` labels & icons, `chart-area-interactive.tsx` axes, `data.json` rows, `data-table.tsx` columns) so the dashboard makes sense for your domain. The Security Monitoring dashboard and admin gating are explicitly off-limits in this phase.
-- **Phase 4+ — One backend page per phase.** Each authenticated/backend page from the old site becomes its own phase: dedicated branch, schema additions in `convex/schema.ts`, Convex queries/mutations with full validator coverage, Clerk-based auth, server-side validation, rate limiting, CSRF, error handling, security event logging, and at minimum one happy-path + one auth-failure test.
-
-**Per-phase gate.** At the end of every phase, the command runs `npx tsc --noEmit` (and Convex typecheck for backend changes), then **stops and asks you to test locally**. Only after you reply "Accepted" does it `/commit` and `/create-pull-request` and move to the next phase. You can also pause; the plan's resume notes are updated so a later session picks up exactly where you left off.
-
-**Security posture is preserved.** Throughout, the command:
-
-- Maps work to the right skill in `.claude/skills/security/` (input validation, rate limiting, CSRF, auth, payments, AI/chat, headers, dependencies, error handling, testing, logging) and consults it before touching an attack surface.
-- Refuses to copy the old site's server code, middleware, auth code, or env loading verbatim — re-implements equivalent functionality on this stack.
-- Refuses to port `dangerouslySetInnerHTML` on user content, raw SQL with string concatenation, password storage, or `NEXT_PUBLIC_*` secrets without first proposing the secure remap.
-- Never adds new external script/image domains, auth bypasses, or feature flags without explicit confirmation, and logs every accepted insecure-by-default deviation in the plan's **Deviations log**.
-- Honors all project conventions: no hardcoded secrets, no `@ts-ignore`, no direct pushes to `main` (every phase opens a PR), and respects whichever env mode you picked at install (Doppler or `.env.local`).
-
-If you cancel mid-port, the plan stays in place. Re-running `/port-old-site <path>` later finds it and offers to resume.
-
-### Quick Deploy to Dev (`/deploy-to-dev`)
-
-When you're ready for others to see your app, deploy to Vercel with a single command. This uses your existing Clerk and Convex **development** instances — the same ones you see locally:
-
-```bash
-claude
-# Then type: /deploy-to-dev
-```
-
-This is **fully automated** — no manual steps required (assuming `gh` and `vercel` are already authenticated). It uses your existing Clerk dev keys and Convex dev instance.
-
-**What gets automated:**
-- Private GitHub repo creation + remote reconfiguration
-- Vercel project linking
-- All environment variables set on Vercel (read from `.env.local`)
-- Production deployment to Vercel
-- Post-deploy post-quantum report (`node scripts/pq-check.mjs`): new sites get hybrid post-quantum key exchange where the platform supports it (Node 24 pinned by `engines` and `.nvmrc`); the report shows which vendor links are still classical and never blocks the deploy
-
-**Prerequisites:** `gh auth login`, plus the Vercel CLI installed once globally **from outside this repo** (`cd ~ && npm i -g vercel`, then `vercel login`). The repo's `.npmrc` enforces `strict-allow-scripts`, which blocks `vercel` from installing the CLI inside the project. The command checks and tells you if either is missing.
-
-Your app will be fully functional on Vercel with a small Clerk development badge. After the initial deployment, updating your site is just `git push origin main` — Vercel automatically rebuilds on every push.
-
-### Deploy to Production (`/deploy-to-prod`)
-
-When you want to collect real credit cards, remove the Clerk dev badge, and have users depend on your app, run the production deployment. **Delay this step** until you've validated your site and are confident you want to finalize it — it requires a Stripe account, a custom domain, and several manual configuration steps:
-
-```bash
-claude
-# Then type: /deploy-to-prod
-```
-
-**Prerequisites (must have before running):**
-- A custom domain you own (e.g., `myapp.com`) — Clerk production requires this, `*.vercel.app` is not accepted
-- A Stripe account — for Clerk Billing integration
-- Google OAuth credentials (optional) — for Google social login
-
-| Manual Step | Where | Time |
-|-------------|-------|------|
-| Create Clerk production instance | Clerk Dashboard (with your custom domain) | ~1 min |
-| Copy & paste 2 Clerk production keys | Clerk Dashboard → API Keys | ~30 sec |
-| Connect Stripe to Clerk | Clerk Dashboard → Billing | ~2 min |
-| Google OAuth setup (optional) | Google Cloud Console + Clerk Dashboard | ~5-10 min |
-
-**What gets automated:**
-- GitHub repo creation (if not already done)
-- Clerk production key validation + JWT template creation
-- Frontend API URL derivation from production publishable key
-- Convex production deploy key generation
-- Convex function deployment to production
-- Production webhook creation via Svix
-- All Convex and Vercel production env vars
-- `vercel.json` with Convex build command
-- Production deployment to Vercel
-
-Alternatively, run the setup script directly:
-
-```bash
-npm install
-node scripts/setup.mjs init --site-name="My App" --admin-email="you@example.com"
-node scripts/setup.mjs convex-setup --project-name="My App"
-node scripts/setup.mjs configure --admin-email="you@example.com"
-```
-
-## 🔐 Secrets Management — Doppler (recommended) or Legacy `.env.local`
-
-This template supports two flows for environment variables. Pick one when running `/install`.
-
-### Doppler mode (recommended)
-
-[Doppler](https://docs.doppler.com/docs/start) is the single source of truth for all secrets across local dev, Vercel, Convex, and CI. The architecture is a **runtime fetch**: only `DOPPLER_TOKEN` lives in Vercel — actual app values are pulled from Doppler at build time and at function cold start. This means:
-
-- Rotate any secret in Doppler → next cold start uses the new value (zero redeploy for server secrets).
-- If Vercel is compromised, run `/rotate` — revokes the Vercel-side token in 5 seconds and walks per-credential rotation.
-- One CLI-driven setup; no dashboard clicks required.
-
-```bash
-# Local dev (two terminals):
-npm run convex:doppler   # Convex dev with Doppler env injected
-npm run dev:doppler      # Next.js dev with Doppler env injected
-
-# Sync Doppler dev secrets into Convex env:
-npm run sync:convex
-```
-
-### Legacy `.env.local` mode
-
-Values live in `.env.local` (gitignored), pushed to Vercel via `vercel env add` at deploy time. Use this if you don't want to use a secrets manager:
-
-```bash
-# Local dev (two terminals):
-npm run convex            # Convex dev
-npm run dev               # Next.js dev
-```
-
-`/install` asks which mode you want. The presence of `.doppler.yaml` in the repo signals Doppler mode for everything downstream (`/deploy-to-dev`, `/deploy-to-prod`, CI). For incident response in Doppler mode, run `/rotate`.
-
-**Doppler CLI install:** on **macOS** the helper tries `brew install dopplerhq/cli/doppler` first; if brew is missing or fails (e.g. outdated Xcode Command Line Tools), it automatically falls back to Doppler's official `curl | sudo sh` installer. On **Linux** it uses the curl installer directly. On **Windows** it tries `winget install Doppler.doppler` first (currently fails — Doppler isn't in the winget repo yet) and then `scoop install doppler` if scoop is already installed. If neither works, you'll see a clear error with three paths: install [scoop](https://scoop.sh) and re-run, run `/install` from a WSL shell, or download a release binary from https://github.com/DopplerHQ/cli/releases. We don't auto-install scoop because that requires changing PowerShell's execution policy — that's a decision you should make consciously.
-
-### Migrate an existing repo onto Doppler (`/migrate-to-doppler`)
-
-Already running in legacy `.env.local` mode and want to consolidate? `/migrate-to-doppler` walks an existing repo from scattered env-var management (`.env.local` + Vercel env + Convex env) into Doppler-mode (Doppler is the single source of truth; only `DOPPLER_TOKEN` is left in Vercel).
-
-```bash
-claude
-# Then type:
-/migrate-to-doppler
-```
-
-The flow is staged so nothing destructive happens without your confirmation:
-
-1. **Phase 0 — Preflight.** Bootstraps Doppler if `.doppler.yaml` is missing (creates the project, `dev`/`prd` configs, drives `doppler login`, pins the repo). Probes for the optional tools — `vercel`, `npx convex env`, `gh` — and tells you up-front which sources will be migrated based on what's available.
-2. **Phase 1 — Inventory (read-only).** Gathers every key found in `.env.local`, Convex env, and all three Vercel targets (production / preview / development). Displays a count-only table to keep secrets off the screen, plus an explicit **conflicts list** when the same key has different values across sources (with truncated previews) so you can see exactly what will land in Doppler. The full inventory is also written to `/tmp/doppler-migration-inventory.json` for offline review.
-3. **Phase 2 — Confirm.** `AskUserQuestion` gate before *any* Doppler write — push or cancel.
-4. **Phase 3 — Migrate (idempotent, non-destructive).** Pushes the union of `.env.local` + Convex + Vercel-Development + Vercel-Preview into Doppler `dev`, and Vercel-Production into Doppler `prd`. The merge rule is **most-local wins** (`.env.local` overrides Vercel-Development, etc.) so your local source of truth is honored. Re-running just overwrites the same keys.
-5. **Phase 4 — Cleanup (destructive, gated).** Only after the migration succeeds and you confirm a second `AskUserQuestion`, removes the now-redundant copies from Vercel and Convex env. Leaves `DOPPLER_TOKEN` (and a small allowlist of routing IDs like `CONVEX_DEPLOYMENT`) intact. Optionally pushes a fresh service token to GitHub Actions as `DOPPLER_TOKEN` via `gh`.
-
-The end state matches a clean `/install` in Doppler mode: only `DOPPLER_TOKEN` in Vercel, app values fetched at build time and runtime from Doppler, `.doppler.yaml` pinning the repo to the `dev` config, and CI authenticated via a service token.
-
-### Incident-response rotation (`/rotate`)
-
-`/rotate` is the Doppler-mode incident-response command. It's designed around the principle **containment first, remediation second**: revoke the Vercel-side `DOPPLER_TOKEN` *first* so any attacker stops being able to read Doppler, *then* walk you through rotating the underlying credentials at their sources. Doppler-mode only — legacy `.env.local` flows must be rotated manually.
-
-```bash
-claude
-# Then type:
-/rotate
-```
-
-The walkthrough:
-
-1. **Step 0 — Scope.** Asks three questions via `AskUserQuestion`: which environment is affected (`dev`, `prd`, or `Both`), what's suspected compromised (Vercel-side token / developer machine / a single leaked secret / unknown — assume worst case), and whether to rotate `SESSION_SECRET` (which logs every active user out — recommended for unknown / Vercel-side compromise).
-2. **Step 1 — Containment (seconds).** Revokes the existing `vercel-runtime-<config>` Doppler service token and issues a fresh one, then atomically replaces `DOPPLER_TOKEN` in Vercel for the affected target. Within seconds, the stolen token can no longer fetch from Doppler — even before any underlying secret is rotated.
-3. **Step 2 — Force a fresh runtime fetch.** Triggers a redeploy so warm Vercel function instances pick up the new token (otherwise some still hold cached values from the old one).
-4. **Step 3+ — Per-credential rotation.** Walks each underlying credential (Clerk Secret / Webhook Secret, Convex Deploy Key, payment provider keys, `SESSION_SECRET`, `CSRF_SECRET`, `REVALIDATE_TOKEN`, third-party API keys) — rotates it at the source, sets the new value in Doppler with `doppler secrets set ... --config <ENV>`, and confirms the rotation propagated. Each credential is its own gated step so you can pause if a step requires dashboard access or vendor support.
-
-The Doppler-mode runtime-fetch architecture is what makes this possible: rotating a secret in Doppler is enough to update production — no redeploy needed for server-side values, since the next cold start fetches fresh.
-
-### Manual Installation
+<details>
+<summary><b>Manual installation (every step by hand)</b></summary>
 
 1. Download and set up the starter template:
 
@@ -411,8 +329,13 @@ ADMIN_EMAIL=your-admin-email@example.com
 - Hit Save button  
 - Hit Enable Billing button at top of screen (very important)
 
+</details>
 
-### Development
+---
+
+## Basic Use
+
+### Run locally
 
 Start the development server:
 
@@ -422,32 +345,36 @@ npm run dev
 
 Your application will be available at `http://localhost:3000`.
 
-### Post-quantum SSH for GitHub
+In Doppler mode use `npm run dev:doppler` and `npm run convex:doppler` instead; in legacy mode run `npm run convex` alongside `npm run dev` (see [Secrets mode](#quick-start)).
 
-GitHub over SSH supports hybrid post-quantum key exchange (`mlkem768x25519-sha256`), but macOS's `/etc/ssh/crypto/apple.conf` puts classical `ecdh-sha2-nistp256` first, so `git push` stays classical unless you opt in. GitHub over HTTPS (HTTPS remotes, `gh`, the API) is classical today, so **use SSH remotes for GitHub**. Background: [docs/security/POST-QUANTUM.md](docs/security/POST-QUANTUM.md).
-
-Nothing in this repo edits your SSH config; make these changes yourself.
-
-1. Set up SSH access to GitHub if you haven't: [add an SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account), then check that `ssh -T git@github.com` replies "You've successfully authenticated". Only then switch the remote: `git remote set-url origin git@github.com:<owner>/<repo>.git`.
-2. Check your client with `ssh -V`.
-3. Add a GitHub-only block to `~/.ssh/config`, **above** any `Host *` or other block that also matches `github.com`. SSH uses the first value it finds for each setting, so an earlier `KexAlgorithms` line would win; if an earlier `Host github.com` block exists, add the line to that block instead. Scoping it to GitHub leaves your other servers' settings alone.
-   - **OpenSSH 9.9 or later:**
-     ```
-     Host github.com
-       KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
-     ```
-     Both names are new in 9.9: an older client rejects the whole config file and cannot connect.
-   - **OpenSSH 9.0 to 9.8:** `KexAlgorithms ^sntrup761x25519-sha512@openssh.com` instead.
-   - **Older than 9.0:** upgrade OpenSSH.
-4. Verify. `ssh -G github.com | grep -i '^kexalgorithms'` shows the effective list, which should start with `mlkem768x25519-sha256`. Then check the negotiated algorithm:
-   ```bash
-   ssh -v -T git@github.com 2>&1 | grep 'kex: algorithm'
-   ```
-   It should print `mlkem768x25519-sha256` (or `sntrup761x25519-sha512@openssh.com` on 9.0 to 9.8) instead of `ecdh-sha2-nistp256`. Key exchange happens before login, so this line appears even when authentication fails; step 1's check is what confirms you can push.
-
-## 🔀 Git Workflow Commands
+### Everyday git workflow
 
 Secure Vibe Coding OS ships with 12 slash commands that cover the full development lifecycle. Run them from Claude Code (`claude` in your terminal).
+
+```mermaid
+flowchart LR
+    A["/create-feature-branch"] --> B["write code"]
+    B --> C["/commit"]
+    C --> D["/push<br/>preview URL"]
+    D --> E["/security-assessment"]
+    E --> F["/create-pull-request"]
+    F --> G{"CI: lint → test →<br/>security → build"}
+    G -->|all pass + review| H["main"]
+    D -. optional .-> T["/merge-to-testing<br/>shared testing branch"]
+```
+
+```
+/create-feature-branch user-login     ← start
+  ... write code ...
+/commit                               ← save
+/push                                 ← sync to GitHub, get preview URL
+  ... test on preview URL ...
+/security-assessment                  ← assess before PR
+/create-pull-request                  ← open PR for review
+```
+
+<details>
+<summary><b>All workflow commands, CI and GitHub Actions secrets</b></summary>
 
 ```
 /create-feature-branch [purpose]   Start new work from latest main
@@ -467,219 +394,316 @@ Secure Vibe Coding OS ships with 12 slash commands that cover the full developme
                                    results tracked in docs/security/pq-status.json (gitignored)
 ```
 
-### Everyday Workflow
-
-```
-/create-feature-branch user-login     ← start
-  ... write code ...
-/commit                               ← save
-/push                                 ← sync to GitHub, get preview URL
-  ... test on preview URL ...
-/security-assessment                  ← assess before PR
-/create-pull-request                  ← open PR for review
-```
-
 Every push and PR automatically runs the CI pipeline (lint → test → security → build) defined in `.github/workflows/ci.yml`. All four jobs must pass before merging to `main`.
 
 **GitHub Actions secrets:** template clones do not inherit secrets. Set `DOPPLER_TOKEN` (Doppler-mode CI builds) and optionally `CLAUDE_CODE_OAUTH_TOKEN` (Claude PR review + `@claude` mentions) under **Settings → Secrets and variables → Actions**. Without `CLAUDE_CODE_OAUTH_TOKEN`, the Claude review jobs are **skipped** — that is not a passed review. Full table and token setup steps: [`DEPLOYMENT.md` → GitHub Actions secrets](DEPLOYMENT.md#github-actions-secrets).
 
 For a detailed guide on branch strategy, commit conventions, CI/CD pipeline design, and deployment environments, see [`docs/git_cicd_workflow_guide.pdf`](docs/git_cicd_workflow_guide.pdf).
 
-## 🧠 Continual Learning System
+</details>
 
-Secure Vibe Coding OS includes a unique **self-improving learning system** that gets smarter over time as you use it.
+### Deploy to dev (`/deploy-to-dev`)
 
-### How It Works
+When you're ready for others to see your app, deploy to Vercel with a single command. This uses your existing Clerk and Convex **development** instances — the same ones you see locally:
 
-The system maintains a dynamic lessons library that captures your real-world experiences:
-
-```
-.claude/skills/lessons/
-├── implementing-rate-limiting/
-│   └── SKILL.md          # What worked, what failed, exact parameters
-├── fixing-csrf-validation/
-│   └── SKILL.md          # Debugging steps, root causes, solutions
-├── optimizing-convex-queries/
-│   └── SKILL.md          # Performance learnings, query patterns
-└── [your-future-lessons]/
-    └── SKILL.md          # Grows with every session
-```
-
-### The Learning Loop
-
-**1. Before Starting Work** - Learn from the past
 ```bash
-/advise
-
-# Describe your goal:
-> "I need to implement rate limiting on my API endpoints"
-
-# Claude searches past lessons and finds:
-# ✅ What worked: withRateLimit HOF pattern
-# ❌ What failed: Redis approach (too complex)
-# 🔧 Exact params: 5 req/min, IP-based tracking
-# 💡 Key insight: Use Map for simple cases
+claude
+# Then type: /deploy-to-dev
 ```
 
-**2. During Work** - Apply proven solutions
-- Use exact parameters that worked before
-- Avoid documented pitfalls from "Failed Attempts" tables
-- Build on previous successes instead of starting from scratch
+Your app will be fully functional on Vercel with a small Clerk development badge. After the initial deployment, updating your site is just `git push origin main` — Vercel automatically rebuilds on every push.
 
-**3. After Completing Work** - Capture your learnings
+<details>
+<summary><b>What <code>/deploy-to-dev</code> automates, and its prerequisites</b></summary>
+
+This is **fully automated** — no manual steps required (assuming `gh` and `vercel` are already authenticated). It uses your existing Clerk dev keys and Convex dev instance.
+
+**What gets automated:**
+- Private GitHub repo creation + remote reconfiguration
+- Vercel project linking
+- All environment variables set on Vercel (read from `.env.local`)
+- Production deployment to Vercel
+- Post-deploy post-quantum report (`node scripts/pq-check.mjs`): new sites get hybrid post-quantum key exchange where the platform supports it (Node 24 pinned by `engines` and `.nvmrc`); the report shows which vendor links are still classical and never blocks the deploy
+
+**Prerequisites:** `gh auth login`, plus the Vercel CLI installed once globally **from outside this repo** (`cd ~ && npm i -g vercel`, then `vercel login`). The repo's `.npmrc` enforces `strict-allow-scripts`, which blocks `vercel` from installing the CLI inside the project. The command checks and tells you if either is missing.
+
+</details>
+
+### Deploy to production (`/deploy-to-prod`)
+
+When you want to collect real credit cards, remove the Clerk dev badge, and have users depend on your app, run the production deployment. **Delay this step** until you've validated your site and are confident you want to finalize it — it requires a Stripe account, a custom domain, and several manual configuration steps:
+
 ```bash
-/retrospective
-
-# Claude analyzes your session and creates:
-# - Detailed documentation of what you accomplished
-# - What worked vs. what failed
-# - Exact parameters and configurations
-# - Lessons learned for next time
-# - Creates a PR with your learnings
+claude
+# Then type: /deploy-to-prod
 ```
 
-### Why This Matters
+<details>
+<summary><b>Prerequisites, manual steps, and what <code>/deploy-to-prod</code> automates</b></summary>
 
-**Traditional Development**: Every task starts from zero, same mistakes repeated
+**Prerequisites (must have before running):**
+- A custom domain you own (e.g., `myapp.com`) — Clerk production requires this, `*.vercel.app` is not accepted
+- A Stripe account — for Clerk Billing integration
+- Google OAuth credentials (optional) — for Google social login
+
+| Manual Step | Where | Time |
+|-------------|-------|------|
+| Create Clerk production instance | Clerk Dashboard (with your custom domain) | ~1 min |
+| Copy & paste 2 Clerk production keys | Clerk Dashboard → API Keys | ~30 sec |
+| Connect Stripe to Clerk | Clerk Dashboard → Billing | ~2 min |
+| Google OAuth setup (optional) | Google Cloud Console + Clerk Dashboard | ~5-10 min |
+
+**What gets automated:**
+- GitHub repo creation (if not already done)
+- Clerk production key validation + JWT template creation
+- Frontend API URL derivation from production publishable key
+- Convex production deploy key generation
+- Convex function deployment to production
+- Production webhook creation via Svix
+- All Convex and Vercel production env vars
+- `vercel.json` with Convex build command
+- Production deployment to Vercel
+
+Alternatively, run the setup script directly:
+
+```bash
+npm install
+node scripts/setup.mjs init --site-name="My App" --admin-email="you@example.com"
+node scripts/setup.mjs convex-setup --project-name="My App"
+node scripts/setup.mjs configure --admin-email="you@example.com"
 ```
-Task 1: Try A, B, C → C works
-Task 2: Try A, B, C → C works again (wasted effort)
-Task 3: Try A, B, C → C works again (still wasting time)
+
+For the step-by-step manual walkthrough (dev vs prod instances, webhooks, Stripe test mode, going live), see [Production Deployment](#production-deployment) in the Advanced section.
+
+</details>
+
+### Add a content module (`/add-module`)
+
+Modules (`homepage-content`, `blog`, `dashboard-sample`, `pricing`) only add pages and content; see [Content modules](#quick-start) for what each one adds. Add any of them later:
+
+```bash
+claude
+# Then type: /add-module          (interactive picker)
+# or:        /add-module blog     (install one directly)
 ```
 
-**With Continual Learning**: Each task makes future tasks faster
+### Port an existing site (`/port-old-site`)
+
+If you have an existing application you want to move onto this Secure Vibe Coding OS baseline, run `/port-old-site` and pass the path to the old repo. Both **absolute** and **relative** paths work:
+
+```bash
+claude
+# Then type:
+/port-old-site /Users/me/code/old-site
+# or relative to your current directory:
+/port-old-site ../old-site
 ```
-Task 1: Try A, B, C → C works → Document in lessons
-Task 2: Read lesson → Start with C → Success immediately
-Task 3: Read lesson → Start with C → Success immediately
+
+The command runs a multi-phase, security-first port that **never weakens this template's security posture**.
+
+<details>
+<summary><b>How the port works: phases, living plan, per-phase gate, preserved security posture</b></summary>
+
+It walks you through:
+
+**Phase 0 — Pre-flight & discovery (read-only).** Confirms this directory is a Secure Vibe Coding OS install (looks for `app/`, `convex/`, `.claude/skills/security/`, `docs/INSTALL.md`, env mode), resolves the old-site path you passed, and verifies it is **reachable** from the Claude Code session and contains real codebase markers (`package.json`, `next.config.*`, `requirements.txt`, `go.mod`, etc.). Then it does a brief read of the old site and asks you to confirm "is this the right site?" *before* the deep read. After your yes, it produces a full summary (purpose, pages, data model, auth, payments, integrations) and a per-phase work plan.
+
+**Living plan: `docs/PORT-PLAN.md`.** The full plan is written to `docs/PORT-PLAN.md` as a checkbox-driven living document. Tasks flip from `- [ ]` to `- [x] (date)` as work completes. The file survives across sessions — if you re-run `/port-old-site` later, it detects the existing plan and asks whether to continue or start over (start-over archives, never deletes). You always approve the plan before any work begins.
+
+**Phase execution: one phase per branch, with a user-test gate.**
+
+- **Phase 1 — Homepage.** Updates `app/layout.tsx` metadata (title, description, OG), rewrites every section under `app/(landing)/` to match the old site's product, and **regenerates every landing image** via `scripts/generate-image.js`. The hero banner is required to project what the *backend* of the application looks like (data tables, charts, dashboards, queues — relevant to the old site's domain).
+- **Phase 2 — Blog.** Removes the three placeholder posts under `content/blog/` and uses `/create-blog` to generate 10 articles tailored to the old site's product domain. You approve the topic list first.
+- **Phase 3 — Dashboard relevance.** Keeps the dashboard layout, auth gates, and admin/security features intact; changes only what is *shown* (`section-cards.tsx` labels & icons, `chart-area-interactive.tsx` axes, `data.json` rows, `data-table.tsx` columns) so the dashboard makes sense for your domain. The Security Monitoring dashboard and admin gating are explicitly off-limits in this phase.
+- **Phase 4+ — One backend page per phase.** Each authenticated/backend page from the old site becomes its own phase: dedicated branch, schema additions in `convex/schema.ts`, Convex queries/mutations with full validator coverage, Clerk-based auth, server-side validation, rate limiting, CSRF, error handling, security event logging, and at minimum one happy-path + one auth-failure test.
+
+**Per-phase gate.** At the end of every phase, the command runs `npx tsc --noEmit` (and Convex typecheck for backend changes), then **stops and asks you to test locally**. Only after you reply "Accepted" does it `/commit` and `/create-pull-request` and move to the next phase. You can also pause; the plan's resume notes are updated so a later session picks up exactly where you left off.
+
+**Security posture is preserved.** Throughout, the command:
+
+- Maps work to the right skill in `.claude/skills/security/` (input validation, rate limiting, CSRF, auth, payments, AI/chat, headers, dependencies, error handling, testing, logging) and consults it before touching an attack surface.
+- Refuses to copy the old site's server code, middleware, auth code, or env loading verbatim — re-implements equivalent functionality on this stack.
+- Refuses to port `dangerouslySetInnerHTML` on user content, raw SQL with string concatenation, password storage, or `NEXT_PUBLIC_*` secrets without first proposing the secure remap.
+- Never adds new external script/image domains, auth bypasses, or feature flags without explicit confirmation, and logs every accepted insecure-by-default deviation in the plan's **Deviations log**.
+- Honors all project conventions: no hardcoded secrets, no `@ts-ignore`, no direct pushes to `main` (every phase opens a PR), and respects whichever env mode you picked at install (Doppler or `.env.local`).
+
+If you cancel mid-port, the plan stays in place. Re-running `/port-old-site <path>` later finds it and offers to resume.
+
+</details>
+
+### Blog
+
+The starter kit includes a full-featured, SEO and LLM-optimized blog engine built for maximum discoverability by both search engines and AI crawlers like ChatGPT, Claude, and Perplexity.
+
+The easiest way to create a blog post is with the `/create-blog` Claude Code command:
+
+```bash
+claude
+# Then type: /create-blog "How to implement rate limiting in Next.js"
 ```
 
-### Benefits Over Time
+<details>
+<summary><b>What <code>/create-blog</code> does, and generating images</b></summary>
 
-**Week 1**: Empty lessons folder, learning as you go
-- Complete first API endpoint (took 2 hours, tried 3 approaches)
-- Run `/retrospective` to capture learnings
+This command:
+1. **Gathers requirements** — asks for topic, audience, category, and key points
+2. **Generates SEO-optimized content** — full MDX article with proper heading hierarchy, summary section, and LLM-friendly structure
+3. **Creates an AI banner image** — generates a 16:9 banner using Gemini Pro via `scripts/generate-image.js` and saves it to `public/blog/images/`
+4. **Saves everything** — writes the MDX file to `content/blog/` with complete frontmatter and the image in the correct location
 
-**Week 2**: Start building lessons library
-- Need second API endpoint
-- Run `/advise` - finds lesson from Week 1
-- Complete in 30 minutes using proven pattern
+The banner image is generated automatically using the Gemini Pro API. You'll need a `GEMINI_API_KEY` in your `.env.local` — get one free at [Google AI Studio](https://aistudio.google.com/app/api-keys). This same key is also used by the `/technical-diagram` command to generate Nano Banana Pro architecture diagrams.
 
-**Week 4**: Lessons compound
-- 5+ documented lessons from various tasks
-- Most new work has relevant past experience
-- Development speed increases 3-5x on similar tasks
-- Team members learn from your documented experiences
+You can also generate images independently:
 
-**Month 3**: Institutional knowledge base
-- 20+ real-world lessons from actual production work
-- Exact parameters for common tasks
-- Documented pitfalls and how to avoid them
-- New team members onboard faster by reading lessons
+```bash
+node scripts/generate-image.js "Your prompt here" "public/blog/images/output.png" --aspect-ratio 16:9
+```
 
-### Example Lessons
+</details>
 
-**lessons/implementing-rate-limiting/SKILL.md**:
+<details>
+<summary><b>Blog content location and creating a post manually</b></summary>
+
+#### Blog Content Location
+
+Blog posts are stored as Markdown/MDX files in:
+
+```
+/content/blog/
+├── your-first-post.mdx
+├── another-post.mdx
+└── ...
+```
+
+#### Creating a Blog Post Manually
+
+Create a new `.mdx` file in `/content/blog/` with the following frontmatter:
+
 ```markdown
-## Failed Attempts ❌
-| Attempt | What We Tried | Why It Failed | Lesson Learned |
-|---------|---------------|---------------|----------------|
-| 1 | Redis-based rate limiter | Too complex for use case | Start simple, add complexity only if needed |
-| 2 | Cookie-based tracking | Easily bypassed | Use IP-based for public endpoints |
+---
+title: "Your Post Title"
+description: "A clear, concise description for SEO (150-160 characters)"
+date: "2026-01-08"
+author: "Your Name"
+category: "Security"
+tags: ["tag1", "tag2", "tag3"]
+image: "/blog/images/your-image.png"
+---
 
-## What Worked ✅
-- withRateLimit HOF with Map-based tracking
-- Parameters: limitWindow: 60000, maxRequests: 5
-- IP extraction from x-forwarded-for header
+## Summary
+
+A 2-3 sentence summary of your article. LLMs extract this first, so make it count.
+
+## Your Content Here
+
+Write your content using standard Markdown syntax...
 ```
 
-**lessons/debugging-clerk-webhooks/SKILL.md**:
-```markdown
-## Root Cause
-Webhook secret was set in .env.local instead of Convex dashboard
+</details>
 
-## Solution
-1. Remove CLERK_WEBHOOK_SECRET from .env.local
-2. Add to Convex Dashboard → Settings → Environment Variables
-3. Restart Convex dev server
+<details>
+<summary><b>Blog features, LLM SEO, sitemap, images and blog env vars</b></summary>
 
-## Time Saved Next Time
-Original debugging: 3 hours
-With this lesson: 5 minutes
+#### Blog Features
+
+- **Static Site Generation (SSG)** - All posts pre-rendered at build time for fast loading
+- **Full-text Search** - Client-side search across all posts
+- **Categories & Tags** - Filter posts by category or tag
+- **Table of Contents** - Auto-generated from headings with scroll tracking
+- **Related Posts** - Automatically suggests related articles
+- **Reading Time** - Estimated reading time for each post
+- **Social Sharing** - Twitter, LinkedIn, and copy link buttons
+- **RSS Feed** - Available at `/feed.xml`
+- **Dark Mode** - Full dark mode support with prose styling
+
+#### LLM SEO Optimization
+
+The blog is optimized for AI crawlers with:
+
+| File | Purpose |
+|------|---------|
+| `/public/llms.txt` | Guides AI crawlers to your most important content |
+| `/public/sitemap.xml` | Auto-generated sitemap with all blog URLs |
+| `/public/robots.txt` | Explicitly allows GPTBot, ClaudeBot, PerplexityBot |
+| `/feed.xml` | RSS feed for content syndication |
+
+**Key optimizations:**
+- Server-side rendered content (AI crawlers don't execute JavaScript)
+- JSON-LD structured data (TechArticle schema) on every post
+- Clear heading hierarchy (H1 → H2 → H3)
+- Summary sections for easy LLM extraction
+- Consistent terminology for strong embeddings
+
+#### Generating the Sitemap
+
+The sitemap is automatically generated before each build via the `prebuild` script. You can also generate it manually:
+
+```bash
+npm run generate:sitemap
 ```
 
-### Best Practices for Maximum Learning
+This creates:
+- `/public/sitemap.xml` - All blog posts, categories, and tags
+- `/public/robots.txt` - AI crawler permissions (if not exists)
 
-**1. Run `/advise` before every non-trivial task**
-- Search lessons for similar past work
-- Read relevant SKILL.md files
-- Start with proven approaches
+#### Adding Blog Images
 
-**2. Run `/retrospective` after completing work**
-- Especially after solving difficult problems
-- Always after trying multiple approaches
-- Document exact parameters that worked
+Blog images are stored in `/public/blog/images/` and referenced in frontmatter:
 
-**3. Be specific in lessons**
-- Include exact error messages encountered
-- Document specific version numbers
-- Provide copy-paste ready code examples
-- No vague advice - only concrete specifics
+```yaml
+image: "/blog/images/my-post-image.png"
+```
 
-**4. Share lessons with your team**
-- Lessons are stored in git
-- PRs document decision-making process
-- Team members review and learn from each other
-- Collective knowledge compounds faster
+The `/create-blog` command generates banner images automatically. To generate one manually:
 
-### Integration with Security Skills
+```bash
+node scripts/generate-image.js "Professional blog header about your topic, modern tech style, no text" "public/blog/images/your-slug.png" --aspect-ratio 16:9
+```
 
-The continual learning system complements the built-in security skills:
+Requires `GEMINI_API_KEY` in `.env.local`. Get your key at [Google AI Studio](https://aistudio.google.com/app/api-keys), then add to `.env.local`:
 
-**Security Skills** (`.claude/skills/security/`):
-- Pre-built best practices and patterns
-- General security implementation guides
-- Updated by package maintainers
+```bash
+GEMINI_API_KEY=your_gemini_api_key_here
+```
 
-**Your Lessons** (`.claude/skills/lessons/`):
-- YOUR specific experiences applying those patterns
-- YOUR project's unique challenges and solutions
-- YOUR team's specific parameters and configurations
-- Updated by YOU as you work
+#### Environment Variables for Blog
 
-Together, they create a complete knowledge system:
-- Start with security best practices
-- Learn from your specific implementations
-- Build institutional knowledge over time
-- Never repeat the same mistake twice
+Set your site URL for proper sitemap and meta tag generation:
 
-### Getting Started with Continual Learning
+```bash
+NEXT_PUBLIC_SITE_URL=https://yourdomain.com
+```
 
-**Day 1**: Just use the system normally
-- Complete your tasks as you normally would
-- Run `/retrospective` at end of day to capture learnings
-
-**Day 7**: Start seeing benefits
-- Run `/advise` before starting similar tasks
-- Notice faster completion times on repeated work
-
-**Day 30**: System is significantly smarter
-- Substantial lessons library built up
-- Most tasks have relevant past experience
-- Development velocity noticeably increased
-
-**Day 90**: Institutional knowledge established
-- Comprehensive coverage of common tasks
-- New team members leverage your experience
-- Complex tasks completed in fraction of original time
+</details>
 
 ---
 
-**Remember**: Every session you complete makes the NEXT session faster. The system literally gets smarter the more you use it. 🚀
+## Advanced
 
-## Security Configuration
+Reference material: how the security layers work, secrets rotation, updates, the learning system, and the full manual production walkthrough. Expand what you need.
 
-### CSRF Protection
+### Security Configuration
+
+Every API request passes through layered defenses. Route protection and security headers come from `proxy.ts`; each API route then opts in to the wrappers it needs, and every violation is logged to the admin Security Monitoring dashboard.
+
+```mermaid
+flowchart LR
+    R["Incoming request"] --> P["proxy.ts<br/>Clerk route protection +<br/>security headers (CSP, HSTS, ...)"]
+    P --> RL["withRateLimit<br/>5 req/min per IP"]
+    RL --> CS["withCsrf<br/>HMAC-SHA256 token"]
+    CS --> V["validateRequest<br/>Zod + XSS sanitization"]
+    V --> H["Your handler"]
+    H --> E["errorHandler<br/>no internals in prod"]
+    RL -. violation .-> L[("Convex security log")]
+    CS -. violation .-> L
+    V -. violation .-> L
+    L --> D["/dashboard/security<br/>(admin only)"]
+```
+
+<details>
+<summary><b>CSRF protection: secrets, how it works, API route and frontend usage</b></summary>
+
+#### CSRF Protection
 
 This application includes built-in CSRF (Cross-Site Request Forgery) protection for all state-changing operations. To enable CSRF protection, you need to configure two secret keys:
 
@@ -710,14 +734,14 @@ SECURITY_LOG_KEY=your_generated_security_log_key_here
 npx convex env set SECURITY_LOG_KEY your_generated_security_log_key_here
 ```
 
-### How CSRF Protection Works
+#### How CSRF Protection Works
 
 - CSRF tokens are automatically generated and bound to the session using HMAC-SHA256: a token is `<random>.<HMAC(random + sessionId, CSRF_SECRET)>`, and `withCsrf` recomputes the HMAC for the request's session cookie (`temp-session`, or `session`), so a token issued to another session or minted without `CSRF_SECRET` is rejected
 - Tokens are stored in HTTP-only, SameSite=Strict cookies (`__Host-XSRF-TOKEN` in production, so a sibling subdomain cannot overwrite it; `XSRF-TOKEN` in development)
 - Frontend applications should fetch tokens from `/api/csrf` before making POST requests
 - Tokens are single-use and cleared after validation
 
-### Using CSRF Protection in Your API Routes
+#### Using CSRF Protection in Your API Routes
 
 To protect an API route with CSRF validation:
 
@@ -734,7 +758,7 @@ async function myProtectedHandler(request: NextRequest) {
 export const POST = withCsrf(myProtectedHandler);
 ```
 
-### Frontend Usage
+#### Frontend Usage
 
 ```typescript
 // Fetch CSRF token
@@ -753,7 +777,12 @@ await fetch('/api/your-endpoint', {
 });
 ```
 
-### Rate Limiting
+</details>
+
+<details>
+<summary><b>Rate limiting: usage, custom limits, combining with CSRF, testing</b></summary>
+
+#### Rate Limiting
 
 The application includes built-in rate limiting to protect against brute force attacks and abuse. Rate limiting is configured per IP address:
 
@@ -825,7 +854,12 @@ node scripts/test-rate-limit.js /api/your-custom-route
 
 The script will display color-coded results showing which requests succeeded and which were rate limited. Wait 60 seconds between test runs for the rate limit to reset.
 
-### Input Validation & XSS Prevention
+</details>
+
+<details>
+<summary><b>Input validation and XSS prevention</b></summary>
+
+#### Input Validation & XSS Prevention
 
 The application uses Zod schemas for type-safe input validation and XSS prevention. All user input is validated and sanitized before processing.
 
@@ -917,7 +951,12 @@ export const createPost = mutation({
 });
 ```
 
-### Additional Security Headers
+</details>
+
+<details>
+<summary><b>Security headers and secure error handling</b></summary>
+
+#### Additional Security Headers
 
 The application automatically sets the following security headers on all responses:
 
@@ -927,7 +966,7 @@ The application automatically sets the following security headers on all respons
 - `X-Robots-Tag: noindex, nofollow` - Prevents indexing of protected routes
 - `Strict-Transport-Security` - Forces HTTPS in production (HSTS)
 
-### Secure Error Handling
+#### Secure Error Handling
 
 The application includes secure error handling to prevent information leakage:
 
@@ -966,7 +1005,12 @@ async function myApiHandler(request: NextRequest) {
 - `handleUnauthorizedError(message)` - HTTP 401 for authentication failures
 - `handleNotFoundError(resource)` - HTTP 404 for missing resources
 
-### Security Monitoring Dashboard
+</details>
+
+<details>
+<summary><b>Security Monitoring Dashboard: access, shared runtime package, retention, logging, event types</b></summary>
+
+#### Security Monitoring Dashboard
 
 The application includes a comprehensive real-time security monitoring dashboard accessible at `/dashboard/security`. This feature provides visibility into all security events across your application with advanced filtering and analysis capabilities.
 
@@ -1110,7 +1154,10 @@ The dashboard tracks the following security event types:
 - Mark as read/unread functionality
 - End-user information when available
 
-### Security Auditing
+</details>
+
+<details>
+<summary><b>Security auditing: dependency checks and fixing vulnerabilities</b></summary>
 
 #### Running Security Checks
 
@@ -1137,9 +1184,55 @@ npm audit fix --force
 
 **Recommendation**: Run `npm audit` regularly and before deploying to production.
 
-## Architecture
+</details>
 
-## Security Skills
+### Architecture
+
+<details>
+<summary><b>Key routes, authentication flow, payment flow, database schema</b></summary>
+
+#### Key Routes
+- `/` - Beautiful landing page with pricing
+- `/dashboard` - Protected user dashboard
+- `/dashboard/payment-gated` - Subscription-protected content
+- `/clerk-users-webhook` - Clerk webhook handler
+
+#### Authentication Flow
+- Seamless sign-up/sign-in with Clerk
+- Automatic user sync to Convex database
+- Protected routes with middleware
+- Social login support
+- Automatic redirects to dashboard after auth
+
+#### Payment Flow
+- Custom Clerk pricing table component
+- Subscription-based access control
+- Real-time payment status updates
+- Webhook-driven payment tracking
+
+#### Database Schema
+```typescript
+// Users table
+users: {
+  name: string,
+  externalId: string // Clerk user ID
+}
+
+// Payment attempts tracking
+paymentAttempts: {
+  payment_id: string,
+  userId: Id<"users">,
+  payer: { user_id: string },
+  // ... additional payment data
+}
+```
+
+</details>
+
+<details>
+<summary><b>Security Skills (Claude Code skills package)</b></summary>
+
+#### Security Skills
 
 Security architecture is implemented through specialized Claude Code skills managed as a separate package:
 
@@ -1149,18 +1242,96 @@ Security architecture is implemented through specialized Claude Code skills mana
 
 The skills are synchronized with the main package using git subtree. To update:
 
-\`\`\`bash
+```bash
 # Pin to a reviewed commit, never a moving branch. Files under .claude/ execute
 # as instructions in every session, so tracking `main` means whoever controls
 # that repo controls what runs on your machine. Bump this SHA deliberately,
 # after reading the diff.
-git subtree pull --prefix=.claude/skills/security \\
-  https://github.com/harperaa/secure-claude-skills.git \\
+git subtree pull --prefix=.claude/skills/security \
+  https://github.com/harperaa/secure-claude-skills.git \
   c0b4abbf50f2 --squash
-\`\`\`
 ```
 
-## 🔄 Keeping Your OS Updated
+</details>
+
+### Secrets rotation and migration
+
+Doppler mode (see [Secrets mode](#quick-start)) adds two commands: `/migrate-to-doppler` moves an existing `.env.local` repo onto Doppler, and `/rotate` handles incident response.
+
+<details>
+<summary><b>Migrate an existing repo onto Doppler (<code>/migrate-to-doppler</code>)</b></summary>
+
+Already running in legacy `.env.local` mode and want to consolidate? `/migrate-to-doppler` walks an existing repo from scattered env-var management (`.env.local` + Vercel env + Convex env) into Doppler-mode (Doppler is the single source of truth; only `DOPPLER_TOKEN` is left in Vercel).
+
+```bash
+claude
+# Then type:
+/migrate-to-doppler
+```
+
+The flow is staged so nothing destructive happens without your confirmation:
+
+1. **Phase 0 — Preflight.** Bootstraps Doppler if `.doppler.yaml` is missing (creates the project, `dev`/`prd` configs, drives `doppler login`, pins the repo). Probes for the optional tools — `vercel`, `npx convex env`, `gh` — and tells you up-front which sources will be migrated based on what's available.
+2. **Phase 1 — Inventory (read-only).** Gathers every key found in `.env.local`, Convex env, and all three Vercel targets (production / preview / development). Displays a count-only table to keep secrets off the screen, plus an explicit **conflicts list** when the same key has different values across sources (with truncated previews) so you can see exactly what will land in Doppler. The full inventory is also written to `/tmp/doppler-migration-inventory.json` for offline review.
+3. **Phase 2 — Confirm.** `AskUserQuestion` gate before *any* Doppler write — push or cancel.
+4. **Phase 3 — Migrate (idempotent, non-destructive).** Pushes the union of `.env.local` + Convex + Vercel-Development + Vercel-Preview into Doppler `dev`, and Vercel-Production into Doppler `prd`. The merge rule is **most-local wins** (`.env.local` overrides Vercel-Development, etc.) so your local source of truth is honored. Re-running just overwrites the same keys.
+5. **Phase 4 — Cleanup (destructive, gated).** Only after the migration succeeds and you confirm a second `AskUserQuestion`, removes the now-redundant copies from Vercel and Convex env. Leaves `DOPPLER_TOKEN` (and a small allowlist of routing IDs like `CONVEX_DEPLOYMENT`) intact. Optionally pushes a fresh service token to GitHub Actions as `DOPPLER_TOKEN` via `gh`.
+
+The end state matches a clean `/install` in Doppler mode: only `DOPPLER_TOKEN` in Vercel, app values fetched at build time and runtime from Doppler, `.doppler.yaml` pinning the repo to the `dev` config, and CI authenticated via a service token.
+
+</details>
+
+<details>
+<summary><b>Incident-response rotation (<code>/rotate</code>)</b></summary>
+
+`/rotate` is the Doppler-mode incident-response command. It's designed around the principle **containment first, remediation second**: revoke the Vercel-side `DOPPLER_TOKEN` *first* so any attacker stops being able to read Doppler, *then* walk you through rotating the underlying credentials at their sources. Doppler-mode only — legacy `.env.local` flows must be rotated manually.
+
+```bash
+claude
+# Then type:
+/rotate
+```
+
+The walkthrough:
+
+1. **Step 0 — Scope.** Asks three questions via `AskUserQuestion`: which environment is affected (`dev`, `prd`, or `Both`), what's suspected compromised (Vercel-side token / developer machine / a single leaked secret / unknown — assume worst case), and whether to rotate `SESSION_SECRET` (which logs every active user out — recommended for unknown / Vercel-side compromise).
+2. **Step 1 — Containment (seconds).** Revokes the existing `vercel-runtime-<config>` Doppler service token and issues a fresh one, then atomically replaces `DOPPLER_TOKEN` in Vercel for the affected target. Within seconds, the stolen token can no longer fetch from Doppler — even before any underlying secret is rotated.
+3. **Step 2 — Force a fresh runtime fetch.** Triggers a redeploy so warm Vercel function instances pick up the new token (otherwise some still hold cached values from the old one).
+4. **Step 3+ — Per-credential rotation.** Walks each underlying credential (Clerk Secret / Webhook Secret, Convex Deploy Key, payment provider keys, `SESSION_SECRET`, `CSRF_SECRET`, `REVALIDATE_TOKEN`, third-party API keys) — rotates it at the source, sets the new value in Doppler with `doppler secrets set ... --config <ENV>`, and confirms the rotation propagated. Each credential is its own gated step so you can pause if a step requires dashboard access or vendor support.
+
+The Doppler-mode runtime-fetch architecture is what makes this possible: rotating a secret in Doppler is enough to update production — no redeploy needed for server-side values, since the next cold start fetches fresh.
+
+</details>
+
+### Post-quantum SSH for GitHub
+
+GitHub over SSH supports hybrid post-quantum key exchange (`mlkem768x25519-sha256`), but macOS's `/etc/ssh/crypto/apple.conf` puts classical `ecdh-sha2-nistp256` first, so `git push` stays classical unless you opt in. GitHub over HTTPS (HTTPS remotes, `gh`, the API) is classical today, so **use SSH remotes for GitHub**. Background: [docs/security/POST-QUANTUM.md](docs/security/POST-QUANTUM.md).
+
+<details>
+<summary><b>Opt in to hybrid post-quantum SSH (step by step)</b></summary>
+
+Nothing in this repo edits your SSH config; make these changes yourself.
+
+1. Set up SSH access to GitHub if you haven't: [add an SSH key to your GitHub account](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account), then check that `ssh -T git@github.com` replies "You've successfully authenticated". Only then switch the remote: `git remote set-url origin git@github.com:<owner>/<repo>.git`.
+2. Check your client with `ssh -V`.
+3. Add a GitHub-only block to `~/.ssh/config`, **above** any `Host *` or other block that also matches `github.com`. SSH uses the first value it finds for each setting, so an earlier `KexAlgorithms` line would win; if an earlier `Host github.com` block exists, add the line to that block instead. Scoping it to GitHub leaves your other servers' settings alone.
+   - **OpenSSH 9.9 or later:**
+     ```
+     Host github.com
+       KexAlgorithms ^mlkem768x25519-sha256,sntrup761x25519-sha512
+     ```
+     Both names are new in 9.9: an older client rejects the whole config file and cannot connect.
+   - **OpenSSH 9.0 to 9.8:** `KexAlgorithms ^sntrup761x25519-sha512@openssh.com` instead.
+   - **Older than 9.0:** upgrade OpenSSH.
+4. Verify. `ssh -G github.com | grep -i '^kexalgorithms'` shows the effective list, which should start with `mlkem768x25519-sha256`. Then check the negotiated algorithm:
+   ```bash
+   ssh -v -T git@github.com 2>&1 | grep 'kex: algorithm'
+   ```
+   It should print `mlkem768x25519-sha256` (or `sntrup761x25519-sha512@openssh.com` on 9.0 to 9.8) instead of `ecdh-sha2-nistp256`. Key exchange happens before login, so this line appears even when authentication fails; step 1's check is what confirms you can push.
+
+</details>
+
+### Keeping Your OS Updated
 
 Secure Vibe Coding OS is a **living template** that receives regular updates including:
 - 🛡️ New security features and hardening improvements
@@ -1168,8 +1339,6 @@ Secure Vibe Coding OS is a **living template** that receives regular updates inc
 - 🔧 Enhanced Claude Code commands and agents
 - 🐛 Bug fixes and dependency updates
 - ⚡ Performance optimizations
-
-### Update Commands Overview
 
 The template includes specialized pull commands to help you selectively update different parts of your installation:
 
@@ -1180,9 +1349,8 @@ The template includes specialized pull commands to help you selectively update d
 | `/pull-commands` | Claude commands only | ✅ Safe (shows incoming diff, requires confirmation) | Command updates only |
 | `/pull-agents` | Claude agents only | ✅ Safe (shows incoming diff, requires confirmation) | Agent updates only |
 
-### How to Update
-
-#### Option 1: Safe Full Update (Recommended)
+<details>
+<summary><b>Option 1: Safe full update (<code>/pull-repo-safe</code>, recommended)</b></summary>
 
 Use this when you've customized your app and want to safely merge template updates:
 
@@ -1223,6 +1391,11 @@ git merge origin/main
 Ask Claude: "Commit my current changes, then merge the updates from origin/main,
 resolving any conflicts while preserving my customizations"
 ```
+
+</details>
+
+<details>
+<summary><b>Options 2–4: update security skills, commands, or agents only</b></summary>
 
 #### Option 2: Update Security Skills Only
 
@@ -1292,7 +1465,10 @@ Get the latest Claude Code agents without touching anything else:
 **What happens:**
 Same as `/pull-commands` but for the `.claude/agents/` folder.
 
-### Best Practices for Updating
+</details>
+
+<details>
+<summary><b>Best practices for updating</b></summary>
 
 #### 1. **Commit Before Updating**
 Always commit your work before pulling updates:
@@ -1339,7 +1515,10 @@ git fetch --tags
 git merge v2.0.0  # Merge a specific version
 ```
 
-### Handling Merge Conflicts
+</details>
+
+<details>
+<summary><b>Handling merge conflicts</b></summary>
 
 When conflicts occur, you have options:
 
@@ -1385,29 +1564,34 @@ Claude Code can:
 - Integrate new features
 - Resolve conflicts intelligently
 
-### What Gets Updated
+</details>
 
-#### Core Files (Use `/pull-repo-safe`)
+<details>
+<summary><b>What gets updated, selective update strategies, and the update checklist</b></summary>
+
+#### What Gets Updated
+
+##### Core Files (Use `/pull-repo-safe`)
 - `app/` - Application pages and routes
 - `components/` - UI components
 - `lib/` - Utility libraries
 - `convex/` - Backend functions and schema
 - `package.json` - Dependencies
 
-#### Security Skills (Use `/pull-security-skills`)
+##### Security Skills (Use `/pull-security-skills`)
 - `.claude/skills/security/` - All security implementation guides
 - New security patterns and best practices
 - Updated vulnerability awareness content
 
-#### Commands (Use `/pull-commands`)
+##### Commands (Use `/pull-commands`)
 - `.claude/commands/` - Claude Code command definitions
 - Automation scripts and workflows
 
-#### Agents (Use `/pull-agents`)
+##### Agents (Use `/pull-agents`)
 - `.claude/agents/` - Specialized Claude Code agents
 - Task automation configurations
 
-### Selective Updates Strategy
+#### Selective Updates Strategy
 
 You don't have to update everything:
 
@@ -1439,7 +1623,7 @@ You don't have to update everything:
 git cherry-pick <commit-hash>
 ```
 
-### Update Checklist
+#### Update Checklist
 
 Before deploying updated code to production:
 
@@ -1452,43 +1636,228 @@ Before deploying updated code to production:
 - [ ] Environment variables still correct
 - [ ] No secrets committed to git
 
-### Key Routes
-- `/` - Beautiful landing page with pricing
-- `/dashboard` - Protected user dashboard
-- `/dashboard/payment-gated` - Subscription-protected content
-- `/clerk-users-webhook` - Clerk webhook handler
+</details>
 
-### Authentication Flow
-- Seamless sign-up/sign-in with Clerk
-- Automatic user sync to Convex database
-- Protected routes with middleware
-- Social login support
-- Automatic redirects to dashboard after auth
+### Continual Learning System
 
-### Payment Flow
-- Custom Clerk pricing table component
-- Subscription-based access control
-- Real-time payment status updates
-- Webhook-driven payment tracking
+Secure Vibe Coding OS includes a unique **self-improving learning system** that gets smarter over time as you use it: run `/advise` before a task to reuse what worked, and `/retrospective` after it to capture what you learned.
 
-### Database Schema
-```typescript
-// Users table
-users: {
-  name: string,
-  externalId: string // Clerk user ID
-}
-
-// Payment attempts tracking
-paymentAttempts: {
-  payment_id: string,
-  userId: Id<"users">,
-  payer: { user_id: string },
-  // ... additional payment data
-}
+```mermaid
+flowchart LR
+    A["/advise<br/>search past lessons"] --> B["Do the work<br/>apply proven params"]
+    B --> C["/retrospective<br/>capture learnings"]
+    C --> D[(".claude/skills/lessons/")]
+    D --> A
 ```
 
-## Project Structure
+<details>
+<summary><b>How it works and the learning loop</b></summary>
+
+#### How It Works
+
+The system maintains a dynamic lessons library that captures your real-world experiences:
+
+```
+.claude/skills/lessons/
+├── implementing-rate-limiting/
+│   └── SKILL.md          # What worked, what failed, exact parameters
+├── fixing-csrf-validation/
+│   └── SKILL.md          # Debugging steps, root causes, solutions
+├── optimizing-convex-queries/
+│   └── SKILL.md          # Performance learnings, query patterns
+└── [your-future-lessons]/
+    └── SKILL.md          # Grows with every session
+```
+
+#### The Learning Loop
+
+**1. Before Starting Work** - Learn from the past
+```bash
+/advise
+
+# Describe your goal:
+> "I need to implement rate limiting on my API endpoints"
+
+# Claude searches past lessons and finds:
+# ✅ What worked: withRateLimit HOF pattern
+# ❌ What failed: Redis approach (too complex)
+# 🔧 Exact params: 5 req/min, IP-based tracking
+# 💡 Key insight: Use Map for simple cases
+```
+
+**2. During Work** - Apply proven solutions
+- Use exact parameters that worked before
+- Avoid documented pitfalls from "Failed Attempts" tables
+- Build on previous successes instead of starting from scratch
+
+**3. After Completing Work** - Capture your learnings
+```bash
+/retrospective
+
+# Claude analyzes your session and creates:
+# - Detailed documentation of what you accomplished
+# - What worked vs. what failed
+# - Exact parameters and configurations
+# - Lessons learned for next time
+# - Creates a PR with your learnings
+```
+
+</details>
+
+<details>
+<summary><b>Why this matters and benefits over time</b></summary>
+
+#### Why This Matters
+
+**Traditional Development**: Every task starts from zero, same mistakes repeated
+```
+Task 1: Try A, B, C → C works
+Task 2: Try A, B, C → C works again (wasted effort)
+Task 3: Try A, B, C → C works again (still wasting time)
+```
+
+**With Continual Learning**: Each task makes future tasks faster
+```
+Task 1: Try A, B, C → C works → Document in lessons
+Task 2: Read lesson → Start with C → Success immediately
+Task 3: Read lesson → Start with C → Success immediately
+```
+
+#### Benefits Over Time
+
+**Week 1**: Empty lessons folder, learning as you go
+- Complete first API endpoint (took 2 hours, tried 3 approaches)
+- Run `/retrospective` to capture learnings
+
+**Week 2**: Start building lessons library
+- Need second API endpoint
+- Run `/advise` - finds lesson from Week 1
+- Complete in 30 minutes using proven pattern
+
+**Week 4**: Lessons compound
+- 5+ documented lessons from various tasks
+- Most new work has relevant past experience
+- Development speed increases 3-5x on similar tasks
+- Team members learn from your documented experiences
+
+**Month 3**: Institutional knowledge base
+- 20+ real-world lessons from actual production work
+- Exact parameters for common tasks
+- Documented pitfalls and how to avoid them
+- New team members onboard faster by reading lessons
+
+</details>
+
+<details>
+<summary><b>Example lessons</b></summary>
+
+**lessons/implementing-rate-limiting/SKILL.md**:
+```markdown
+## Failed Attempts ❌
+| Attempt | What We Tried | Why It Failed | Lesson Learned |
+|---------|---------------|---------------|----------------|
+| 1 | Redis-based rate limiter | Too complex for use case | Start simple, add complexity only if needed |
+| 2 | Cookie-based tracking | Easily bypassed | Use IP-based for public endpoints |
+
+## What Worked ✅
+- withRateLimit HOF with Map-based tracking
+- Parameters: limitWindow: 60000, maxRequests: 5
+- IP extraction from x-forwarded-for header
+```
+
+**lessons/debugging-clerk-webhooks/SKILL.md**:
+```markdown
+## Root Cause
+Webhook secret was set in .env.local instead of Convex dashboard
+
+## Solution
+1. Remove CLERK_WEBHOOK_SECRET from .env.local
+2. Add to Convex Dashboard → Settings → Environment Variables
+3. Restart Convex dev server
+
+## Time Saved Next Time
+Original debugging: 3 hours
+With this lesson: 5 minutes
+```
+
+</details>
+
+<details>
+<summary><b>Best practices, integration with security skills, getting started</b></summary>
+
+#### Best Practices for Maximum Learning
+
+**1. Run `/advise` before every non-trivial task**
+- Search lessons for similar past work
+- Read relevant SKILL.md files
+- Start with proven approaches
+
+**2. Run `/retrospective` after completing work**
+- Especially after solving difficult problems
+- Always after trying multiple approaches
+- Document exact parameters that worked
+
+**3. Be specific in lessons**
+- Include exact error messages encountered
+- Document specific version numbers
+- Provide copy-paste ready code examples
+- No vague advice - only concrete specifics
+
+**4. Share lessons with your team**
+- Lessons are stored in git
+- PRs document decision-making process
+- Team members review and learn from each other
+- Collective knowledge compounds faster
+
+#### Integration with Security Skills
+
+The continual learning system complements the built-in security skills:
+
+**Security Skills** (`.claude/skills/security/`):
+- Pre-built best practices and patterns
+- General security implementation guides
+- Updated by package maintainers
+
+**Your Lessons** (`.claude/skills/lessons/`):
+- YOUR specific experiences applying those patterns
+- YOUR project's unique challenges and solutions
+- YOUR team's specific parameters and configurations
+- Updated by YOU as you work
+
+Together, they create a complete knowledge system:
+- Start with security best practices
+- Learn from your specific implementations
+- Build institutional knowledge over time
+- Never repeat the same mistake twice
+
+#### Getting Started with Continual Learning
+
+**Day 1**: Just use the system normally
+- Complete your tasks as you normally would
+- Run `/retrospective` at end of day to capture learnings
+
+**Day 7**: Start seeing benefits
+- Run `/advise` before starting similar tasks
+- Notice faster completion times on repeated work
+
+**Day 30**: System is significantly smarter
+- Substantial lessons library built up
+- Most tasks have relevant past experience
+- Development velocity noticeably increased
+
+**Day 90**: Institutional knowledge established
+- Comprehensive coverage of common tasks
+- New team members leverage your experience
+- Complex tasks completed in fraction of original time
+
+</details>
+
+**Remember**: Every session you complete makes the NEXT session faster. The system literally gets smarter the more you use it. 🚀
+
+### Project Structure
+
+<details>
+<summary><b>Directory layout and key components</b></summary>
 
 ```
 ├── app/
@@ -1519,9 +1888,9 @@ paymentAttempts: {
 └── proxy.ts           # Route protection
 ```
 
-## Key Components
+#### Key Components
 
-### Landing Page
+##### Landing Page
 - **Hero Section** - Animated hero with CTAs
 - **Features Section** - Interactive feature showcase
 - **Pricing Table** - Custom Clerk billing integration
@@ -1529,29 +1898,26 @@ paymentAttempts: {
 - **FAQ Section** - Common questions
 - **Footer** - Links and information
 
-### Dashboard
+##### Dashboard
 - **Sidebar Navigation** - Collapsible sidebar with user menu
 - **Interactive Charts** - Data visualization with Recharts
 - **Data Tables** - Sortable and filterable tables
 - **Payment Gating** - Subscription-based access control
 
-### Animations & Effects
+##### Animations & Effects
 - **Splash Cursor** - Interactive cursor effects
 - **Animated Lists** - Smooth list animations
 - **Progressive Blur** - Modern blur effects
 - **Infinite Slider** - Continuous scrolling elements
 
-## Theme Customization
+</details>
 
-The starter kit includes a fully customizable theme system. You can customize colors, typography, and components using:
+### Environment Variables
 
-- **Theme Tools**: [tweakcn.com](https://tweakcn.com/editor/theme?tab=typography), [themux.vercel.app](https://themux.vercel.app/shadcn-themes), or [ui.jln.dev](https://ui.jln.dev/)
-- **Global CSS**: Modify `app/globals.css` for custom styling
-- **Component Themes**: Update individual component styles in `components/ui/`
+<details>
+<summary><b>Required variables for <code>.env.local</code> and the Convex dashboard</b></summary>
 
-## Environment Variables
-
-### Required for .env.local
+#### Required for .env.local
 
 - `CONVEX_DEPLOYMENT` - Your Convex deployment URL
 - `NEXT_PUBLIC_CONVEX_URL` - Your Convex client URL
@@ -1563,15 +1929,83 @@ The starter kit includes a fully customizable theme system. You can customize co
 - `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` - Fallback redirect for sign in
 - `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` - Fallback redirect for sign up
 
-### Required for Convex Dashboard
+#### Required for Convex Dashboard
 
 - `CLERK_WEBHOOK_SECRET` - Clerk webhook secret (set in Convex dashboard)
 - `NEXT_PUBLIC_CLERK_FRONTEND_API_URL` - Clerk frontend API URL (set in Convex dashboard)
 - `ADMIN_EMAIL` - Email address of the admin user who can access Security Monitoring dashboard
 
-## Deployment
+See also: the security secrets in [CSRF protection](#security-configuration), the blog variables in [Blog](#blog), and the dev-vs-prod table in [Production Deployment](#production-deployment).
 
-### Vercel Deployment (Recommended)
+</details>
+
+### Scripts
+
+<details>
+<summary><b>npm scripts</b></summary>
+
+- `npm run dev` - Start development server with Turbopack
+- `npm run build` - Build for production
+- `npm start` - Start production server
+- `npm run lint` - Run ESLint
+- `npm run generate:sitemap` - Generate sitemap.xml and robots.txt
+
+</details>
+
+### Customization
+
+<details>
+<summary><b>Theme, styling, branding and features</b></summary>
+
+#### Theme Customization
+
+The starter kit includes a fully customizable theme system. You can customize colors, typography, and components using:
+
+- **Theme Tools**: [tweakcn.com](https://tweakcn.com/editor/theme?tab=typography), [themux.vercel.app](https://themux.vercel.app/shadcn-themes), or [ui.jln.dev](https://ui.jln.dev/)
+- **Global CSS**: Modify `app/globals.css` for custom styling
+- **Component Themes**: Update individual component styles in `components/ui/`
+
+#### Styling
+- Modify `app/globals.css` for global styles
+- Update TailwindCSS configuration
+- Customize component themes in `components/ui/`
+
+#### Branding
+- Update logo in `components/logo.tsx`
+- Modify metadata in `app/layout.tsx`
+- Customize color scheme in CSS variables
+
+#### Features
+- Add new dashboard pages in `app/dashboard/`
+- Extend database schema in `convex/schema.ts`
+- Create custom components in `components/`
+
+</details>
+
+### Production Deployment
+
+> **📘 For the recommended deployment path (`/install` → `/deploy-to-dev` → `/deploy-to-prod`) and advanced deployment topics, see [DEPLOYMENT.md](./DEPLOYMENT.md)**
+
+The sections below cover manual production setup for reference. If you have Claude Code, the `/deploy-to-prod` command automates most of these steps.
+
+```mermaid
+flowchart TB
+    subgraph DEV["Development (local, /deploy-to-dev)"]
+        CD["Clerk dev instance<br/>pk_test_ / sk_test_<br/>Stripe test mode"]
+        XD["Convex dev deployment<br/>dev:..."]
+    end
+    subgraph PROD["Production (Vercel, /deploy-to-prod)"]
+        CP["Clerk prod instance<br/>pk_live_ / sk_live_<br/>custom domain, Stripe"]
+        XP["Convex prod deployment<br/>prod:..."]
+    end
+    CODE["Same codebase"] -->|".env.local / Doppler dev"| DEV
+    CODE -->|"Vercel env / Doppler prd"| PROD
+```
+
+<details>
+<summary><b>Vercel deployment and manual (self-hosted) build</b></summary>
+
+#### Vercel Deployment (Recommended)
 
 1. Connect your repository to Vercel
 2. Set environment variables in Vercel dashboard
@@ -1582,7 +2016,7 @@ The project is optimized for Vercel with:
 - Environment variable management
 - Edge function support
 
-### Manual Deployment
+#### Manual Deployment
 
 Build for production:
 
@@ -1591,170 +2025,10 @@ npm run build
 npm start
 ```
 
-## Customization
+</details>
 
-### Styling
-- Modify `app/globals.css` for global styles
-- Update TailwindCSS configuration
-- Customize component themes in `components/ui/`
-
-### Branding
-- Update logo in `components/logo.tsx`
-- Modify metadata in `app/layout.tsx`
-- Customize color scheme in CSS variables
-
-### Features
-- Add new dashboard pages in `app/dashboard/`
-- Extend database schema in `convex/schema.ts`
-- Create custom components in `components/`
-
-## Scripts
-
-- `npm run dev` - Start development server with Turbopack
-- `npm run build` - Build for production
-- `npm start` - Start production server
-- `npm run lint` - Run ESLint
-- `npm run generate:sitemap` - Generate sitemap.xml and robots.txt
-
-## Blog
-
-The starter kit includes a full-featured, SEO and LLM-optimized blog engine built for maximum discoverability by both search engines and AI crawlers like ChatGPT, Claude, and Perplexity.
-
-### Blog Content Location
-
-Blog posts are stored as Markdown/MDX files in:
-
-```
-/content/blog/
-├── your-first-post.mdx
-├── another-post.mdx
-└── ...
-```
-
-### Creating a Blog Post with `/create-blog` (Recommended)
-
-The easiest way to create a blog post is with the `/create-blog` Claude Code command:
-
-```bash
-claude
-# Then type: /create-blog "How to implement rate limiting in Next.js"
-```
-
-This command:
-1. **Gathers requirements** — asks for topic, audience, category, and key points
-2. **Generates SEO-optimized content** — full MDX article with proper heading hierarchy, summary section, and LLM-friendly structure
-3. **Creates an AI banner image** — generates a 16:9 banner using Gemini Pro via `scripts/generate-image.js` and saves it to `public/blog/images/`
-4. **Saves everything** — writes the MDX file to `content/blog/` with complete frontmatter and the image in the correct location
-
-The banner image is generated automatically using the Gemini Pro API. You'll need a `GEMINI_API_KEY` in your `.env.local` — get one free at [Google AI Studio](https://aistudio.google.com/app/api-keys). This same key is also used by the `/technical-diagram` command to generate Nano Banana Pro architecture diagrams.
-
-You can also generate images independently:
-
-```bash
-node scripts/generate-image.js "Your prompt here" "public/blog/images/output.png" --aspect-ratio 16:9
-```
-
-### Creating a Blog Post Manually
-
-Create a new `.mdx` file in `/content/blog/` with the following frontmatter:
-
-```markdown
----
-title: "Your Post Title"
-description: "A clear, concise description for SEO (150-160 characters)"
-date: "2026-01-08"
-author: "Your Name"
-category: "Security"
-tags: ["tag1", "tag2", "tag3"]
-image: "/blog/images/your-image.png"
----
-
-## Summary
-
-A 2-3 sentence summary of your article. LLMs extract this first, so make it count.
-
-## Your Content Here
-
-Write your content using standard Markdown syntax...
-```
-
-### Blog Features
-
-- **Static Site Generation (SSG)** - All posts pre-rendered at build time for fast loading
-- **Full-text Search** - Client-side search across all posts
-- **Categories & Tags** - Filter posts by category or tag
-- **Table of Contents** - Auto-generated from headings with scroll tracking
-- **Related Posts** - Automatically suggests related articles
-- **Reading Time** - Estimated reading time for each post
-- **Social Sharing** - Twitter, LinkedIn, and copy link buttons
-- **RSS Feed** - Available at `/feed.xml`
-- **Dark Mode** - Full dark mode support with prose styling
-
-### LLM SEO Optimization
-
-The blog is optimized for AI crawlers with:
-
-| File | Purpose |
-|------|---------|
-| `/public/llms.txt` | Guides AI crawlers to your most important content |
-| `/public/sitemap.xml` | Auto-generated sitemap with all blog URLs |
-| `/public/robots.txt` | Explicitly allows GPTBot, ClaudeBot, PerplexityBot |
-| `/feed.xml` | RSS feed for content syndication |
-
-**Key optimizations:**
-- Server-side rendered content (AI crawlers don't execute JavaScript)
-- JSON-LD structured data (TechArticle schema) on every post
-- Clear heading hierarchy (H1 → H2 → H3)
-- Summary sections for easy LLM extraction
-- Consistent terminology for strong embeddings
-
-### Generating the Sitemap
-
-The sitemap is automatically generated before each build via the `prebuild` script. You can also generate it manually:
-
-```bash
-npm run generate:sitemap
-```
-
-This creates:
-- `/public/sitemap.xml` - All blog posts, categories, and tags
-- `/public/robots.txt` - AI crawler permissions (if not exists)
-
-### Adding Blog Images
-
-Blog images are stored in `/public/blog/images/` and referenced in frontmatter:
-
-```yaml
-image: "/blog/images/my-post-image.png"
-```
-
-The `/create-blog` command generates banner images automatically. To generate one manually:
-
-```bash
-node scripts/generate-image.js "Professional blog header about your topic, modern tech style, no text" "public/blog/images/your-slug.png" --aspect-ratio 16:9
-```
-
-Requires `GEMINI_API_KEY` in `.env.local`. Get your key at [Google AI Studio](https://aistudio.google.com/app/api-keys), then add to `.env.local`:
-
-```bash
-GEMINI_API_KEY=your_gemini_api_key_here
-```
-
-### Environment Variables for Blog
-
-Set your site URL for proper sitemap and meta tag generation:
-
-```bash
-NEXT_PUBLIC_SITE_URL=https://yourdomain.com
-```
-
-## Production Deployment
-
-> **📘 For the recommended deployment path (`/install` → `/deploy-to-dev` → `/deploy-to-prod`) and advanced deployment topics, see [DEPLOYMENT.md](./DEPLOYMENT.md)**
-
-The sections below cover manual production setup for reference. If you have Claude Code, the `/deploy-to-prod` command automates most of these steps.
-
-### Understanding Development vs Production Instances
+<details>
+<summary><b>Understanding development vs production instances</b></summary>
 
 This application uses **separate instances** for development and production. Both can run simultaneously without interfering with each other.
 
@@ -1808,15 +2082,16 @@ CONVEX_DEPLOYMENT=prod:your-deployment-name
 NEXT_PUBLIC_CONVEX_URL=https://....convex.site
 ```
 
-### Setting Up Production (Step-by-Step Walkthrough)
+</details>
 
-> **Tip:** If you have [Claude Code](https://claude.ai/claude-code), the `/deploy-to-prod` command automates most of these steps. See [Quick Deploy to Production](#quick-deploy-to-production-recommended) above.
+#### Setting Up Production (Step-by-Step Walkthrough)
+
+> **Tip:** If you have [Claude Code](https://claude.ai/claude-code), the `/deploy-to-prod` command automates most of these steps. See [Deploy to production](#deploy-to-production-deploy-to-prod) above.
 
 Follow this complete guide to deploy your application to production with Clerk, Convex, and Vercel.
 
----
-
-#### Part 1: Create Clerk Production Instance
+<details>
+<summary><b>Part 1: Create Clerk production instance</b></summary>
 
 **Step 1: Create Production Instance**
 
@@ -1884,9 +2159,10 @@ You'll add these to Vercel later.
 
 **✅ Clerk Production Instance is now active!**
 
----
+</details>
 
-#### Part 2: Create Convex Production Deployment
+<details>
+<summary><b>Part 2: Create Convex production deployment</b></summary>
 
 **Step 1: Generate Production Deploy Key**
 
@@ -1911,9 +2187,10 @@ This reads `CONVEX_PROD_DEPLOY_KEY`, deploys your functions, and prints the prod
 
 Run it again whenever a change touches `convex/`. Vercel only builds the Next.js app.
 
----
+</details>
 
-#### Part 3: Configure Vercel for Production
+<details>
+<summary><b>Part 3: Configure Vercel for production</b></summary>
 
 **Step 1: Create Vercel Project**
 
@@ -1984,9 +2261,10 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
    - Note your production URL: `https://your-app.vercel.app`
    - Visit the URL to verify it's working
 
----
+</details>
 
-#### Part 4: Configure Production Webhooks
+<details>
+<summary><b>Part 4: Configure production webhooks</b></summary>
 
 **Step 1: Set Up Clerk Production Webhook**
 
@@ -2023,9 +2301,10 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
 2. Check Convex Dashboard → Production → Data → `users` table
 3. User should appear (confirms webhook working)
 
----
+</details>
 
-#### Part 5: Test Production (Before Going Live)
+<details>
+<summary><b>Part 5: Test production (before going live)</b></summary>
 
 **Phase 1: Test Mode Testing**
 
@@ -2075,9 +2354,10 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
    - Real payments are processed
    - Stripe takes their fees (~2.9% + 30¢)
 
----
+</details>
 
-#### Part 6: Ongoing Production Management
+<details>
+<summary><b>Part 6: Ongoing production management</b></summary>
 
 **Monitoring:**
 - Clerk Dashboard (Production) → View real users
@@ -2098,7 +2378,10 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/dashboard
 - ✅ You can develop locally while users use production
 - ✅ Each environment is completely isolated
 
-### Development Workflow With Both Instances
+</details>
+
+<details>
+<summary><b>Development workflow with both instances</b></summary>
 
 **Typical developer workflow:**
 
@@ -2131,7 +2414,10 @@ git push origin main
 - ✅ You can develop locally while prod serves real users
 - ✅ Each instance has separate users, databases, and payment data
 
-### Environment Variables Summary
+</details>
+
+<details>
+<summary><b>Environment variables summary (dev vs prod)</b></summary>
 
 **Variables that CHANGE between dev and prod:**
 - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (pk_test_ → pk_live_)
@@ -2146,7 +2432,7 @@ git push origin main
 - `SECURITY_LOG_KEY` (also mirrored into the production Convex env by `convex-prod-env`)
 - All `NEXT_PUBLIC_CLERK_SIGN_*` redirect URLs
 
----
+</details>
 
 > **📘 For advanced deployment topics including:**
 > - 3-environment setup (dev → preview → production)
