@@ -147,7 +147,7 @@ export async function GET(request: NextRequest) {
     return handleUnauthorizedError();
   }
 
-  // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+  // List every paid plan slug from your Clerk dashboard. Never test for the free plan: an unknown plan would pass.
   if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
     return handleForbiddenError('Premium subscription required');
   }
@@ -170,6 +170,7 @@ import Link from 'next/link';
 export function PremiumFeature() {
   return (
     <Show
+      // List every paid plan slug from your Clerk dashboard
       when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
@@ -208,6 +209,7 @@ export default function PaymentGatedPage() {
   return (
     <div>
       <Show
+        // List every paid plan slug from your Clerk dashboard
         when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
         fallback={
           <div className="upgrade-required">

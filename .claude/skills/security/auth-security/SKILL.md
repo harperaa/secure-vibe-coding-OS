@@ -197,7 +197,7 @@ export async function handler(request: NextRequest) {
   }
 
   // Check subscription plan
-  // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+  // List every paid plan slug from your Clerk dashboard. Never test for the free plan: an unknown plan would pass.
   if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
     return NextResponse.json(
       {
@@ -223,6 +223,7 @@ import { Show } from '@clerk/nextjs';
 export function PremiumFeature() {
   return (
     <Show
+      // List every paid plan slug from your Clerk dashboard
       when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
@@ -271,7 +272,7 @@ async function generateHandler(request: NextRequest) {
     }
 
     // 2. Authorization (subscription check)
-    // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+    // List every paid plan slug from your Clerk dashboard. Never test for the free plan: an unknown plan would pass.
     if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
       return handleForbiddenError('Premium subscription required');
     }

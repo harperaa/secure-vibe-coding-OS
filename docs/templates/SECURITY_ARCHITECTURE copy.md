@@ -617,7 +617,7 @@ if (!userId) return handleUnauthorizedError();
 // User is authenticated, proceed
 ```
 
-**Subscription-based authorization:**
+**Subscription-based authorization** (list every paid plan slug from your Clerk dashboard):
 ```typescript
 <Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={<Upgrade/>}>
   <PremiumFeature />

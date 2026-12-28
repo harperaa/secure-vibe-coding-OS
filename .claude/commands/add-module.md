@@ -74,4 +74,5 @@ Show a table: module → files copied / overwritten, edits made, anything skippe
 or cancelled. Remind the user:
 - New routes (e.g. `/blog`, `/dashboard/payment-gated`) are live on next `npm run dev`.
 - The pricing module shows a "coming soon" placeholder until Billing is enabled
-  in the Clerk dashboard (see `templates/modules/pricing/INSTALL.md`).
+  in the Clerk dashboard (see `templates/modules/pricing/INSTALL.md`). Once paid
+  plans exist, list their slugs in `app/dashboard/payment-gated/page.tsx`.

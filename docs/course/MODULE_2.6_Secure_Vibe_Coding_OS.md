@@ -731,6 +731,8 @@ export default function MyFeaturePage() {
 }
 ```
 
+**Use your own plan slugs:** `starter` and `pro` are examples. List every paid plan slug from your Clerk dashboard; subscribers to an unlisted plan see the upgrade prompt.
+
 **Security verification:**
 - Subscription check happens on **server-side** (Clerk validates)
 - Client JavaScript cannot bypass the Protect component
@@ -1428,7 +1430,7 @@ import { auth } from '@clerk/nextjs/server';
 const { userId } = await auth();
 ```
 
-**Subscription Gating:**
+**Subscription Gating** (list every paid plan slug from your Clerk dashboard):
 ```typescript
 import { Show } from '@clerk/nextjs';
 <Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={...}>

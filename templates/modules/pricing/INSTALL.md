@@ -1,8 +1,8 @@
 # pricing module — post-copy steps
 
 Perform these AFTER `node scripts/modules.mjs install pricing` succeeds.
-On a fresh template, `--apply-edits` performs all of this automatically (driven by
-`module.json` → `edits`). These instructions exist for repos where the target files
+On a fresh template, `--apply-edits` performs steps 1–3 automatically (driven by
+`module.json` → `edits`); step 4 is always manual. These instructions exist for repos where the target files
 may have been customized and the anchor comments are gone — apply them with Edit,
 adapting to the user's code.
 
