@@ -327,6 +327,7 @@ ADMIN_EMAIL=your-admin-email@example.com
 7. Setup Clerk Subscriptons (Required for template to work)
 - Clerk dashboard > Subscriptions > Create a Plan > Add User Plan > Name the plan > Set the Monthly base fee 
 - Hit Save button  
+- If you installed the pricing module, list the plan's slug in `app/dashboard/payment-gated/page.tsx` (subscribers to an unlisted plan see the upgrade card)
 - Hit Enable Billing button at top of screen (very important)
 
 </details>

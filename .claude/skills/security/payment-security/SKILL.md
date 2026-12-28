@@ -141,23 +141,20 @@ import { auth } from '@clerk/nextjs/server';
 import { handleUnauthorizedError, handleForbiddenError } from '@/lib/errorHandler';
 
 export async function GET(request: NextRequest) {
-  const { userId, sessionClaims } = await auth();
+  const { userId, has } = await auth();
 
   if (!userId) {
     return handleUnauthorizedError();
   }
 
-  // Check subscription status from Clerk
-  const plan = sessionClaims?.metadata?.plan as string;
-
-  if (plan === 'free_user') {
+  // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+  if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
     return handleForbiddenError('Premium subscription required');
   }
 
   // User has paid subscription
   return NextResponse.json({
-    message: 'Welcome to premium feature!',
-    plan: plan
+    message: 'Welcome to premium feature!'
   });
 }
 ```
@@ -173,7 +170,7 @@ import Link from 'next/link';
 export function PremiumFeature() {
   return (
     <Show
-      when={(has) => !has({ plan: "free_user" })}
+      when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
       <div>
@@ -211,7 +208,7 @@ export default function PaymentGatedPage() {
   return (
     <div>
       <Show
-        when={(has) => !has({ plan: "free_user" })}
+        when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
         fallback={
           <div className="upgrade-required">
             <h1>Premium Access Required</h1>
@@ -572,10 +569,9 @@ if (user?.publicMetadata?.plan === 'pro') {
 ```typescript
 // Good - secure
 export async function GET(request: NextRequest) {
-  const { sessionClaims } = await auth();
-  const plan = sessionClaims?.metadata?.plan;
+  const { has } = await auth();
 
-  if (plan !== 'pro') {
+  if (!has({ plan: "pro" })) {
     return handleForbiddenError();
   }
 

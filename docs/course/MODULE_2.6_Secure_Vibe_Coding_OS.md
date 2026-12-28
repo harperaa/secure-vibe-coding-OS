@@ -722,7 +722,7 @@ function PremiumFeature() {
 export default function MyFeaturePage() {
   return (
     <Show
-      when={(has) => !has({ plan: "free_user" })}
+      when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
       <PremiumFeature />
@@ -1431,7 +1431,7 @@ const { userId } = await auth();
 **Subscription Gating:**
 ```typescript
 import { Show } from '@clerk/nextjs';
-<Show when={(has) => !has({ plan: "free_user" })} fallback={...}>
+<Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={...}>
 ```
 
 **Pro Tip:** Keep `.cursor/rules/security_rules.mdc` open as reference. It contains copy-paste templates for all common patterns.

@@ -452,7 +452,7 @@ if (!userId) return handleUnauthorizedError();
 
 // Client-side (conditional rendering)
 import { Show } from '@clerk/nextjs';
-<Show when={(has) => !has({ plan: "free_user" })} fallback={<Upgrade/>}>
+<Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={<Upgrade/>}>
   <PremiumFeature />
 </Show>
 ```

@@ -429,6 +429,7 @@ These are only needed when you're ready to enable paid subscriptions:
 2. **Create a Subscription Plan**:
    - Clerk Dashboard > Billing > Plans > Create Plan
    - Name it, set monthly price, save
+   - If the pricing module is installed, list the plan's slug in `app/dashboard/payment-gated/page.tsx`; subscribers to an unlisted plan see the upgrade card
 
 Claude review workflows on pull requests need the `CLAUDE_CODE_OAUTH_TOKEN` repository secret (or an organization secret that provides it); until it is set they are skipped. See the GitHub Actions secrets section of DEPLOYMENT.md.
 

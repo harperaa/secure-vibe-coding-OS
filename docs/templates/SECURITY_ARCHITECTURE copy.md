@@ -619,7 +619,7 @@ if (!userId) return handleUnauthorizedError();
 
 **Subscription-based authorization:**
 ```typescript
-<Show when={(has) => !has({ plan: "free_user" })} fallback={<Upgrade/>}>
+<Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={<Upgrade/>}>
   <PremiumFeature />
 </Show>
 ```

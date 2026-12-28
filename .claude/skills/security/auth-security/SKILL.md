@@ -190,16 +190,15 @@ export async function handler(request: NextRequest) {
 import { auth } from '@clerk/nextjs/server';
 
 export async function handler(request: NextRequest) {
-  const { userId, sessionClaims } = await auth();
+  const { userId, has } = await auth();
 
   if (!userId) {
     return handleUnauthorizedError();
   }
 
   // Check subscription plan
-  const plan = sessionClaims?.metadata?.plan as string;
-
-  if (plan === 'free_user') {
+  // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+  if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
     return NextResponse.json(
       {
         error: 'Upgrade required',
@@ -224,7 +223,7 @@ import { Show } from '@clerk/nextjs';
 export function PremiumFeature() {
   return (
     <Show
-      when={(has) => !has({ plan: "free_user" })}
+      when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
       <div>
@@ -266,14 +265,14 @@ import {
 async function generateHandler(request: NextRequest) {
   try {
     // 1. Authentication
-    const { userId, sessionClaims } = await auth();
+    const { userId, has } = await auth();
     if (!userId) {
       return handleUnauthorizedError('Please sign in to use this feature');
     }
 
     // 2. Authorization (subscription check)
-    const plan = sessionClaims?.metadata?.plan as string;
-    if (plan === 'free_user') {
+    // Allow only your paid plan slugs. Never test for the free plan: an unknown plan would pass.
+    if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
       return handleForbiddenError('Premium subscription required');
     }
 
