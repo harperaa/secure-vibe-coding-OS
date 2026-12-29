@@ -1,0 +1,2103 @@
+===== test =====
+$ npm test
+
+> secure-vibe-coding-os@8.2.0 test
+> node --test scripts/*.test.mjs
+
+Auto-creating user record for Clerk ID: user_1
+Auto-creating user record for Clerk ID: user_1
+✔ unverified primary emai
+[... trimmed ...]
+fied and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a validly signed webhook yields the parsed event (3.541459ms)
+✔ a tampered payload is rejected (5.05775ms)
+✔ a signature from another secret is rejected (0.628208ms)
+✔ missing svix headers are rejected (0.649959ms)
+✔ the Clerk route verifies through the helper, not verify()'s return value (0.652ms)
+✔ the installed svix sends eventTypes and drops the old filterTypes key (87.062542ms)
+✔ setup and deploy create the Svix endpoint with eventTypes, not filterTypes (15.065375ms)
+✔ pushTokenToGithub sends the token on stdin and omits --body (293.563333ms)
+✔ setSecret sends the value on stdin, not as KEY=value argv (234.390667ms)
+✔ sync-convex-env.mjs passes secret values to convex on stdin (725.53975ms)
+Rate limit exceeded for IP: 203.0.113.11 on /api/test
+✔ off Vercel, a client-sent x-vercel-forwarded-for is ignored (5.884167ms)
+✔ off Vercel, rotating x-vercel-forwarded-for does not get a fresh bucket (221.70875ms)
+✔ the rightmost x-forwarded-for entry wins over a client-sent entry on its left (0.530667ms)
+✔ an invalid rightmost entry fails closed instead of falling back to the left (0.7195ms)
+✔ IPv6 entries are accepted (0.325292ms)
+✔ without x-forwarded-for, a valid x-real-ip is still used and an invalid one is not (0.37825ms)
+✔ an empty x-forwarded-for still counts as present, so x-real-ip is not used (0.254292ms)
+✔ on Vercel (VERCEL=1), x-vercel-forwarded-for keeps its place first (0.290583ms)
+✔ no headers: null, so the caller fails closed (0.239667ms)
+✔ a CLI that detected an AI agent still returns values (208.874ms)
+✔ an older CLI without --include-values falls back to the plain listing (402.658417ms)
+✔ any other failure is returned as is, without a retry (208.685459ms)
+✔ parseDotenv matches dotenv.parse (2.518041ms)
+✔ a dev key inside a multiline quoted value is not an assignment (0.178417ms)
+(node:59274) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/securityLogger.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ checkIsAdmin: only the user whose stored email matches ADMIN_EMAIL, case-insensitively (99.885167ms)
+✔ the mutation-side admin check agrees with the query-side one (3.581542ms)
+✔ without ADMIN_EMAIL the admin checks fail closed by throwing, even for the would-be admin (1.196667ms)
+✔ getCurrentUserOrThrowForMutation creates a missing user once and refuses anonymous callers (3.697584ms)
+✔ listSecurityEvents refuses non-admins and anonymous callers (31.142791ms)
+✔ listSecurityEvents gives the admin events newest first, with the triggering user's name (3.553083ms)
+✔ listSecurityEvents filters by status, severity, type and time range (1.546709ms)
+✔ getSecuritySummary returns zeros to non-admins and real totals to the admin (1.034667ms)
+✔ markEventAsRead / markEventAsUnread: non-admins are refused and the event is unchanged (0.469875ms)
+✔ markEventAsRead / markEventAsUnread: the admin toggles the event and the unread counter follows (0.710292ms)
+✔ securityLogKeyConfigured tells only the admin whether the key is set (0.329792ms)
+✔ logSecurityViolation refuses every call while SECURITY_LOG_KEY is unset (0.417125ms)
+✔ logSecurityViolation refuses a wrong key, including prefixes, extensions and case changes (0.455375ms)
+✔ logSecurityViolation with the right key stores an anonymous event when nobody is signed in (0.288958ms)
+✔ logSecurityViolation attributes the event to the signed-in caller and defaults the endpoint (0.26225ms)
+✔ pruneExpiredSecurityEvents deletes only rows older than 90 days and keeps counters exact (0.727459ms)
+✔ pruneExpiredSecurityEvents works in batches of 200 and reschedules itself while rows remain (70.292ms)
+✔ pruneExpiredSecurityEvents skips its run while a counter rebuild is in progress (0.37625ms)
+✔ rebuildSecurityEventCounts reproduces the live counters from the event rows (0.9395ms)
+✔ a rebuild chain that has been superseded by a newer run stops without touching counters (0.37375ms)
+✔ legacy mode: convex-setup resolves the Clerk issuer from .env.local on a fresh project (966.729166ms)
+✔ Doppler mode: convex-setup resolves the Clerk issuer from Doppler dev on a fresh project with an empty .env.local (1426.664333ms)
+✔ Doppler mode: convex-setup pushes NEXT_PUBLIC_SITE_URL to Doppler dev when Convex is already configured (614.541292ms)
+✔ Doppler mode: convex-setup leaves an existing NEXT_PUBLIC_SITE_URL in Doppler dev alone (507.28375ms)
+✔ legacy mode: convex-setup on an already configured project does not touch Doppler or .env.local (363.942708ms)
+✔ an accepted request runs the handler once and clears the CSRF cookie (176.992167ms)
+✔ in production the __Host- cookie is cleared with Secure, so the browser accepts the clear (6.845292ms)
+✔ a rejected request never reaches the handler and clears nothing (4.31375ms)
+✔ the `session` cookie is accepted when there is no temp-session cookie (1.038ms)
+✔ temp-session takes precedence over session, matching the route that issues the token (22.5755ms)
+(node:59327) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/app/api/csrf/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a failure while generating is rethrown as a generic error (2.33475ms)
+✔ an exception during validation returns false instead of throwing (2.609333ms)
+✔ generateUUID returns distinct v4 UUIDs (0.6645ms)
+✔ GET /api/csrf returns 500 without details when the token cannot be generated (6.433959ms)
+✔ replaying the same header + cookie pair is accepted; single use is only the cookie being cleared (3.645375ms)
+✔ a missing header gives 403 and logs 'Missing CSRF token in header' (76.50375ms)
+✔ a missing cookie gives 403 and logs 'Missing CSRF cookie' (56.390917ms)
+✔ without SECURITY_LOG_KEY the violation is not sent and the missing key is named (61.404792ms)
+✔ with the Convex URL and key set, the violation is sent once as a critical CSRF event (96.3205ms)
+✔ a rejected log mutation is swallowed and the 403 still returns (56.163583ms)
+✔ a handler that throws gives 500 'Server error' without leaking the message (15.608416ms)
+✔ validateCsrfToken accepts a well-formed token signed for the session (control) (1.054708ms)
+✔ validateCsrfToken rejects a token with an extra '.' segment (0.681167ms)
+✔ validateCsrfToken rejects a non-hex, uppercase or short random part (0.245417ms)
+✔ validateCsrfToken rejects a missing MAC or an empty session id (0.212959ms)
+✔ generateCsrfToken and validateCsrfToken throw when CSRF_SECRET is shorter than 32 characters (1.722458ms)
+CSRF check failed: Missing token { sent: '[missing]', stored: '[missing]' }
+✔ a CSRF violation is logged with the proxy-appended IP, not the client-supplied one (134.482125ms)
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Missing token { sent: '[present]', stored: '[missing]' }
+(node:59334) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/csrf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a token is accepted for the session it was issued to (29.932083ms)
+✔ a token issued to one session is rejected for another session (2.557875ms)
+✔ an equal header/cookie pair minted without CSRF_SECRET is rejected (0.664584ms)
+✔ a token with a tampered random part is rejected (1.281041ms)
+✔ a request without a session cookie is rejected (0.965458ms)
+✔ in production the token lives in a __Host- cookie and a planted XSRF-TOKEN is ignored (14.1575ms)
+✔ new Doppler project removes stg environment (314.82425ms)
+✔ existing Doppler project leaves environments untouched (256.755042ms)
+✔ fresh clone (template package name, no .doppler.yaml) is refused (142.814875ms)
+✔ .doppler.yaml wins, even when package.json still has the template name (128.995708ms)
+✔ a renamed package.json is still a valid fallback (90.533ms)
+✔ resolveSecret: a flag wins over every other source and is never filtered (161.694792ms)
+✔ resolveSecret: the environment wins over Doppler (157.064542ms)
+✔ resolveSecret: Doppler mode reads the given config (320.116291ms)
+✔ resolveSecret: Doppler mode ignores .env.local (305.673667ms)
+✔ resolveSecret: a value accept() rejects is skipped and the next source is used (255.656166ms)
+✔ resolveSecret: when every value is rejected the error names the sources, never a value (308.39925ms)
+✔ resolveSecret: a rejected value without `expected` says "not accepted" (214.229375ms)
+✔ resolveSecret: a failed Doppler download is attempted once per config and reported (443.824542ms)
+✔ resolveSecret: a successful download is shared by later lookups in the same config (265.552375ms)
+✔ resolveSecret: Doppler mode without a config skips Doppler (94.944792ms)
+✔ resolveSecret: legacy mode reads .env.local and strips one matching pair of quotes (173.637875ms)
+✔ resolveSecret: legacy mode ignores placeholders and reports what it checked (91.818334ms)
+✔ resolveSecret: legacy mode with a missing .env.local file is not an error (169.617417ms)
+✔ resolveSecret: accept() also filters the .env.local value (144.951459ms)
+✔ createServiceToken returns the trimmed dp. token (303.855833ms)
+✔ createServiceToken rejects output that is not a dp. token, without echoing it (340.98475ms)
+✔ createServiceToken shell-quotes the token name, project and config (260.757834ms)
+✔ pushTokenToGithub sends the token on stdin and names the resolved repo (293.189334ms)
+✔ pushTokenToGithub without a resolved repo leaves -R off (251.539541ms)
+✔ pushTokenToGithub without gh on PATH throws without the token (145.010625ms)
+✔ pushTokenToGithub throws on a non-zero gh exit without the token (284.105958ms)
+✔ setSecrets sets each defined value on stdin and skips null/undefined (393.411334ms)
+✔ setSecrets stops at the first failure and names only the key (245.626083ms)
+✔ uploadInitialSecrets uploads an existing file with quoted arguments (260.765167ms)
+✔ uploadInitialSecrets refuses a missing file before calling doppler (118.7245ms)
+✔ deploy.mjs convex-prod-env passes SECURITY_LOG_KEY to Convex verbatim (345.962708ms)
+✔ deploy.mjs vercel-env-dev passes .env.local values to Vercel verbatim (462.939041ms)
+✔ deploy.mjs vercel-env passes .env.local values to Vercel verbatim (1405.781ms)
+✔ deploy.mjs update-vercel-clerk-keys passes the Clerk secret key to Vercel verbatim (539.723125ms)
+✔ setup.mjs configure passes SECURITY_LOG_KEY to Convex verbatim (632.57975ms)
+✔ setup.mjs convex-setup passes the Clerk issuer to Convex verbatim (1083.624875ms)
+✔ production returns the generic body and never the message or stack (6.615958ms)
+✔ anything other than NODE_ENV=development gets the generic body (2.089042ms)
+✔ development includes message, stack, context and a timestamp (2.247375ms)
+✔ development without a context reports 'unknown' (0.655125ms)
+✔ a non-Error value is reported as 'Unknown error' (2.762917ms)
+✔ handleValidationError answers 400 and omits details when not passed (0.27775ms)
+✔ handleValidationError includes details when passed (0.180958ms)
+✔ handleUnauthorizedError answers 401 with a default or custom message (0.241334ms)
+✔ handleForbiddenError answers 403 with a default or custom message (0.291458ms)
+✔ handleNotFoundError answers 404 and names the resource (0.30275ms)
+Rate limit exceeded for IP: 198.51.100.5 on /api/example-protected
+(node:59397) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/csrf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the route runs on Node and only exports POST (0.886625ms)
+✔ a valid request returns the sanitised data (160.070334ms)
+✔ without a CSRF header the request is refused before the body is validated (14.321792ms)
+✔ invalid input gives 400 with per-field errors (9.362125ms)
+✔ a body that is not JSON gives a generic 500 that does not leak the parser error (12.14925ms)
+✔ the rate limit applies before CSRF: the 6th request in a minute is refused even with a bad token (3.348666ms)
+✔ parseGithubRepo reads owner/repo from github.com remotes only (1.795291ms)
+✔ resolveGithubRepo prefers GH_REPO, then origin, never upstream (95.2895ms)
+✔ lockdown-main.sh applies protection to origin, not the template (327.749625ms)
+✔ lockdown-main.sh reads every origin URL form parseGithubRepo accepts (1787.326041ms)
+✔ lockdown-main.sh honours GH_REPO, with or without a host prefix (465.437458ms)
+✔ pushTokenToGithub passes -R with the origin repo to gh secret set (276.118375ms)
+✔ doppler-create-ci-token defers while origin is still the template (453.332ms)
+✔ doppler-create-ci-token sends the CI token to gh secret set -R acme/product on stdin (621.06225ms)
+✔ doppler-create-ci-token re-run leaves an existing DOPPLER_TOKEN alone (294.231333ms)
+✔ github-setup points gh at the product once the template is upstream (0.873625ms)
+✔ setup.mjs has no spawn with shell: true (Semgrep spawn-shell-true) (1.08575ms)
+✔ re-run reuses the configured Clerk app and secrets (181.061917ms)
+✔ re-run keeps the claim link from the previous install summary (293.213208ms)
+✔ fresh install still creates an accountless Clerk app and new secrets (228.80775ms)
+✔ fresh clone or Doppler-mode repo: nothing to migrate (739.8775ms)
+✔ app values in .env.local are legacy config (749.54675ms)
+✔ app values stored on the Vercel project are legacy config (800.817042ms)
+✔ inventory lists keys whose sources disagree, by name only (816.285875ms)
+✔ sources that agree have no conflicts (771.153041ms)
+✔ migrate refuses to merge conflicting sources and writes nothing to Doppler (921.66ms)
+✔ migrate sends each value to `doppler secrets set KEY` on stdin, never in argv (1175.633583ms)
+✔ Convex env is compared too (617.21725ms)
+✔ before promotion, production differing from development is a conflict (656.258583ms)
+✔ after promotion, production goes to prd and is not compared with development (614.119584ms)
+✔ deploy keys are never migrated into Doppler, are not legacy config, and the inventory says where they are (1719.515458ms)
+✔ lucide-react is on the 1.x line (6.224917ms)
+✔ every imported lucide-react icon exists in the installed version (309.386625ms)
+(node:59540) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/templates/modules/blog/files/lib/mdx.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ extractTableOfContents lists levels 2-4 only (2.219708ms)
+✔ extractTableOfContents slugs titles like rehype-slug and suffixes duplicates (0.259208ms)
+✔ extractTableOfContents ids match rehype-slug for punctuation and non-ASCII (0.662917ms)
+✔ extractTableOfContents numbers a heading repeated twice like rehype-slug (0.157583ms)
+✔ extractTableOfContents counts h1 and h5-h6 duplicates like rehype-slug, without listing them (0.178542ms)
+✔ extractTableOfContents ids equal the ids rehype-slug renders (33.198125ms)
+✔ extractTableOfContents skips headings inside ``` and ~~~ fences (0.441875ms)
+✔ extractTableOfContents: a different fence marker does not close the fence (0.2155ms)
+✔ extractTableOfContents: an unclosed fence hides the rest of the document (0.260875ms)
+✔ extractTableOfContents returns [] for content without headings (0.286792ms)
+✔ extractSummary prefers an explicit ## Summary section (7.269042ms)
+✔ extractSummary stops the summary at a --- rule (0.163708ms)
+✔ extractSummary cuts the summary to maxLength (0.147833ms)
+✔ extractSummary falls back to the first non-heading, non-rule line (0.143042ms)
+✔ extractSummary: an empty Summary section falls back to the first paragraph (0.099292ms)
+✔ extractSummary returns "" when there is no text (0.105167ms)
+✔ a full site can be reduced to minimal, and rebuilt (345.905166ms)
+✔ a partial selection keeps only what was picked (402.563583ms)
+✔ setting the current selection changes nothing (506.666792ms)
+✔ hand-edited files are not overwritten or removed without --force (571.549459ms)
+✔ status still lists installed and available modules (337.373333ms)
+✔ --dry-run reports the plan and changes nothing (357.783ms)
+﹣ the template's installed pages match a clean build of all modules (0.138708ms) # SKIP
+(node:59581) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/paymentAttemptTypes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the validator check used here rejects bad data (2.098208ms)
+✔ the raw Clerk payload is not accepted as-is (0.263292ms)
+✔ a full paymentAttempt.updated payload maps to an object the validator accepts (0.3735ms)
+✔ every subscription item is mapped, and an empty list stays empty (0.326375ms)
+✔ failed_at, paid_at and failed_reason given as null, 0 or missing become undefined (0.379375ms)
+✔ failed_reason is passed through as given, including fields the validator does not know (0.195917ms)
+✔ a payload missing payer, payment_source, totals or subscription_items throws (1.019959ms)
+✔ an unknown argument exits 2 with the message (106.67275ms)
+✔ a missing option value exits 2 (267.365708ms)
+✔ all links hybrid: text report and exit 0 (205.165542ms)
+✔ without a site the report says only vendors are checked (216.119416ms)
+✔ a classical link we control exits 1 and says so on stderr (129.335417ms)
+✔ public URLs are read from .env.local in the working directory (205.92ms)
+✔ the process environment overrides .env.local (216.585833ms)
+✔ --json prints one JSON document with a null delta (152.065167ms)
+✔ --update-status writes the tracker in the working directory (211.54925ms)
+✔ --json --update-status puts the delta in the JSON and its text on stderr (190.359209ms)
+✔ handshake errors and timeouts are reported as unknown, not failures (338.417166ms)
+✔ OpenSSL 3.5+ offers the hybrid, 3.0 does not (1.13325ms)
+✔ targets come from --site and the public env values, hosts only (0.965667ms)
+✔ all hybrid: exit clean (0.42275ms)
+✔ classical vendor links are reported, never fail (0.28475ms)
+✔ our site classical fails the check (0.265417ms)
+✔ an old Node runtime (OpenSSL 3.0) fails as ours (0.2375ms)
+✔ handshake errors are unknown, not a failure (0.113416ms)
+✔ a hybrid group Node < 24.19 cannot name is unknown, never classical (0.119708ms)
+✔ client measurement is pq-hybrid on a current runtime (0.11625ms)
+✔ report marks each status (0.465666ms)
+✔ .env.local parsing keeps only the public URL keys (0.435417ms)
+✔ PQ_SITE_URLS supplies sites when --site is absent (0.228708ms)
+✔ unknown arguments are rejected (0.509583ms)
+✔ an OpenSSL < 3.5 client reports remote classical results as unknown, never classical (0.227667ms)
+✔ Clerk and Convex ids include the host, so dev and prod rows stay separate (0.281458ms)
+✔ options that need a value reject a missing one (0.177167ms)
+✔ first scan: every component is new, history starts (79.116458ms)
+✔ unchanged measurement updates last_checked only (0.457958ms)
+✔ vendor upgrade is reported as newly upgraded and keeps history (0.266541ms)
+✔ regression (was pq-hybrid, now classical) is listed first (0.437417ms)
+✔ pending age counts days since the status last changed (0.18925ms)
+✔ components not measured this run are kept and listed (0.1925ms)
+✔ merge does not mutate the previous state (0.19675ms)
+✔ invalid status is rejected (0.410834ms)
+✔ markdown escapes table pipes (0.267166ms)
+✔ update writes the json and the generated markdown side by side (3.149417ms)
+✔ an unknown result keeps the last known status and is listed as inconclusive (0.308792ms)
+✔ hybrid, unknown, then classical is still a regression (0.210791ms)
+✔ hybrid, timeout, hybrid again is not reported as an upgrade (1.315083ms)
+✔ pending age keeps counting through an inconclusive run (0.212334ms)
+✔ a host change on the same id is a recorded change (0.179125ms)
+✔ update with a custom file name writes PQ-STATUS.md beside it, not over it (5.240666ms)
+(node:59728) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/prompt-validation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ policyPromptSchema rejects attempts to reach other users' data (11.0105ms)
+✔ policyPromptSchema accepts a question about the user's own policy (0.345208ms)
+✔ prompts of more than 10 words with 20% or fewer unique words are rejected as repetitive (0.431583ms)
+✔ exactly 10 repeated words, and more than 20% unique words, are accepted (0.221292ms)
+✔ leading whitespace does not count as an extra word in the repetitive check (0.194375ms)
+✔ the transform trims, collapses whitespace and strips control characters (0.1855ms)
+✔ the transform leaves no double or trailing space where a control character was removed (0.1455ms)
+✔ validatePromptServer refuses requestCount above 100 and allows 100 (0.51925ms)
+✔ validatePromptServer runs the client checks first (0.190125ms)
+✔ suspicious words are allowed, and warned about only when a userId is present (0.8785ms)
+✔ the logged prompt is truncated to 100 characters (0.297625ms)
+✔ the logged prompt cannot start a new log line (0.236541ms)
+✔ isGenuineQuestion recognises questions and rejects other text (0.62625ms)
+(node:59782) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/proxy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Clerk - DEPRECATION WARNING: "createRouteMatcher" is deprecated and will be removed in the next major release.
+Use resource-based auth checks instead. Move auth checks into each page, layout, API route, or Server Function that accesses protected data. Middleware-based auth checks rely on path matching, which can diverge from how Next.js routes requests and leave protected resources reachable. For a migration guide, see: https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher
+✔ ensureSecretsLoaded() resolves before the Clerk SDK is imported, and both run once (44.87925ms)
+✔ /dashboard and its subpaths call auth.protect(); public pages do not (1.922875ms)
+✔ when auth.protect() refuses the request, no response is produced (1.351292ms)
+✔ every response gets nosniff, DENY and a CSP (0.84375ms)
+✔ the CSP allows the Clerk origin and the Convex https and wss origins from env (0.433792ms)
+✔ with the Clerk and Convex variables unset the CSP has no empty-host sources (0.559167ms)
+✔ the production CSP has no 'unsafe-eval' and locks down base-uri, object-src, form-action and frame-ancestors (0.315375ms)
+✔ outside production the CSP keeps 'unsafe-eval' (React dev tooling) and the new directives (0.577708ms)
+✔ HSTS is sent only when NODE_ENV is production (0.560166ms)
+✔ X-Robots-Tag noindex is set only on protected routes (0.472916ms)
+✔ the matcher skips static assets and always matches /api routes (2.467834ms)
+✔ a request with no trusted client IP is refused with 429 and never reaches the handler (55.280667ms)
+✔ without SECURITY_LOG_KEY an over-limit request is not sent to Convex and the missing key is named (4.159583ms)
+✔ with the Convex URL and key set, an over-limit request is logged once as a medium rate-limit event (3.20525ms)
+✔ a custom window is described in seconds in the logged message (1.210583ms)
+✔ a rejected log mutation is swallowed and the 429 still returns (1.619292ms)
+✔ a limiter that throws fails closed: the error propagates and the handler is not called (0.898583ms)
+✔ a limiter that throws a non-Error value is rethrown as is and logged as 'Unknown error' (0.395709ms)
+✔ an error thrown by the wrapped handler is rethrown, not turned into a 429 (0.359333ms)
+Rate limit exceeded for IP: 192.0.2.1 on /api/test
+Rate limit exceeded for IP: 192.0.2.2 on /api/test
+Rate limit exceeded for IP: 192.0.2.3 on /api/test
+Rate limit exceeded for IP: 192.0.2.3 on /api/test
+Rate limit exceeded for IP: 192.0.2.4 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.6 on /api/test
+✔ without options the default 5-per-minute limit applies (10.471ms)
+✔ routes without options share the default bucket (1.868583ms)
+✔ a route with options gets its own limit and its own bucket (2.179666ms)
+✔ routes with the same options share one bucket (0.709542ms)
+✔ options equal to the default share the default bucket (1.226625ms)
+✔ invalid options fail when the route is wrapped, not on the first request (0.757333ms)
+Rate limit exceeded for IP: 192.0.2.6 on /api/test
+✔ a limited caller is let through again once the window expires (1103.55575ms)
+✔ redacts emails, SSNs, phones, and record ids, counting each (1.515ms)
+✔ leaves ordinary text and short numbers alone (0.829125ms)
+✔ phone formats: dotted, dashed, international prefix (0.144792ms)
+✔ SSN is matched before the phone rule can take part of it (0.132375ms)
+(node:59867) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/secrets.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the correct bearer token drops the cache and refetches the secrets (63.791625ms)
+✔ a request with no Authorization header is rejected (39.138375ms)
+✔ a non-Bearer scheme is rejected even when it carries the right token (33.738416ms)
+✔ a wrong token of the same length is rejected (17.933792ms)
+✔ a prefix, an extension and an empty token are rejected (1.379375ms)
+✔ the Doppler service token is not accepted in place of REVALIDATE_TOKEN (0.621333ms)
+✔ without REVALIDATE_TOKEN configured the route fails closed, even for an empty bearer (1.027042ms)
+✔ every secure-vibe-runtime export loads under plain Node from a packed tarball (17244.47375ms)
+✔ without DOPPLER_TOKEN nothing is fetched and process.env is left alone (74.8ms)
+✔ with DOPPLER_TOKEN the secrets are fetched once and written into process.env (7.389583ms)
+✔ non-string values in the Doppler response are not written to process.env (3.497959ms)
+✔ CONVEX_DEPLOY_KEY in the Doppler download is skipped with a warning that names it, never its value (13.2885ms)
+✔ concurrent and repeated callers share a single fetch (2.848334ms)
+✔ revalidateSecrets drops the cache so a rotated value is picked up (0.902375ms)
+✔ a network error and a 5xx are retried with doubling backoff until Doppler answers (1.125542ms)
+✔ after five failed attempts the load rejects with the HTTP status and nothing is written (1.395875ms)
+✔ the failure keeps the underlying network cause and its error code (0.671041ms)
+✔ the service token never appears in the thrown error or in the logs (0.860708ms)
+✔ a failed load is not cached: the next call fetches again and can succeed (56.467791ms)
+✔ assertNotExposed catches a secret with quotes in argv and in JSON output (3.105708ms)
+✔ validate-keys --require-prod reads the Clerk keys and the operator deploy key from the environment (197.839667ms)
+✔ validate-keys --require-prod reads Doppler prd and skips dev keys in the environment (308.360459ms)
+✔ validate-keys --require-prod refuses the dev keys in .env.local and names what is missing (166.499708ms)
+✔ validate-keys (development) falls back to .env.local in legacy mode (155.555ms)
+✔ validate-keys reads quoted values from .env.local (170.807041ms)
+✔ validate-keys flags still win over the environment (199.13425ms)
+✔ convex-deploy-functions passes the CONVEX_PROD_DEPLOY_KEY key to convex via the child env, not argv (316.492459ms)
+✔ convex-deploy-functions reads CONVEX_PROD_DEPLOY_KEY from .env.local and never Doppler prd or CONVEX_DEPLOY_KEY in the environment (287.827875ms)
+✔ CONVEX_PROD_DEPLOY_KEY in the shell wins over .env.local; the --deploy-key flag wins over both (508.470208ms)
+✔ convex-deploy-functions without a production key exits, names where it looked and how to fix it (114.869084ms)
+✔ a production key saved as CONVEX_DEPLOY_KEY in .env.local is never used and the error says to rename it (131.417375ms)
+✔ convex-prod-env reads the deploy key from .env.local and the webhook secret from Doppler prd, on stdin (751.892583ms)
+✔ convex-prod-env reads both from the environment in legacy mode (443.106167ms)
+✔ prod-webhook reads the Clerk secret key from the environment (109.62775ms)
+✔ prod-webhook reads Doppler prd and never the dev key (287.425625ms)
+✔ vercel-env (legacy) reads Clerk keys from the environment, sends them on stdin, and never sends CONVEX_DEPLOY_KEY (1130.460375ms)
+✔ convex-deploy-key saves the new key to .env.local as CONVEX_PROD_DEPLOY_KEY and never prints it (190.9995ms)
+✔ the dev flow (vercel-env-doppler dev: Convex sync + `convex dev --once`) never receives the production key (1586.956625ms)
+✔ the dev flow refuses to push while .env.local holds a production key as CONVEX_DEPLOY_KEY (307.293584ms)
+✔ vercel-env-doppler prd uses the operator key, warns about a copy in Doppler, and never pushes it (3210.2135ms)
+✔ setup.mjs doppler-sync-env-local never copies a deploy key from .env.local into Doppler (169.515875ms)
+✔ vercel-env (legacy) needs no deploy key at all (796.244ms)
+✔ update-vercel-clerk-keys reads the keys from the environment (291.930583ms)
+✔ setup.mjs init takes Clerk keys from the environment and stores them in Doppler dev via stdin (841.864833ms)
+✔ setup.mjs init (legacy) writes Clerk keys from the environment to .env.local; flags still win (152.762583ms)
+✔ hourStart floors to the UTC hour (0.907708ms)
+✔ countKey and parseKey round-trip, including types containing colons (14.607083ms)
+✔ bump adds, subtracts, and removes zeroed keys without mutating its input (6.348958ms)
+✔ summarize folds buckets exactly and honours the eventType filter (16.986834ms)
+✔ ordinary values pass through unchanged (0.985667ms)
+✔ a missing value prints as before (the old template gave "undefined") (0.144459ms)
+✔ line breaks, quotes and backslashes are escaped (0.221792ms)
+✔ a forged second event cannot reach the console as its own line (0.23225ms)
+✔ the console line of logSecurity escapes endpoint and errorMessage (0.559ms)
+(node:59967) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/securityLogger.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ logSecurity stores an unread event stamped with the current time and returns its id (46.865ms)
+✔ logSecurity masks the end user's email, name and id before storing them (0.563833ms)
+✔ logSecurity masking edge cases: short, malformed and blank values (1.094375ms)
+✔ logSecurity truncates oversized fields and marks the truncation (0.645666ms)
+✔ logSecurity leaves values exactly at the cap untouched (0.433084ms)
+✔ logSecurity bounds the stored size of oversized PII fields too (0.413834ms)
+✔ events in the same hour share one bucket; another hour or key gets its own entry (0.613208ms)
+✔ marking an event read moves only the unread counter, and repeating it changes nothing (0.48825ms)
+✔ deleting events decrements the counters and removes the bucket once it is empty (0.482916ms)
+✔ a decrement for an hour with no bucket does not create one (0.335291ms)
+✔ during a rebuild, deletes and read-state changes on already-covered rows are refused (0.943875ms)
+✔ during a rebuild, new inserts and changes to rows newer than upTo still go through (0.39325ms)
+✔ pushes only allowlisted keys and never sends other secrets to Convex (869.935375ms)
+✔ derives CLERK_JWT_ISSUER_DOMAIN from the Frontend API URL when it is missing (638.758334ms)
+✔ sets only changed keys, unsets removed or emptied ones, and leaves foreign keys alone (681.429167ms)
+✔ makes no changes when Convex already matches (453.802084ms)
+✔ a failing `convex env set` stops the run with a non-zero exit (562.556083ms)
+✔ a failing `convex env unset` exits non-zero (438.735458ms)
+✔ fails when a set exits 0 but the value did not persist (585.217417ms)
+✔ a failing `convex env list` exits non-zero before any write (387.825334ms)
+✔ prd refuses to run without an operator deploy key (a copy in Doppler does not count) and calls no convex command (245.697125ms)
+✔ prd passes the key from .env.local to every convex command as CONVEX_DEPLOY_KEY and does not sync it (537.128083ms)
+✔ prd takes CONVEX_PROD_DEPLOY_KEY from the shell before .env.local (527.200292ms)
+✔ dev never hands the production key to convex (553.249958ms)
+✔ dev refuses to run while .env.local holds a production key as CONVEX_DEPLOY_KEY (export prefix, last assignment) (805.785125ms)
+✔ rejects a missing or unknown --config before touching Doppler or Convex (255.883959ms)
+✔ package.json declares @tanstack/react-table v9 (9.953709ms)
+✔ app/dashboard/data-table.tsx uses the v9 table API (1.642125ms)
+✔ templates/modules/dashboard-sample/files/app/dashboard/data-table.tsx uses the v9 table API (0.502083ms)
+✔ both data-table.tsx copies stay identical (1.827291ms)
+✔ current tree sets no TLS option that disables hybrid post-quantum key exchange (228.161542ms)
+✔ guard fails on a planted ecdhCurve and points to POST-QUANTUM.md (3.202084ms)
+✔ guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NODE_OPTIONS (24.897958ms)
+✔ guard ignores excluded paths, comments and unrelated "groups" (10.2395ms)
+✔ @types/node range in package.json matches the engines.node minimum major (0.839916ms)
+✔ @types/node resolved in package-lock.json matches the engines.node minimum major (0.199ms)
+(node:59991) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/prompt-validation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ validatePrompt accepts an ordinary question (3.275ms)
+✔ validatePrompt rejects injection attempts with the schema's message (0.728083ms)
+✔ validatePrompt reports the first failing rule for a too-short prompt (1.149958ms)
+✔ validateRequest returns cleaned data for valid input (1.950583ms)
+✔ validateRequest returns a 400 with per-field errors for invalid input (3.792792ms)
+✔ validateRequest treats optional fields as optional (1.200458ms)
+✔ validateRequestAsync mirrors validateRequest (0.83475ms)
+✔ escapeHtml encodes every character that can open a tag or close an attribute (0.135458ms)
+✔ escapeHtml encodes & first, so its own entities are not double-encoded (0.124708ms)
+✔ escapeHtml neutralises script and attribute-breakout payloads (0.364584ms)
+✔ escapeHtml leaves ordinary text, including non-ASCII, unchanged (0.1205ms)
+✔ escapeHtml is lossless where stripHtmlChars is not (0.134917ms)
+✔ escapeHtml coerces a non-string value instead of throwing (0.107542ms)
+✔ first run sets DOPPLER_TOKEN on all three targets by overwrite, value on stdin (1139.974333ms)
+✔ a missing REVALIDATE_TOKEN is generated and sent to doppler secrets set on stdin (1095.566208ms)
+✔ an existing REVALIDATE_TOKEN is kept (970.437833ms)
+✔ re-run leaves existing tokens alone: nothing minted, set, removed or revoked (638.117416ms)
+✔ a target missing the token gets one; the others are untouched (864.051958ms)
+✔ refuses to add DOPPLER_TOKEN when Vercel already stores app values Doppler provides (500.71775ms)
+✔ variables Doppler does not provide are not a conflict (1063.927209ms)
+✔ stops without changing anything when the Vercel variables can't be listed (366.587125ms)
+✔ skips without DOPPLER_TOKEN: exit 0, no fetch, no env file (134.7485ms)
+✔ writes every secret so that Next.js reads back the exact value (264.002708ms)
+✔ never writes a Convex deploy key from Doppler, and names it without its value (247.461208ms)
+✔ sends the token as a bearer header and never prints it or any secret value (142.0455ms)
+✔ retries a failed fetch with backoff and succeeds (215.255792ms)
+✔ exits 1 without writing a file after three failed attempts (78.721542ms)
+✔ refuses to build when Doppler returns no secrets (104.15425ms)
+✔ refuses a value it cannot write losslessly, naming the key but not the value (134.671083ms)
+✔ refuses a double-quoted value that contains a literal \n, which Next.js would turn into a newline (91.846541ms)
+✔ a value ending in a backslash does not swallow the next record (176.691291ms)
+✔ refuses a value ending in a backslash that cannot be written unquoted (369.831875ms)
+✔ a value with carriage returns reads back with the carriage returns (211.321458ms)
+✔ common Doppler value shapes read back unchanged (215.462709ms)
+✔ write-install-summary keeps escaped commas from install.md Doppler list (192.334542ms)
+ℹ tests 474
+ℹ suites 0
+ℹ pass 473
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 23740.41825
+
+[exit 0]
+
+===== typecheck =====
+$ npm run typecheck
+
+> secure-vibe-coding-os@8.2.0 typecheck
+> tsc --noEmit
+
+
+[exit 0]
+
+===== typecheck-convex =====
+$ npx --no-install tsc -p convex/tsconfig.json --noEmit
+
+[exit 0]
+
+===== lint =====
+$ npm run lint
+
+> secure-vibe-coding-os@8.2.0 lint
+> eslint .
+
+
+<repo>/.claude/skills/security/bin/cli.js
+  131:12  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+  165:12  warning  'error' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/(landing)/header.tsx
+   6:10  warning  'Badge' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     @typescript-eslint/no-unused-vars
+  37:9   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/app/(landing)/header.tsx:37:9
+  35 |
+  36 |     React.useEffect(() => {
+> 37 |         setMounted(true)
+     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  38 |     }, [])
+  39 |
+  40 |     React.useEffect(() => {  react-hooks/set-state-in-effect
+
+<repo>/app/(landing)/hero-section.tsx
+  6:10  warning  'Sparkle' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/(landing)/security-monitoring.tsx
+  1:10  warning  'Card' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/(landing)/table.tsx
+  72:47  warning  'index' is defined but never used                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  84:41  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/app/api/csrf/route.ts
+  52:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/app/api/test-rate-limit/route.ts
+  10:28  warning  'request' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/blog/[slug]/page.tsx
+  162:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  213:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/app/blog/components/blog-card.tsx
+  17:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/app/blog/components/blog-search.tsx
+  3:31  warning  'useMemo' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/blog/components/category-filter.tsx
+  3:10  warning  'useState' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/dashboard/app-sidebar.tsx
+   5:3  warning  'IconCamera' is defined but never used           @typescript-eslint/no-unused-vars
+   6:3  warning  'IconChartBar' is defined but never used         @typescript-eslint/no-unused-vars
+   9:3  warning  'IconMessageCircle' is defined but never used    @typescript-eslint/no-unused-vars
+  10:3  warning  'IconFileAi' is defined but never used           @typescript-eslint/no-unused-vars
+  11:3  warning  'IconFileDescription' is defined but never used  @typescript-eslint/no-unused-vars
+  13:3  warning  'IconFolder' is defined but never used           @typescript-eslint/no-unused-vars
+  15:3  warning  'IconInnerShadowTop' is defined but never used   @typescript-eslint/no-unused-vars
+  16:3  warning  'IconListDetails' is defined but never used      @typescript-eslint/no-unused-vars
+  21:3  warning  'IconBrandOpenai' is defined but never used      @typescript-eslint/no-unused-vars
+
+<repo>/app/dashboard/chart-area-interactive.tsx
+  149:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/app/dashboard/chart-area-interactive.tsx:149:7
+  147 |   React.useEffect(() => {
+  148 |     if (isMobile) {
+> 149 |       setTimeRange("7d")
+      |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  150 |     }
+  151 |   }, [isMobile])
+  152 |  react-hooks/set-state-in-effect
+
+<repo>/app/dashboard/nav-user.tsx
+  23:11  warning  'isMobile' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  28:9   warning  'appearance' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+<repo>/app/dashboard/security/page.tsx
+  42:17  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/app/dashboard/security/page.tsx:42:17
+  40 |   // Calculate time range based on preset or custom dates
+  41 |   const { startTime, endTime } = useMemo(() => {
+> 42 |     const now = Date.now();
+     |                 ^^^^^^^^^^ Cannot call impure function
+  43 |
+  44 |     if (dateRangePreset === "custom") {
+  45 |       return {  react-hooks/purity
+
+<repo>/components/custom-clerk-pricing.tsx
+  26:9  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/components/custom-clerk-pricing.tsx:26:9
+  24 |
+  25 |     useEffect(() => {
+> 26 |         setMounted(true)
+     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  27 |     }, [])
+  28 |
+  29 |     // Check if Clerk billing is enabled before rendering PricingTable  react-hooks/set-state-in-effect
+
+<repo>/components/kokonutui/attract-button.tsx
+  34:5  warning  'attractRadius' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+  47:9  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/components/kokonutui/attract-button.tsx:47:9
+  45 |             y: Math.random() * 360 - 180,
+  46 |         }));
+> 47 |         setParticles(newParticles);
+     |         ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  48 |     }, [particleCount]);
+  49 |
+  50 |     const handleInteractionStart = useCallback(async () => {  react-hooks/set-state-in-effect
+
+<repo>/components/mode-toggle.tsx
+  13:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/components/mode-toggle.tsx:13:5
+  11 |
+  12 |   React.useEffect(() => {
+> 13 |     setMounted(true)
+     |     ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  14 |   }, [])
+  15 |
+  16 |   if (!mounted) {  react-hooks/set-state-in-effect
+
+<repo>/components/react-bits/pixel-card.tsx
+  190:34  warning  Error: Cannot call impure function during render
+
+`performance.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/components/react-bits/pixel-card.tsx:190:34
+  188 |     null
+  189 |   );
+> 190 |   const timePreviousRef = useRef(performance.now());
+      |                                  ^^^^^^^^^^^^^^^^^ Cannot call impure function
+  191 |   const reducedMotion = useRef(
+  192 |     typeof window !== "undefined" 
+  193 |       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches                                        react-hooks/purity
+  246:21  warning  Error: Cannot call impure function during render
+
+`performance.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/components/react-bits/pixel-card.tsx:246:21
+  244 |   const doAnimate = (fnName: keyof Pixel) => {
+  245 |     animationRef.current = requestAnimationFrame(() => doAnimate(fnName));
+> 246 |     const timeNow = performance.now();
+      |                     ^^^^^^^^^^^^^^^^^ Cannot call impure function
+  247 |     const timePassed = timeNow - timePreviousRef.current;
+  248 |     const timeInterval = 1000 / 60;
+  249 |  react-hooks/purity
+
+<repo>/components/react-bits/splash-cursor.tsx
+  152:39  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  155:21  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  156:20  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/components/react-bits/text-cursor.tsx
+   37:42  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/components/react-bits/text-cursor.tsx:37:42
+  35 |   const [trail, setTrail] = useState<TrailItem[]>([]);
+  36 |   const containerRef = useRef<HTMLDivElement>(null);
+> 37 |   const lastMoveTimeRef = useRef<number>(Date.now());
+     |                                          ^^^^^^^^^^ Cannot call impure function
+  38 |   const idCounter = useRef<number>(0);
+  39 |
+  40 |   const handleMouseMove = (e: MouseEvent) => {  react-hooks/purity
+  102:6   warning  React Hook useEffect has a missing dependency: 'handleMouseMove'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    react-hooks/exhaustive-deps
+
+<repo>/components/ui/animated-group.tsx
+  119:31  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+  123:36  warning  Unexpected any. Specify a different type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-explicit-any
+  128:6   warning  Error: Cannot create components during render
+
+Components created during render will reset their state each time they are created. Declare components outside of render.
+
+<repo>/components/ui/animated-group.tsx:128:6
+  126 |
+  127 |   return (
+> 128 |     <MotionComponent
+      |      ^^^^^^^^^^^^^^^ This component is created during render
+  129 |       initial='hidden'
+  130 |       animate='visible'
+  131 |       variants={containerVariants}
+
+<repo>/components/ui/animated-group.tsx:119:11
+  117 |
+  118 |   const MotionComponent = React.useMemo(
+> 119 |     () => motion.create(as as any),
+      |           ^^^^^^^^^^^^^^^^^^^^^^^^ The component is created during render here
+  120 |     [as]
+  121 |   );
+  122 |   const MotionChild = React.useMemo(  react-hooks/static-components
+
+<repo>/components/ui/chart.tsx
+  123:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:42  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  131:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  131:48  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  131:77  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  189:29  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  268:13  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  286:27  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/components/ui/sidebar.tsx
+  611:26  warning  Error: Cannot call impure function during render
+
+`Math.random` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/components/ui/sidebar.tsx:611:26
+  609 |   // Random width between 50 to 90%.
+  610 |   const width = React.useMemo(() => {
+> 611 |     return `${Math.floor(Math.random() * 40) + 50}%`
+      |                          ^^^^^^^^^^^^^ Cannot call impure function
+  612 |   }, [])
+  613 |
+  614 |   return (  react-hooks/purity
+
+<repo>/components/ui/text-effect.tsx
+  183:17  warning  '_' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+<repo>/convex/auth.config.ts
+  27:1  warning  Assign object to a variable before exporting as module default  import/no-anonymous-default-export
+
+<repo>/convex/http.ts
+  18:23  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  22:31  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  27:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:67  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  43:56  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/convex/paymentAttemptTypes.ts
+   81:44  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  104:60  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/convex/security.ts
+  11:10  warning  'Id' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/convex/users.ts
+  1:28  warning  'mutation' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/hooks/use-mobile.ts
+  14:5  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/hooks/use-mobile.ts:14:5
+  12 |     }
+  13 |     mql.addEventListener("change", onChange)
+> 14 |     setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+     |     ^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  15 |     return () => mql.removeEventListener("change", onChange)
+  16 |   }, [])
+  17 |  react-hooks/set-state-in-effect
+
+<repo>/lib/blog.ts
+  117:31  warning  'content' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/lib/errorHandler.ts
+  87:28  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/packages/secure-vibe-runtime/src/csrf.ts
+  71:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  97:17  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/packages/secure-vibe-runtime/src/withCsrf.ts
+  137:19  warning  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+<repo>/scripts/deploy.mjs
+  192:12  warning  'err' is defined but never used                  @typescript-eslint/no-unused-vars
+  953:9   warning  'adminEmail' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+<repo>/scripts/setup.mjs
+  364:14  warning  'domainErr' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/scripts/sync-convex-env.mjs
+  22:10  warning  'execSync' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/scripts/test-rate-limit.js
+  161:11  warning  'response' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  163:12  warning  'error' is defined but never used              @typescript-eslint/no-unused-vars
+
+<repo>/templates/base/files/app/(landing)/header.tsx
+   6:10  warning  'Badge' is defined but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          @typescript-eslint/no-unused-vars
+  33:9   warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/templates/base/files/app/(landing)/header.tsx:33:9
+  31 |
+  32 |     React.useEffect(() => {
+> 33 |         setMounted(true)
+     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  34 |     }, [])
+  35 |
+  36 |     React.useEffect(() => {  react-hooks/set-state-in-effect
+
+<repo>/templates/base/files/app/dashboard/app-sidebar.tsx
+   5:3  warning  'IconCamera' is defined but never used           @typescript-eslint/no-unused-vars
+   6:3  warning  'IconChartBar' is defined but never used         @typescript-eslint/no-unused-vars
+   9:3  warning  'IconMessageCircle' is defined but never used    @typescript-eslint/no-unused-vars
+  10:3  warning  'IconFileAi' is defined but never used           @typescript-eslint/no-unused-vars
+  11:3  warning  'IconFileDescription' is defined but never used  @typescript-eslint/no-unused-vars
+  13:3  warning  'IconFolder' is defined but never used           @typescript-eslint/no-unused-vars
+  15:3  warning  'IconInnerShadowTop' is defined but never used   @typescript-eslint/no-unused-vars
+  16:3  warning  'IconListDetails' is defined but never used      @typescript-eslint/no-unused-vars
+  21:3  warning  'IconBrandOpenai' is defined but never used      @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/blog/files/app/blog/[slug]/page.tsx
+  162:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  213:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/templates/modules/blog/files/app/blog/components/blog-card.tsx
+  17:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/templates/modules/blog/files/app/blog/components/blog-search.tsx
+  3:31  warning  'useMemo' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/blog/files/app/blog/components/category-filter.tsx
+  3:10  warning  'useState' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/blog/files/lib/blog.ts
+  117:31  warning  'content' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/dashboard-sample/files/app/dashboard/chart-area-interactive.tsx
+  149:7  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/templates/modules/dashboard-sample/files/app/dashboard/chart-area-interactive.tsx:149:7
+  147 |   React.useEffect(() => {
+  148 |     if (isMobile) {
+> 149 |       setTimeRange("7d")
+      |       ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  150 |     }
+  151 |   }, [isMobile])
+  152 |  react-hooks/set-state-in-effect
+
+<repo>/templates/modules/homepage-content/files/app/(landing)/hero-section.tsx
+  6:10  warning  'Sparkle' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/homepage-content/files/app/(landing)/security-monitoring.tsx
+  1:10  warning  'Card' is defined but never used  @typescript-eslint/no-unused-vars
+
+<repo>/templates/modules/homepage-content/files/app/(landing)/table.tsx
+  72:47  warning  'index' is defined but never used                                                                                                                                                                                                                                                        @typescript-eslint/no-unused-vars
+  84:41  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+<repo>/templates/modules/homepage-content/files/components/kokonutui/attract-button.tsx
+  34:5  warning  'attractRadius' is assigned a value but never used                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   @typescript-eslint/no-unused-vars
+  47:9  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/templates/modules/homepage-content/files/components/kokonutui/attract-button.tsx:47:9
+  45 |             y: Math.random() * 360 - 180,
+  46 |         }));
+> 47 |         setParticles(newParticles);
+     |         ^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  48 |     }, [particleCount]);
+  49 |
+  50 |     const handleInteractionStart = useCallback(async () => {  react-hooks/set-state-in-effect
+
+<repo>/templates/modules/homepage-content/files/components/react-bits/pixel-card.tsx
+  190:34  warning  Error: Cannot call impure function during render
+
+`performance.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/templates/modules/homepage-content/files/components/react-bits/pixel-card.tsx:190:34
+  188 |     null
+  189 |   );
+> 190 |   const timePreviousRef = useRef(performance.now());
+      |                                  ^^^^^^^^^^^^^^^^^ Cannot call impure function
+  191 |   const reducedMotion = useRef(
+  192 |     typeof window !== "undefined" 
+  193 |       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches                                        react-hooks/purity
+  246:21  warning  Error: Cannot call impure function during render
+
+`performance.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/templates/modules/homepage-content/files/components/react-bits/pixel-card.tsx:246:21
+  244 |   const doAnimate = (fnName: keyof Pixel) => {
+  245 |     animationRef.current = requestAnimationFrame(() => doAnimate(fnName));
+> 246 |     const timeNow = performance.now();
+      |                     ^^^^^^^^^^^^^^^^^ Cannot call impure function
+  247 |     const timePassed = timeNow - timePreviousRef.current;
+  248 |     const timeInterval = 1000 / 60;
+  249 |  react-hooks/purity
+
+<repo>/templates/modules/homepage-content/files/components/react-bits/text-cursor.tsx
+   37:42  warning  Error: Cannot call impure function during render
+
+`Date.now` is an impure function. Calling an impure function can produce unstable results that update unpredictably when the component happens to re-render. (https://react.dev/reference/rules/components-and-hooks-must-be-pure#components-and-hooks-must-be-idempotent).
+
+<repo>/templates/modules/homepage-content/files/components/react-bits/text-cursor.tsx:37:42
+  35 |   const [trail, setTrail] = useState<TrailItem[]>([]);
+  36 |   const containerRef = useRef<HTMLDivElement>(null);
+> 37 |   const lastMoveTimeRef = useRef<number>(Date.now());
+     |                                          ^^^^^^^^^^ Cannot call impure function
+  38 |   const idCounter = useRef<number>(0);
+  39 |
+  40 |   const handleMouseMove = (e: MouseEvent) => {  react-hooks/purity
+  102:6   warning  React Hook useEffect has a missing dependency: 'handleMouseMove'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             react-hooks/exhaustive-deps
+
+<repo>/templates/modules/pricing/files/components/custom-clerk-pricing.tsx
+  26:9  warning  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+<repo>/templates/modules/pricing/files/components/custom-clerk-pricing.tsx:26:9
+  24 |
+  25 |     useEffect(() => {
+> 26 |         setMounted(true)
+     |         ^^^^^^^^^^ Avoid calling setState() directly within an effect
+  27 |     }, [])
+  28 |
+  29 |     // Check if Clerk billing is enabled before rendering PricingTable  react-hooks/set-state-in-effect
+
+✖ 105 problems (0 errors, 105 warnings)
+
+
+[exit 0]
+
+===== audit-gate =====
+$ node scripts/audit-gate.mjs
+
+audit gate: ok (0 allowlisted, 0 total findings below threshold or allowlisted)
+
+[exit 0]
+
+===== convex-auth =====
+$ node scripts/check-convex-auth.mjs
+Convex auth gate
+----------------
+  exported functions checked : 16
+  internal (not client-reachable) : 8
+  public, identity checked   : 8
+  public, declared via @public-endpoint : 0
+  violations                 : 0
+
+OK — every public Convex function checks identity or declares itself public.
+
+[exit 0]
+
+===== npm-ls =====
+$ npm ls --all
+secure-vibe-coding-os@8.2.0 <repo>
++-- @clerk/backend@3.41.0
+| +-- @clerk/shared@4.55.0
+| | +-- @tanstack/query-core@5.108.4
+| | +-- dequal@2.0.3 deduped
+| | +-- glob-to-regexp@0.4.1
+| 
+[... trimmed ...]
+e@5.1.1
+| | | | | `-- yallist@3.1.1
+| | | | `-- semver@6.3.2 deduped
+| | | +-- @babel/helper-module-transforms@7.29.14
+| | | | +-- @babel/core@7.29.13 deduped
+| | | | +-- @babel/helper-module-imports@7.29.7 deduped
+| | | | +-- @babel/helper-validator-identifier@7.29.7 deduped
+| | | | `-- @babel/traverse@7.29.15 deduped
+| | | +-- @babel/helpers@7.29.15
+| | | | +-- @babel/template@7.29.7 deduped
+| | | | `-- @babel/types@7.29.15 deduped
+| | | +-- @babel/parser@7.29.15 deduped
+| | | +-- @babel/template@7.29.7
+| | | | +-- @babel/code-frame@7.29.7 deduped
+| | | | +-- @babel/parser@7.29.15 deduped
+| | | | `-- @babel/types@7.29.15 deduped
+| | | +-- @babel/traverse@7.29.15
+| | | | +-- @babel/code-frame@7.29.7 deduped
+| | | | +-- @babel/generator@7.29.15 deduped
+| | | | +-- @babel/helper-globals@7.29.7
+| | | | +-- @babel/parser@7.29.15 deduped
+| | | | +-- @babel/template@7.29.7 deduped
+| | | | +-- @babel/types@7.29.15 deduped
+| | | | `-- debug@4.4.3 deduped
+| | | +-- @babel/types@7.29.15
+| | | | +-- @babel/helper-string-parser@7.29.15
+| | | | `-- @babel/helper-validator-identifier@7.29.7 deduped
+| | | +-- @jridgewell/remapping@2.3.5 deduped
+| | | +-- convert-source-map@2.0.0
+| | | +-- debug@4.4.3 deduped
+| | | +-- gensync@1.0.0-beta.2
+| | | +-- json5@2.2.3
+| | | `-- semver@6.3.2 deduped
+| | +-- @babel/parser@7.29.15
+| | | `-- @babel/types@7.29.15 deduped
+| | +-- eslint@9.39.5 deduped
+| | +-- hermes-parser@0.25.1
+| | | `-- hermes-estree@0.25.1
+| | +-- zod-validation-error@4.0.2
+| | | `-- zod@4.6.7 deduped
+| | `-- zod@4.6.7 deduped
+| +-- eslint-plugin-react@7.37.5
+| | +-- array-includes@3.2.0 deduped
+| | +-- array.prototype.findlast@1.2.5
+| | | +-- call-bind@1.0.9 deduped
+| | | +-- define-properties@1.2.1 deduped
+| | | +-- es-abstract@1.24.2 deduped
+| | | +-- es-errors@1.3.0 deduped
+| | | +-- es-object-atoms@1.1.2 deduped
+| | | `-- es-shim-unscopables@1.1.0 deduped
+| | +-- array.prototype.flatmap@1.3.3 deduped
+| | +-- array.prototype.tosorted@1.1.4
+| | | +-- call-bind@1.0.9 deduped
+| | | +-- define-properties@1.2.1 deduped
+| | | +-- es-abstract@1.24.2 deduped
+| | | +-- es-errors@1.3.0 deduped
+| | | `-- es-shim-unscopables@1.1.0 deduped
+| | +-- doctrine@2.1.0 deduped
+| | +-- es-iterator-helpers@1.4.0
+| | | +-- call-bind@1.0.9 deduped
+| | | +-- call-bound@1.0.4 deduped
+| | | +-- define-properties@1.2.1 deduped
+| | | +-- es-abstract@1.24.2 deduped
+| | | +-- es-errors@1.3.0 deduped
+| | | +-- es-set-tostringtag@2.1.0
+| | | | +-- es-errors@1.3.0 deduped
+| | | | +-- get-intrinsic@1.3.0 deduped
+| | | | +-- has-tostringtag@1.0.2 deduped
+| | | | `-- hasown@2.0.4 deduped
+| | | +-- function-bind@1.1.2 deduped
+| | | +-- get-intrinsic@1.3.0
+| | | | +-- call-bind-apply-helpers@1.0.2 deduped
+| | | | +-- es-define-property@1.0.1 deduped
+| | | | +-- es-errors@1.3.0 deduped
+| | | | +-- es-object-atoms@1.1.2 deduped
+| | | | +-- function-bind@1.1.2 deduped
+| | | | +-- get-proto@1.0.1 deduped
+| | | | +-- gopd@1.2.0 deduped
+| | | | +-- has-symbols@1.1.0 deduped
+| | | | +-- hasown@2.0.4 deduped
+| | | | `-- math-intrinsics@1.1.0 deduped
+| | | +-- globalthis@1.0.4
+| | | | +-- define-properties@1.2.1 deduped
+| | | | `-- gopd@1.2.0 deduped
+| | | +-- gopd@1.2.0
+| | | +-- has-property-descriptors@1.0.2
+| | | | `-- es-define-property@1.0.1 deduped
+| | | +-- has-proto@1.2.0
+| | | | `-- dunder-proto@1.0.1
+| | | |   +-- call-bind-apply-helpers@1.0.2 deduped
+| | | |   +-- es-errors@1.3.0 deduped
+| | | |   `-- gopd@1.2.0 deduped
+| | | +-- has-symbols@1.1.0
+| | | +-- internal-slot@1.1.0
+| | | | +-- es-errors@1.3.0 deduped
+| | | | +-- hasown@2.0.4 deduped
+| | | | `-- side-channel@1.1.1 deduped
+| | | +-- iterator.prototype@1.1.5
+| | | | +-- define-data-property@1.1.4 deduped
+| | | | +-- es-object-atoms@1.1.2 deduped
+| | | | +-- get-intrinsic@1.3.0 deduped
+| | | | +-- get-proto@1.0.1 deduped
+| | | | +-- has-symbols@1.1.0 deduped
+| | | | `-- set-function-name@2.0.2 deduped
+| | | `-- math-intrinsics@1.1.0 deduped
+| | +-- eslint@9.39.5 deduped
+| | +-- estraverse@5.3.0
+| | +-- hasown@2.0.4 deduped
+| | +-- jsx-ast-utils@3.3.5 deduped
+| | +-- minimatch@11.0.10 deduped
+| | +-- object.entries@1.1.9
+| | | +-- call-bind@1.0.9 deduped
+| | | +-- call-bound@1.0.4 deduped
+| | | +-- define-properties@1.2.1 deduped
+| | | `-- es-object-atoms@1.1.2 deduped
+| | +-- object.fromentries@2.0.8 deduped
+| | +-- object.values@1.2.1 deduped
+| | +-- prop-types@15.8.1
+| | | +-- loose-envify@1.4.0
+| | | | `-- js-tokens@4.0.0 deduped
+| | | +-- object-assign@4.1.1
+| | | `-- react-is@16.13.1
+| | +-- resolve@2.0.0-next.7
+| | | +-- es-errors@1.3.0 deduped
+| | | +-- is-core-module@2.18.0 deduped
+| | | +-- node-exports-info@1.6.2 deduped
+| | | +-- object-keys@1.1.1 deduped
+| | | +-- path-parse@1.0.7 deduped
+| | | `-- supports-preserve-symlinks-flag@1.0.0 deduped
+| | +-- semver@6.3.2 deduped
+| | +-- string.prototype.matchall@4.1.0
+| | | +-- call-bind@1.0.9 deduped
+| | | +-- call-bound@1.0.4 deduped
+| | | +-- define-properties@1.2.1 deduped
+| | | +-- es-abstract@1.24.2 deduped
+| | | +-- es-errors@1.3.0 deduped
+| | | +-- es-object-atoms@1.1.2 deduped
+| | | +-- get-intrinsic@1.3.0 deduped
+| | | +-- gopd@1.2.0 deduped
+| | | +-- has-symbols@1.1.0 deduped
+| | | +-- internal-slot@1.1.0 deduped
+| | | +-- regexp.prototype.flags@1.5.4
+| | | | +-- call-bind@1.0.9 deduped
+| | | | +-- define-properties@1.2.1 deduped
+| | | | +-- es-errors@1.3.0 deduped
+| | | | +-- get-proto@1.0.1 deduped
+| | | | +-- gopd@1.2.0 deduped
+| | | | `-- set-function-name@2.0.2 deduped
+| | | +-- set-function-name@2.0.2
+| | | | +-- define-data-property@1.1.4 deduped
+| | | | +-- es-errors@1.3.0 deduped
+| | | | +-- functions-have-names@1.2.3
+| | | | `-- has-property-descriptors@1.0.2 deduped
+| | | `-- side-channel@1.1.1
+| | |   +-- es-errors@1.3.0 deduped
+| | |   +-- object-inspect@1.14.0 deduped
+| | |   +-- side-channel-list@1.0.1
+| | |   | +-- es-errors@1.3.0 deduped
+| | |   | `-- object-inspect@1.14.0 deduped
+| | |   +-- side-channel-map@1.0.1
+| | |   | +-- call-bound@1.0.4 deduped
+| | |   | +-- es-errors@1.3.0 deduped
+| | |   | +-- get-intrinsic@1.3.0 deduped
+| | |   | `-- object-inspect@1.14.0 deduped
+| | |   `-- side-channel-weakmap@1.0.2
+| | |     +-- call-bound@1.0.4 deduped
+| | |     +-- es-errors@1.3.0 deduped
+| | |     +-- get-intrinsic@1.3.0 deduped
+| | |     +-- object-inspect@1.14.0 deduped
+| | |     `-- side-channel-map@1.0.1 deduped
+| | `-- string.prototype.repeat@1.0.0
+| |   +-- define-properties@1.2.1 deduped
+| |   `-- es-abstract@1.24.2 deduped
+| +-- eslint@9.39.5 deduped
+| +-- globals@16.4.0
+| +-- typescript-eslint@8.74.0
+| | +-- @typescript-eslint/eslint-plugin@8.74.0
+| | | +-- @eslint-community/regexpp@4.12.3 deduped
+| | | +-- @typescript-eslint/parser@8.74.0 deduped
+| | | +-- @typescript-eslint/scope-manager@8.74.0
+| | | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | | `-- @typescript-eslint/visitor-keys@8.74.0 deduped
+| | | +-- @typescript-eslint/type-utils@8.74.0
+| | | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | | +-- @typescript-eslint/typescript-estree@8.74.0 deduped
+| | | | +-- @typescript-eslint/utils@8.74.0 deduped
+| | | | +-- debug@4.4.3 deduped
+| | | | +-- eslint@9.39.5 deduped
+| | | | +-- ts-api-utils@2.5.0 deduped
+| | | | `-- typescript@5.9.3 deduped
+| | | +-- @typescript-eslint/utils@8.74.0 deduped
+| | | +-- @typescript-eslint/visitor-keys@8.74.0
+| | | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | | `-- eslint-visitor-keys@5.0.1
+| | | +-- eslint@9.39.5 deduped
+| | | +-- ignore@7.0.16
+| | | +-- natural-compare@1.4.0 deduped
+| | | +-- ts-api-utils@2.5.0
+| | | | `-- typescript@5.9.3 deduped
+| | | `-- typescript@5.9.3 deduped
+| | +-- @typescript-eslint/parser@8.74.0
+| | | +-- @typescript-eslint/scope-manager@8.74.0 deduped
+| | | +-- @typescript-eslint/types@8.74.0
+| | | +-- @typescript-eslint/typescript-estree@8.74.0 deduped
+| | | +-- @typescript-eslint/visitor-keys@8.74.0 deduped
+| | | +-- debug@4.4.3 deduped
+| | | +-- eslint@9.39.5 deduped
+| | | `-- typescript@5.9.3 deduped
+| | +-- @typescript-eslint/typescript-estree@8.74.0
+| | | +-- @typescript-eslint/project-service@8.74.0
+| | | | +-- @typescript-eslint/tsconfig-utils@8.74.0 deduped
+| | | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | | +-- debug@4.4.3 deduped
+| | | | `-- typescript@5.9.3 deduped
+| | | +-- @typescript-eslint/tsconfig-utils@8.74.0
+| | | | `-- typescript@5.9.3 deduped
+| | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | +-- @typescript-eslint/visitor-keys@8.74.0 deduped
+| | | +-- UNMET OPTIONAL DEPENDENCY @typescript/native@npm:typescript@>=7.1.0-dev.20261009.1 || >=7.1.0-beta <7.1.0-dev
+| | | +-- debug@4.4.3 deduped
+| | | +-- minimatch@11.0.10 deduped
+| | | +-- semver@7.8.6
+| | | +-- tinyglobby@0.2.17 deduped
+| | | +-- ts-api-utils@2.5.0 deduped
+| | | `-- typescript@5.9.3 deduped
+| | +-- @typescript-eslint/utils@8.74.0
+| | | +-- @eslint-community/eslint-utils@4.10.1 deduped
+| | | +-- @typescript-eslint/scope-manager@8.74.0 deduped
+| | | +-- @typescript-eslint/types@8.74.0 deduped
+| | | +-- @typescript-eslint/typescript-estree@8.74.0 deduped
+| | | +-- eslint@9.39.5 deduped
+| | | `-- typescript@5.9.3 deduped
+| | +-- eslint@9.39.5 deduped
+| | `-- typescript@5.9.3 deduped
+| `-- typescript@5.9.3 deduped
++-- eslint@9.39.5
+| +-- @eslint-community/eslint-utils@4.10.1
+| | +-- eslint-visitor-keys@3.4.3
+| | `-- eslint@9.39.5 deduped
+| +-- @eslint-community/regexpp@4.12.3
+| +-- @eslint/config-array@0.21.2
+| | +-- @eslint/object-schema@2.1.7
+| | +-- debug@4.4.3 deduped
+| | `-- minimatch@11.0.10 deduped
+| +-- @eslint/config-helpers@0.4.2
+| | `-- @eslint/core@0.17.0 deduped
+| +-- @eslint/core@0.17.0
+| | `-- @types/json-schema@7.0.15
+| +-- @eslint/eslintrc@3.3.7
+| | +-- ajv@6.15.0 deduped
+| | +-- debug@4.4.3 deduped
+| | +-- espree@10.4.0 deduped
+| | +-- globals@14.0.0
+| | +-- ignore@5.3.2 deduped
+| | +-- import-fresh@3.3.1
+| | | +-- parent-module@1.0.1
+| | | | `-- callsites@3.1.0
+| | | `-- resolve-from@4.0.0
+| | +-- js-yaml@4.3.2
+| | | `-- argparse@2.0.1
+| | +-- minimatch@11.0.10 deduped
+| | `-- strip-json-comments@3.1.1
+| +-- @eslint/js@9.39.5
+| +-- @eslint/plugin-kit@0.4.1
+| | +-- @eslint/core@0.17.0 deduped
+| | `-- levn@0.4.1
+| |   +-- prelude-ls@1.2.1 deduped
+| |   `-- type-check@0.4.0 deduped
+| +-- @humanfs/node@0.16.8
+| | +-- @humanfs/core@0.19.2
+| | | `-- @humanfs/types@0.15.0 deduped
+| | +-- @humanfs/types@0.15.0
+| | `-- @humanwhocodes/retry@0.4.3 deduped
+| +-- @humanwhocodes/module-importer@1.0.1
+| +-- @humanwhocodes/retry@0.4.3
+| +-- @types/estree@1.0.10
+| +-- ajv@6.15.0
+| | +-- fast-deep-equal@3.1.3 deduped
+| | +-- fast-json-stable-stringify@2.1.0
+| | +-- json-schema-traverse@0.4.1
+| | `-- uri-js@4.4.1
+| |   `-- punycode@2.3.1
+| +-- chalk@4.1.2
+| | +-- ansi-styles@4.3.0
+| | | `-- color-convert@2.0.1
+| | |   `-- color-name@1.1.4
+| | `-- supports-color@7.2.0
+| |   `-- has-flag@4.0.0
+| +-- cross-spawn@7.1.1
+| | +-- path-key@3.1.1
+| | +-- shebang-command@2.0.0
+| | | `-- shebang-regex@3.0.0
+| | `-- which@2.0.2
+| |   `-- isexe@2.0.0
+| +-- debug@4.4.3
+| | `-- ms@2.1.3
+| +-- escape-string-regexp@4.0.0
+| +-- eslint-scope@8.4.0
+| | +-- esrecurse@4.3.0
+| | | `-- estraverse@5.3.0 deduped
+| | `-- estraverse@5.3.0 deduped
+| +-- eslint-visitor-keys@4.2.1
+| +-- espree@10.4.0
+| | +-- acorn-jsx@5.3.2
+| | | `-- acorn@8.19.0 deduped
+| | +-- acorn@8.19.0
+| | `-- eslint-visitor-keys@4.2.1 deduped
+| +-- esquery@1.7.0
+| | `-- estraverse@5.3.0 deduped
+| +-- esutils@2.0.3
+| +-- fast-deep-equal@3.1.3
+| +-- file-entry-cache@8.0.0
+| | `-- flat-cache@4.0.1
+| |   +-- flatted@3.4.4
+| |   `-- keyv@4.5.4
+| |     `-- json-buffer@3.0.1
+| +-- find-up@5.0.0
+| | +-- locate-path@6.0.0
+| | | `-- p-locate@5.0.0
+| | |   `-- p-limit@3.1.0
+| | |     `-- yocto-queue@0.1.0
+| | `-- path-exists@4.0.0
+| +-- glob-parent@6.0.2
+| | `-- is-glob@4.0.3 deduped
+| +-- ignore@5.3.2
+| +-- imurmurhash@0.1.4
+| +-- is-glob@4.0.3
+| | `-- is-extglob@2.1.1
+| +-- jiti@2.7.0
+| +-- json-stable-stringify-without-jsonify@1.0.1
+| +-- lodash.merge@4.6.2
+| +-- minimatch@11.0.10
+| | +-- @isaacs/nonrecursive-glob-match@1.1.0
+| | `-- brace-expansion@5.1.0
+| |   `-- balanced-match@4.0.4
+| +-- natural-compare@1.4.0
+| `-- optionator@0.9.4
+|   +-- deep-is@0.1.4
+|   +-- fast-levenshtein@2.0.6
+|   +-- levn@0.4.1 deduped
+|   +-- prelude-ls@1.2.1
+|   +-- type-check@0.4.0
+|   | `-- prelude-ls@1.2.1 deduped
+|   `-- word-wrap@1.2.5
++-- github-slugger@2.0.0
++-- gray-matter@4.0.3
+| +-- js-yaml@3.15.2
+| | +-- argparse@1.0.10
+| | | `-- sprintf-js@1.0.3
+| | `-- esprima@4.0.1
+| +-- kind-of@6.0.3
+| +-- section-matter@1.0.0
+| | +-- extend-shallow@2.0.1
+| | | `-- is-extendable@0.1.1
+| | `-- kind-of@6.0.3 deduped
+| `-- strip-bom-string@1.0.0
++-- lucide-react@1.95.0
+| +-- @types/react@19.3.4 deduped
+| `-- react@19.3.1 deduped
++-- motion@14.14.0
+| +-- framer-motion@14.14.0
+| | +-- motion-dom@14.14.0
+| | | `-- motion-utils@14.7.0 deduped
+| | +-- motion-utils@14.7.0
+| | +-- react-dom@19.3.1 deduped
+| | +-- react@19.3.1 deduped
+| | +-- UNMET OPTIONAL DEPENDENCY remix@^3.1.0
+| | `-- tslib@2.9.1 deduped
+| +-- react-dom@19.3.1 deduped
+| +-- react@19.3.1 deduped
+| +-- UNMET OPTIONAL DEPENDENCY remix@^3.1.0
+| `-- tslib@2.9.1 deduped
++-- next-mdx-remote@6.0.0
+| +-- @babel/code-frame@7.29.7
+| | +-- @babel/helper-validator-identifier@7.29.7
+| | +-- js-tokens@4.0.0
+| | `-- picocolors@1.1.1 deduped
+| +-- @mdx-js/mdx@3.1.1
+| | +-- @types/estree-jsx@1.0.5
+| | | `-- @types/estree@1.0.10 deduped
+| | +-- @types/estree@1.0.10 deduped
+| | +-- @types/hast@3.0.5 deduped
+| | +-- @types/mdx@2.0.14
+| | +-- acorn@8.19.0 deduped
+| | +-- collapse-white-space@2.1.0
+| | +-- devlop@1.1.0
+| | | `-- dequal@2.0.3 deduped
+| | +-- estree-util-is-identifier-name@3.0.0
+| | +-- estree-util-scope@1.0.1
+| | | +-- @types/estree@1.0.10 deduped
+| | | `-- devlop@1.1.0 deduped
+| | +-- estree-walker@3.0.3
+| | | `-- @types/estree@1.0.10 deduped
+| | +-- hast-util-to-jsx-runtime@2.3.7
+| | | +-- @types/estree@1.0.10 deduped
+| | | +-- @types/hast@3.0.5 deduped
+| | | +-- @types/unist@3.0.3 deduped
+| | | +-- comma-separated-tokens@2.0.3
+| | | +-- devlop@1.1.0 deduped
+| | | +-- estree-util-is-identifier-name@3.0.0 deduped
+| | | +-- hast-util-whitespace@3.0.0
+| | | | `-- @types/hast@3.0.5 deduped
+| | | +-- mdast-util-mdx-expression@2.0.1
+| | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | +-- @types/hast@3.0.5 deduped
+| | | | +-- @types/mdast@4.0.4 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | | `-- mdast-util-to-markdown@2.2.4 deduped
+| | | +-- mdast-util-mdx-jsx@3.2.2
+| | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | +-- @types/hast@3.0.5 deduped
+| | | | +-- @types/mdast@4.0.4 deduped
+| | | | +-- @types/unist@3.0.3 deduped
+| | | | +-- ccount@2.0.1 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | | +-- mdast-util-to-markdown@2.2.4 deduped
+| | | | +-- parse-entities@4.0.2
+| | | | | +-- @types/unist@2.0.11
+| | | | | +-- character-entities-legacy@3.0.0
+| | | | | +-- character-reference-invalid@2.0.1
+| | | | | +-- decode-named-character-reference@1.3.0 deduped
+| | | | | +-- is-alphanumerical@2.0.1
+| | | | | | +-- is-alphabetical@2.0.1
+| | | | | | `-- is-decimal@2.0.1 deduped
+| | | | | +-- is-decimal@2.0.1
+| | | | | `-- is-hexadecimal@2.0.1
+| | | | +-- stringify-entities@4.0.5
+| | | | | +-- character-entities-html4@2.1.0
+| | | | | `-- character-entities-legacy@3.0.0 deduped
+| | | | +-- unist-util-stringify-position@4.0.0 deduped
+| | | | `-- vfile-message@4.0.4 deduped
+| | | +-- mdast-util-mdxjs-esm@2.0.1
+| | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | +-- @types/hast@3.0.5 deduped
+| | | | +-- @types/mdast@4.0.4 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | | `-- mdast-util-to-markdown@2.2.4 deduped
+| | | +-- property-information@7.2.0
+| | | +-- space-separated-tokens@2.0.2
+| | | +-- style-to-object@2.0.2
+| | | | `-- inline-style-parser@0.2.9
+| | | +-- unist-util-position@5.0.0
+| | | | `-- @types/unist@3.0.3 deduped
+| | | `-- vfile-message@4.0.4 deduped
+| | +-- markdown-extensions@2.0.0
+| | +-- recma-build-jsx@1.0.0
+| | | +-- @types/estree@1.0.10 deduped
+| | | +-- estree-util-build-jsx@3.0.1
+| | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- estree-util-is-identifier-name@3.0.0 deduped
+| | | | `-- estree-walker@3.0.3 deduped
+| | | `-- vfile@6.0.3 deduped
+| | +-- recma-jsx@1.0.1
+| | | +-- acorn-jsx@5.3.2 deduped
+| | | +-- acorn@8.19.0 deduped
+| | | +-- estree-util-to-js@2.0.0
+| | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | +-- astring@1.9.0
+| | | | `-- source-map@0.7.6
+| | | +-- recma-parse@1.0.0
+| | | | +-- @types/estree@1.0.10 deduped
+| | | | +-- esast-util-from-js@2.0.1
+| | | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | | +-- acorn@8.19.0 deduped
+| | | | | +-- esast-util-from-estree@2.0.0
+| | | | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | | | +-- devlop@1.1.0 deduped
+| | | | | | +-- estree-util-visit@2.0.0
+| | | | | | | +-- @types/estree-jsx@1.0.5 deduped
+| | | | | | | `-- @types/unist@3.0.3 deduped
+| | | | | | `-- unist-util-position-from-estree@2.0.0 deduped
+| | | | | `-- vfile-message@4.0.4 deduped
+| | | | +-- unified@11.0.5 deduped
+| | | | `-- vfile@6.0.3 deduped
+| | | +-- recma-stringify@1.0.0 deduped
+| | | `-- unified@11.0.5 deduped
+| | +-- recma-stringify@1.0.0
+| | | +-- @types/estree@1.0.10 deduped
+| | | +-- estree-util-to-js@2.0.0 deduped
+| | | +-- unified@11.0.5 deduped
+| | | `-- vfile@6.0.3 deduped
+| | +-- rehype-recma@1.0.0
+| | | +-- @types/estree@1.0.10 deduped
+| | | +-- @types/hast@3.0.5 deduped
+| | | `-- hast-util-to-estree@3.1.3
+| | |   +-- @types/estree-jsx@1.0.5 deduped
+| | |   +-- @types/estree@1.0.10 deduped
+| | |   +-- @types/hast@3.0.5 deduped
+| | |   +-- comma-separated-tokens@2.0.3 deduped
+| | |   +-- devlop@1.1.0 deduped
+| | |   +-- estree-util-attach-comments@3.0.0
+| | |   | `-- @types/estree@1.0.10 deduped
+| | |   +-- estree-util-is-identifier-name@3.0.0 deduped
+| | |   +-- hast-util-whitespace@3.0.0 deduped
+| | |   +-- mdast-util-mdx-expression@2.0.1 deduped
+| | |   +-- mdast-util-mdx-jsx@3.2.2 deduped
+| | |   +-- mdast-util-mdxjs-esm@2.0.1 deduped
+| | |   +-- property-information@7.2.0 deduped
+| | |   +-- space-separated-tokens@2.0.2 deduped
+| | |   +-- style-to-js@1.1.21
+| | |   | `-- style-to-object@1.0.14
+| | |   |   `-- inline-style-parser@0.2.7
+| | |   +-- unist-util-position@5.0.0 deduped
+| | |   `-- zwitch@2.0.4 deduped
+| | +-- remark-mdx@3.1.1
+| | | +-- mdast-util-mdx@3.0.0
+| | | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | | +-- mdast-util-mdx-expression@2.0.1 deduped
+| | | | +-- mdast-util-mdx-jsx@3.2.2 deduped
+| | | | +-- mdast-util-mdxjs-esm@2.0.1 deduped
+| | | | `-- mdast-util-to-markdown@2.2.4 deduped
+| | | `-- micromark-extension-mdxjs@3.0.0
+| | |   +-- acorn-jsx@5.3.2 deduped
+| | |   +-- acorn@8.19.0 deduped
+| | |   +-- micromark-extension-mdx-expression@3.0.1
+| | |   | +-- @types/estree@1.0.10 deduped
+| | |   | +-- devlop@1.1.0 deduped
+| | |   | +-- micromark-factory-mdx-expression@2.0.3
+| | |   | | +-- @types/estree@1.0.10 deduped
+| | |   | | +-- devlop@1.1.0 deduped
+| | |   | | +-- micromark-factory-space@2.1.0 deduped
+| | |   | | +-- micromark-util-character@2.1.1 deduped
+| | |   | | +-- micromark-util-events-to-acorn@2.0.3 deduped
+| | |   | | +-- micromark-util-symbol@2.0.1 deduped
+| | |   | | +-- micromark-util-types@2.0.3 deduped
+| | |   | | +-- unist-util-position-from-estree@2.0.0 deduped
+| | |   | | `-- vfile-message@4.0.4 deduped
+| | |   | +-- micromark-factory-space@2.1.0 deduped
+| | |   | +-- micromark-util-character@2.1.1 deduped
+| | |   | +-- micromark-util-events-to-acorn@2.0.3
+| | |   | | +-- @types/estree@1.0.10 deduped
+| | |   | | +-- @types/unist@3.0.3 deduped
+| | |   | | +-- devlop@1.1.0 deduped
+| | |   | | +-- estree-util-visit@2.0.0 deduped
+| | |   | | +-- micromark-util-symbol@2.0.1 deduped
+| | |   | | +-- micromark-util-types@2.0.3 deduped
+| | |   | | `-- vfile-message@4.0.4 deduped
+| | |   | +-- micromark-util-symbol@2.0.1 deduped
+| | |   | `-- micromark-util-types@2.0.3 deduped
+| | |   +-- micromark-extension-mdx-jsx@3.0.2
+| | |   | +-- @types/estree@1.0.10 deduped
+| | |   | +-- devlop@1.1.0 deduped
+| | |   | +-- estree-util-is-identifier-name@3.0.0 deduped
+| | |   | +-- micromark-factory-mdx-expression@2.0.3 deduped
+| | |   | +-- micromark-factory-space@2.1.0 deduped
+| | |   | +-- micromark-util-character@2.1.1 deduped
+| | |   | +-- micromark-util-events-to-acorn@2.0.3 deduped
+| | |   | +-- micromark-util-symbol@2.0.1 deduped
+| | |   | +-- micromark-util-types@2.0.3 deduped
+| | |   | `-- vfile-message@4.0.4 deduped
+| | |   +-- micromark-extension-mdx-md@2.0.0
+| | |   | `-- micromark-util-types@2.0.3 deduped
+| | |   +-- micromark-extension-mdxjs-esm@3.0.0
+| | |   | +-- @types/estree@1.0.10 deduped
+| | |   | +-- devlop@1.1.0 deduped
+| | |   | +-- micromark-core-commonmark@2.0.4 deduped
+| | |   | +-- micromark-util-character@2.1.1 deduped
+| | |   | +-- micromark-util-events-to-acorn@2.0.3 deduped
+| | |   | +-- micromark-util-symbol@2.0.1 deduped
+| | |   | +-- micromark-util-types@2.0.3 deduped
+| | |   | +-- unist-util-position-from-estree@2.0.0 deduped
+| | |   | `-- vfile-message@4.0.4 deduped
+| | |   +-- micromark-util-combine-extensions@2.0.1 deduped
+| | |   `-- micromark-util-types@2.0.3 deduped
+| | +-- remark-parse@11.0.0 deduped
+| | +-- remark-rehype@11.1.2
+| | | +-- @types/hast@3.0.5 deduped
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- mdast-util-to-hast@13.2.2
+| | | | +-- @types/hast@3.0.5 deduped
+| | | | +-- @types/mdast@4.0.4 deduped
+| | | | +-- @ungap/structured-clone@1.4.0 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- micromark-util-sanitize-uri@2.0.1 deduped
+| | | | +-- trim-lines@3.0.1
+| | | | +-- unist-util-position@5.0.0 deduped
+| | | | +-- unist-util-visit@5.2.0 deduped
+| | | | `-- vfile@6.0.3 deduped
+| | | +-- unified@11.0.5 deduped
+| | | `-- vfile@6.0.3 deduped
+| | +-- source-map@0.7.6
+| | +-- unified@11.0.5 deduped
+| | +-- unist-util-position-from-estree@2.0.0
+| | | `-- @types/unist@3.0.3 deduped
+| | +-- unist-util-stringify-position@4.0.0
+| | | `-- @types/unist@3.0.3 deduped
+| | +-- unist-util-visit@5.2.0 deduped
+| | `-- vfile@6.0.3 deduped
+| +-- @mdx-js/react@3.1.1
+| | +-- @types/mdx@2.0.14 deduped
+| | +-- @types/react@19.3.4 deduped
+| | `-- react@19.3.1 deduped
+| +-- react@19.3.1 deduped
+| +-- unist-util-remove@4.0.0
+| | +-- @types/unist@3.0.3
+| | +-- unist-util-is@6.0.1
+| | | `-- @types/unist@3.0.3 deduped
+| | `-- unist-util-visit-parents@6.1.0
+| |   +-- @types/unist@3.0.3 deduped
+| |   `-- unist-util-is@6.0.1 deduped
+| +-- unist-util-visit@5.2.0
+| | +-- @types/unist@3.0.3 deduped
+| | +-- unist-util-is@6.0.1 deduped
+| | `-- unist-util-visit-parents@6.1.0 deduped
+| +-- vfile-matter@5.0.1
+| | +-- vfile@6.0.3 deduped
+| | `-- yaml@2.9.1
+| `-- vfile@6.0.3
+|   +-- @types/unist@3.0.3 deduped
+|   `-- vfile-message@4.0.4
+|     +-- @types/unist@3.0.3 deduped
+|     `-- unist-util-stringify-position@4.0.0 deduped
++-- next-themes@0.4.6
+| +-- react-dom@19.3.1 deduped
+| `-- react@19.3.1 deduped
++-- next@16.5.3
+| +-- @next/env@16.5.3
+| +-- @next/safe-image-optimization@0.0.5
+| | +-- @next/safe-image-optimization-darwin-arm64@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-darwin-x64@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-freebsd-wasm@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-linux-arm64-gnu@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-linux-arm64-musl@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-linux-riscv64-gnu@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-linux-x64-gnu@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-linux-x64-musl@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-wasm32@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-webcontainers-wasm@0.0.5
+| | +-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-win32-arm64-msvc@0.0.5
+| | `-- UNMET OPTIONAL DEPENDENCY @next/safe-image-optimization-win32-x64-msvc@0.0.5
+| +-- @next/swc-darwin-arm64@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-darwin-x64@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-linux-arm64-gnu@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-linux-arm64-musl@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-linux-x64-gnu@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-linux-x64-musl@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-win32-arm64-msvc@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @next/swc-win32-x64-msvc@16.5.3
+| +-- UNMET OPTIONAL DEPENDENCY @opentelemetry/api@^1.1.0
+| +-- UNMET OPTIONAL DEPENDENCY @playwright/test@^1.51.1
+| +-- @swc/helpers@0.5.24
+| +-- UNMET OPTIONAL DEPENDENCY babel-plugin-react-compiler@*
+| +-- baseline-browser-mapping@2.11.39
+| +-- caniuse-lite@1.0.30001827
+| +-- postcss@8.5.33 deduped
+| +-- react-dom@19.3.1 deduped
+| +-- react@19.3.1 deduped
+| +-- UNMET OPTIONAL DEPENDENCY sass@^1.3.0
+| +-- sharp@0.35.5
+| | +-- @img/colour@1.1.0
+| | +-- @img/sharp-darwin-arm64@0.35.5
+| | | `-- @img/sharp-libvips-darwin-arm64@1.3.4 deduped
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-darwin-x64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-freebsd-wasm32@0.35.5
+| | +-- @img/sharp-libvips-darwin-arm64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-darwin-x64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-arm@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-arm64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-ppc64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-riscv64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-s390x@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linux-x64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linuxmusl-arm64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-libvips-linuxmusl-x64@1.3.4
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-arm@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-arm64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-ppc64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-riscv64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-s390x@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linux-x64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linuxmusl-arm64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-linuxmusl-x64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-webcontainers-wasm32@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-win32-arm64@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-win32-ia32@0.35.5
+| | +-- UNMET OPTIONAL DEPENDENCY @img/sharp-win32-x64@0.35.5
+| | +-- detect-libc@2.1.2
+| | `-- semver@7.8.6
+| `-- styled-jsx@5.1.6
+|   +-- client-only@0.0.1
+|   `-- react@19.3.1 deduped
++-- rate-limiter-flexible@11.9.0
++-- react-day-picker@10.0.3
+| +-- @date-fns/tz@1.5.0
+| +-- @types/react@19.3.4 deduped
+| +-- date-fns@4.4.0 deduped
+| `-- react@19.3.1 deduped
++-- react-dom@19.3.1
+| +-- react@19.3.1 deduped
+| `-- scheduler@0.28.0
++-- react-is@19.3.1
++-- react-use-measure@2.1.7
+| +-- react-dom@19.3.1 deduped
+| `-- react@19.3.1 deduped
++-- react@19.3.1
++-- reading-time@1.5.0
++-- recharts@3.11.3
+| +-- @reduxjs/toolkit@2.16.0
+| | +-- @standard-schema/spec@1.1.0
+| | +-- @standard-schema/utils@0.3.0
+| | +-- @types/react@19.3.4 deduped
+| | +-- immer@11.2.14 deduped
+| | +-- react-redux@9.3.1 deduped
+| | +-- react@19.3.1 deduped
+| | +-- redux-thunk@3.1.0
+| | | `-- redux@5.0.1 deduped
+| | +-- redux@5.0.1
+| | `-- reselect@5.2.0 deduped
+| +-- @types/react@19.3.4 deduped
+| +-- decimal.js-light@2.5.1
+| +-- es-toolkit@1.53.2
+| +-- eventemitter3@5.0.4
+| +-- immer@11.2.14
+| +-- react-dom@19.3.1 deduped
+| +-- react-is@19.3.1 deduped
+| +-- react-redux@9.3.1
+| | +-- @types/react@19.3.4 deduped
+| | +-- @types/use-sync-external-store@0.0.6
+| | +-- react@19.3.1 deduped
+| | +-- redux@5.0.1 deduped
+| | `-- use-sync-external-store@1.7.0 deduped
+| +-- react@19.3.1 deduped
+| +-- reselect@5.2.0
+| +-- tiny-invariant@1.3.3
+| +-- use-sync-external-store@1.7.0
+| | `-- react@19.3.1 deduped
+| `-- victory-vendor@38.1.1
+|   +-- @types/d3-array@3.2.2
+|   +-- @types/d3-ease@3.0.2
+|   +-- @types/d3-interpolate@3.0.4
+|   | `-- @types/d3-color@3.1.3
+|   +-- @types/d3-scale@4.0.9
+|   | `-- @types/d3-time@3.0.4 deduped
+|   +-- @types/d3-shape@3.2.0
+|   | `-- @types/d3-path@3.1.1
+|   +-- @types/d3-time@3.0.4
+|   +-- @types/d3-timer@3.0.2
+|   +-- d3-array@3.2.5
+|   | `-- internmap@2.0.3
+|   +-- d3-ease@3.0.2
+|   +-- d3-interpolate@3.0.2
+|   | `-- d3-color@3.1.1
+|   +-- d3-scale@4.0.3
+|   | +-- d3-array@3.2.5 deduped
+|   | +-- d3-format@3.1.3
+|   | +-- d3-interpolate@3.0.2 deduped
+|   | +-- d3-time-format@4.1.1
+|   | | `-- d3-time@3.1.1 deduped
+|   | `-- d3-time@3.1.1 deduped
+|   +-- d3-shape@3.2.1
+|   | `-- d3-path@3.1.1
+|   +-- d3-time@3.1.1
+|   | `-- d3-array@3.2.5 deduped
+|   `-- d3-timer@3.0.2
++-- rehype-autolink-headings@7.1.0
+| +-- @types/hast@3.0.5
+| | `-- @types/unist@3.0.3 deduped
+| +-- @ungap/structured-clone@1.4.0
+| +-- hast-util-heading-rank@3.0.0
+| | `-- @types/hast@3.0.5 deduped
+| +-- hast-util-is-element@3.0.0
+| | `-- @types/hast@3.0.5 deduped
+| +-- unified@11.0.5
+| | +-- @types/unist@3.0.3 deduped
+| | +-- bail@2.0.2
+| | +-- devlop@1.1.0 deduped
+| | +-- extend@3.0.2
+| | +-- is-plain-obj@4.1.0
+| | +-- trough@2.2.0
+| | `-- vfile@6.0.3 deduped
+| `-- unist-util-visit@5.2.0 deduped
++-- rehype-highlight@7.0.2
+| +-- @types/hast@3.0.5 deduped
+| +-- hast-util-to-text@4.0.5
+| | `-- @types/hast@3.0.5 deduped
+| +-- lowlight@3.3.0
+| | +-- @types/hast@3.0.5 deduped
+| | +-- devlop@1.1.0 deduped
+| | `-- highlight.js@11.11.2
+| +-- unist-util-visit@5.2.0 deduped
+| `-- vfile@6.0.3 deduped
++-- rehype-slug@6.0.0
+| +-- @types/hast@3.0.5 deduped
+| +-- github-slugger@2.0.0 deduped
+| +-- hast-util-heading-rank@3.0.0 deduped
+| +-- hast-util-to-string@3.0.1
+| | `-- @types/hast@3.0.5 deduped
+| `-- unist-util-visit@5.2.0 deduped
++-- remark-gfm@4.0.1
+| +-- @types/mdast@4.0.4
+| | `-- @types/unist@3.0.3 deduped
+| +-- mdast-util-gfm@3.1.0
+| | +-- mdast-util-from-markdown@2.1.0
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- @types/unist@3.0.3 deduped
+| | | +-- decode-named-character-reference@1.3.0
+| | | | `-- character-entities@2.0.2
+| | | +-- devlop@1.1.0 deduped
+| | | +-- mdast-util-to-string@4.0.0
+| | | | `-- @types/mdast@4.0.4 deduped
+| | | +-- micromark-util-decode-numeric-character-reference@2.0.2
+| | | | `-- micromark-util-symbol@2.0.1 deduped
+| | | +-- micromark-util-decode-string@2.0.1
+| | | | +-- decode-named-character-reference@1.3.0 deduped
+| | | | +-- micromark-util-character@2.1.1 deduped
+| | | | +-- micromark-util-decode-numeric-character-reference@2.0.2 deduped
+| | | | `-- micromark-util-symbol@2.0.1 deduped
+| | | +-- micromark-util-normalize-identifier@2.0.1
+| | | | `-- micromark-util-symbol@2.0.1 deduped
+| | | +-- micromark-util-symbol@2.0.1
+| | | +-- micromark-util-types@2.0.3 deduped
+| | | +-- micromark@4.0.3
+| | | | +-- @types/debug@4.1.13
+| | | | | `-- @types/ms@2.1.0
+| | | | +-- debug@4.4.3 deduped
+| | | | +-- decode-named-character-reference@1.3.0 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- micromark-core-commonmark@2.0.4 deduped
+| | | | +-- micromark-factory-space@2.1.0 deduped
+| | | | +-- micromark-util-character@2.1.1 deduped
+| | | | +-- micromark-util-chunked@2.0.1 deduped
+| | | | +-- micromark-util-combine-extensions@2.0.1 deduped
+| | | | +-- micromark-util-decode-numeric-character-reference@2.0.2 deduped
+| | | | +-- micromark-util-edit-map@1.0.0
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-util-encode@2.0.1
+| | | | +-- micromark-util-normalize-identifier@2.0.1 deduped
+| | | | +-- micromark-util-resolve-all@2.0.1 deduped
+| | | | +-- micromark-util-sanitize-uri@2.0.1 deduped
+| | | | +-- micromark-util-subtokenize@2.1.0
+| | | | | +-- devlop@1.1.0 deduped
+| | | | | +-- micromark-util-chunked@2.0.1 deduped
+| | | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | `-- micromark-util-types@2.0.3 deduped
+| | | `-- unist-util-stringify-position@4.0.0 deduped
+| | +-- mdast-util-gfm-autolink-literal@2.1.2
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- ccount@2.0.1
+| | | +-- devlop@1.1.0 deduped
+| | | +-- mdast-util-find-and-replace@3.0.5
+| | | | +-- @types/mdast@4.0.4 deduped
+| | | | +-- escape-string-regexp@5.0.0
+| | | | +-- unist-util-is@6.0.1 deduped
+| | | | `-- unist-util-visit-parents@6.1.0 deduped
+| | | `-- micromark-util-character@2.1.1
+| | |   +-- micromark-util-symbol@2.0.1 deduped
+| | |   `-- micromark-util-types@2.0.3 deduped
+| | +-- mdast-util-gfm-footnote@2.1.0
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- devlop@1.1.0 deduped
+| | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | +-- mdast-util-to-markdown@2.2.4 deduped
+| | | `-- micromark-util-normalize-identifier@2.0.1 deduped
+| | +-- mdast-util-gfm-strikethrough@2.0.1
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | `-- mdast-util-to-markdown@2.2.4 deduped
+| | +-- mdast-util-gfm-table@2.0.1
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- devlop@1.1.0 deduped
+| | | +-- markdown-table@3.1.0
+| | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | +-- mdast-util-to-markdown@2.2.4 deduped
+| | | +-- mdast-util-to-string@4.0.0 deduped
+| | | `-- unist-util-visit@5.2.0 deduped
+| | +-- mdast-util-gfm-task-list-item@2.0.1
+| | | +-- @types/mdast@4.0.4 deduped
+| | | +-- devlop@1.1.0 deduped
+| | | +-- mdast-util-from-markdown@2.1.0 deduped
+| | | `-- mdast-util-to-markdown@2.2.4 deduped
+| | `-- mdast-util-to-markdown@2.2.4
+| |   +-- @types/mdast@4.0.4 deduped
+| |   +-- @types/unist@3.0.3 deduped
+| |   +-- longest-streak@3.1.0
+| |   +-- mdast-util-phrasing@4.1.0
+| |   | +-- @types/mdast@4.0.4 deduped
+| |   | `-- unist-util-is@6.0.1 deduped
+| |   +-- mdast-util-to-string@4.0.0 deduped
+| |   +-- micromark-util-character@2.1.1 deduped
+| |   +-- micromark-util-classify-character@2.0.1
+| |   | +-- micromark-util-character@2.1.1 deduped
+| |   | +-- micromark-util-symbol@2.0.1 deduped
+| |   | `-- micromark-util-types@2.0.3 deduped
+| |   +-- micromark-util-decode-string@2.0.1 deduped
+| |   +-- micromark-util-html-tag-name@2.0.1
+| |   +-- unist-util-visit@5.2.0 deduped
+| |   `-- zwitch@2.0.4
+| +-- micromark-extension-gfm@3.0.0
+| | +-- micromark-extension-gfm-autolink-literal@2.1.0
+| | | +-- micromark-util-character@2.1.1 deduped
+| | | +-- micromark-util-sanitize-uri@2.0.1
+| | | | +-- micromark-util-character@2.1.1 deduped
+| | | | +-- micromark-util-encode@2.0.1 deduped
+| | | | `-- micromark-util-symbol@2.0.1 deduped
+| | | +-- micromark-util-symbol@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-extension-gfm-footnote@2.1.0
+| | | +-- devlop@1.1.0 deduped
+| | | +-- micromark-core-commonmark@2.0.4
+| | | | +-- decode-named-character-reference@1.3.0 deduped
+| | | | +-- devlop@1.1.0 deduped
+| | | | +-- micromark-factory-destination@2.0.1
+| | | | | +-- micromark-util-character@2.1.1 deduped
+| | | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-factory-label@2.0.1
+| | | | | +-- devlop@1.1.0 deduped
+| | | | | +-- micromark-util-character@2.1.1 deduped
+| | | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-factory-space@2.1.0 deduped
+| | | | +-- micromark-factory-title@2.0.1
+| | | | | +-- micromark-factory-space@2.1.0 deduped
+| | | | | +-- micromark-util-character@2.1.1 deduped
+| | | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-factory-whitespace@2.0.1
+| | | | | +-- micromark-factory-space@2.1.0 deduped
+| | | | | +-- micromark-util-character@2.1.1 deduped
+| | | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | | `-- micromark-util-types@2.0.3 deduped
+| | | | +-- micromark-util-character@2.1.1 deduped
+| | | | +-- micromark-util-chunked@2.0.1 deduped
+| | | | +-- micromark-util-classify-character@2.0.1 deduped
+| | | | +-- micromark-util-edit-map@1.0.0 deduped
+| | | | +-- micromark-util-html-tag-name@2.0.1 deduped
+| | | | +-- micromark-util-normalize-identifier@2.0.1 deduped
+| | | | +-- micromark-util-resolve-all@2.0.1 deduped
+| | | | +-- micromark-util-subtokenize@2.1.0 deduped
+| | | | +-- micromark-util-symbol@2.0.1 deduped
+| | | | `-- micromark-util-types@2.0.3 deduped
+| | | +-- micromark-factory-space@2.1.0
+| | | | +-- micromark-util-character@2.1.1 deduped
+| | | | `-- micromark-util-types@2.0.3 deduped
+| | | +-- micromark-util-character@2.1.1 deduped
+| | | +-- micromark-util-normalize-identifier@2.0.1 deduped
+| | | +-- micromark-util-sanitize-uri@2.0.1 deduped
+| | | +-- micromark-util-symbol@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-extension-gfm-strikethrough@2.1.0
+| | | +-- devlop@1.1.0 deduped
+| | | +-- micromark-util-chunked@2.0.1
+| | | | `-- micromark-util-symbol@2.0.1 deduped
+| | | +-- micromark-util-classify-character@2.0.1 deduped
+| | | +-- micromark-util-resolve-all@2.0.1
+| | | | `-- micromark-util-types@2.0.3 deduped
+| | | +-- micromark-util-symbol@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-extension-gfm-table@2.1.2
+| | | +-- devlop@1.1.0 deduped
+| | | +-- micromark-factory-space@2.1.0 deduped
+| | | +-- micromark-util-character@2.1.1 deduped
+| | | +-- micromark-util-symbol@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-extension-gfm-tagfilter@2.0.0
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-extension-gfm-task-list-item@2.1.0
+| | | +-- devlop@1.1.0 deduped
+| | | +-- micromark-factory-space@2.1.0 deduped
+| | | +-- micromark-util-character@2.1.1 deduped
+| | | +-- micromark-util-symbol@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | +-- micromark-util-combine-extensions@2.0.1
+| | | +-- micromark-util-chunked@2.0.1 deduped
+| | | `-- micromark-util-types@2.0.3 deduped
+| | `-- micromark-util-types@2.0.3
+| +-- remark-parse@11.0.0
+| | +-- @types/mdast@4.0.4 deduped
+| | +-- mdast-util-from-markdown@2.1.0 deduped
+| | +-- micromark-util-types@2.0.3 deduped
+| | `-- unified@11.0.5 deduped
+| +-- remark-stringify@11.0.0
+| | +-- @types/mdast@4.0.4 deduped
+| | +-- mdast-util-to-markdown@2.2.4 deduped
+| | `-- unified@11.0.5 deduped
+| `-- unified@11.0.5 deduped
++-- secure-vibe-runtime@8.2.0
+| +-- convex@1.52.0 deduped
+| +-- crypto-js@4.2.0 deduped
+| +-- next@16.5.3 deduped
+| +-- rate-limiter-flexible@11.9.0 deduped
+| `-- uuid@14.0.3 deduped
++-- sonner@2.0.8
+| +-- @types/react@19.3.4 deduped
+| +-- react-dom@19.3.1 deduped
+| `-- react@19.3.1 deduped
++-- svix@2.11.2
+| `-- standardwebhooks@1.3.0 deduped
++-- tailwind-merge@3.7.3
++-- tailwindcss@4.3.5
++-- tw-animate-css@1.5.0
++-- typescript@5.9.3
++-- uuid@14.0.3
++-- vaul@1.1.2
+| +-- @radix-ui/react-dialog@1.3.6 deduped
+| +-- react-dom@19.3.1 deduped
+| `-- react@19.3.1 deduped
+`-- zod@4.6.7
+
+
+[exit 0]
+
+===== modules =====
+$ node scripts/modules.mjs set --all --dry-run
+Installed now: homepage-content, blog, dashboard-sample, pricing
+Selection:     homepage-content, blog, dashboard-sample, pricing
+Already matches the selection — nothing to do.
+
+[exit 0]
+
+===== build =====
+$ npm run build
+
+> secure-vibe-coding-os@8.2.0 prebuild
+> node scripts/generate-sitemap.mjs
+
+🗺️  Generating sitemap.xml...
+
+✅ Added 2 static pages
+✅ Added 3 blog posts
+✅ Added 3 category pages
+✅ Added 13 tag pages
+
+📄 Sitemap written to: <repo>/public/sitemap.xml
+📊 Total URLs: 21
+🔗 Site URL: https://example.com
+
+✨ Sitemap generation complete!
+
+> secure-vibe-coding-os@8.2.0 build
+> next build
+
+▲ Next.js 16.5.3 (Turbopack)
+✓ Running next.config.ts took 72ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 2.8s
+  Running TypeScript ...
+  Finished TypeScript in 6.6s ...
+  Collecting page data using 9 workers ...
+  Generating static pages using 9 workers (0/31) ...
+  Generating static pages using 9 workers (7/31) 
+  Generating static pages using 9 workers (15/31) 
+  Generating static pages using 9 workers (23/31) 
+✓ Generating static pages using 9 workers (31/31) in 715ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/csrf
+├ ƒ /api/example-protected
+├ ƒ /api/revalidate-secrets
+├ ƒ /api/test-rate-limit
+├ ƒ /blog
+├   /blog/[slug]
+│ ├ ● /blog/getting-started-with-secure-vibe-coding
+│ ├ ● /blog/llm-seo-optimization-guide
+│ └ ● /blog/security-best-practices-for-saas
+├   /blog/category/[category]
+│ ├ ● /blog/category/ai
+│ ├ ● /blog/category/development
+│ └ ● /blog/category/security
+├   /blog/tag/[tag]
+│ ├ ● /blog/tag/ai
+│ ├ ● /blog/tag/authentication
+│ ├ ● /blog/tag/chatgpt
+│ └ ● [+10 more paths]
+├ ○ /dashboard
+├ ƒ /dashboard/payment-gated
+├ ○ /dashboard/security
+└ ƒ /feed.xml
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+
+[exit 0]
