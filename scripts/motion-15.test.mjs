@@ -9,12 +9,15 @@ import * as motionReact from "motion/react"
 const root = new URL("../", import.meta.url)
 const read = (p) => readFileSync(new URL(p, root), "utf8")
 
+// Homepage-content components are read from the module's copy, which exists on
+// every install; the installed copy must match it (CI checks this).
+const HOMEPAGE = "templates/modules/homepage-content/files/"
 const COMPONENTS = [
-  "components/kokonutui/attract-button.tsx",
-  "components/magicui/animated-list.tsx",
-  "components/motion-primitives/infinite-slider.tsx",
-  "components/motion-primitives/progressive-blur.tsx",
-  "components/react-bits/text-cursor.tsx",
+  `${HOMEPAGE}components/kokonutui/attract-button.tsx`,
+  `${HOMEPAGE}components/magicui/animated-list.tsx`,
+  `${HOMEPAGE}components/motion-primitives/infinite-slider.tsx`,
+  `${HOMEPAGE}components/motion-primitives/progressive-blur.tsx`,
+  `${HOMEPAGE}components/react-bits/text-cursor.tsx`,
   "components/ui/animated-group.tsx",
   "components/ui/text-effect.tsx",
 ]
