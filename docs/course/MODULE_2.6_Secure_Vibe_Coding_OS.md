@@ -722,7 +722,7 @@ function PremiumFeature() {
 export default function MyFeaturePage() {
   return (
     <Show
-      when={(has) => !has({ plan: "free_user" })}
+      when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
       <PremiumFeature />
@@ -730,6 +730,8 @@ export default function MyFeaturePage() {
   )
 }
 ```
+
+**Use your own plan slugs:** `starter` and `pro` are examples. List every paid plan slug from your Clerk dashboard; subscribers to an unlisted plan see the upgrade prompt.
 
 **Security verification:**
 - Subscription check happens on **server-side** (Clerk validates)
@@ -1428,10 +1430,10 @@ import { auth } from '@clerk/nextjs/server';
 const { userId } = await auth();
 ```
 
-**Subscription Gating:**
+**Subscription Gating** (list every paid plan slug from your Clerk dashboard):
 ```typescript
 import { Show } from '@clerk/nextjs';
-<Show when={(has) => !has({ plan: "free_user" })} fallback={...}>
+<Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={...}>
 ```
 
 **Pro Tip:** Keep `.cursor/rules/security_rules.mdc` open as reference. It contains copy-paste templates for all common patterns.

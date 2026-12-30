@@ -1251,6 +1251,7 @@ async function runWriteInstallSummary(args) {
   lines.push(`2. **Create a Subscription Plan**:`);
   lines.push(`   - Clerk Dashboard > Billing > Plans > Create Plan`);
   lines.push(`   - Name it, set monthly price, save`);
+  lines.push(`   - If the pricing module is installed, list the plan's slug in \`app/dashboard/payment-gated/page.tsx\`; subscribers to an unlisted plan see the upgrade card`);
   lines.push(``);
   lines.push(`Claude review workflows on pull requests need the \`CLAUDE_CODE_OAUTH_TOKEN\` repository secret (or an organization secret that provides it); until it is set they are skipped. See the GitHub Actions secrets section of [DEPLOYMENT.md](../DEPLOYMENT.md).`);
   lines.push(``);

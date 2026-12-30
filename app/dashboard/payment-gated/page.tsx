@@ -39,10 +39,9 @@ export default function TeamPage() {
   return (
     <Show
     when={(has) => {
-      // Check if user has any of the paid plans
-      // return has({ plan: "starter" }) || has({ plan: "hobby" }) || has({ plan: "pro" })
-      // Or alternatively, check if user doesn't have free plan (if free plan exists)
-      return !has({ plan: "free_user" })
+      // List every paid plan slug from your Clerk Dashboard here; a plan that is missing is locked out.
+      // Never check for the absence of the free plan: has() is also false when the plan is unknown.
+      return has({ plan: "starter" }) || has({ plan: "hobby" }) || has({ plan: "pro" })
     }}
       fallback={<UpgradeCard/>}
     >

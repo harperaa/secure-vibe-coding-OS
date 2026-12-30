@@ -1,8 +1,8 @@
 # pricing module — post-copy steps
 
 Perform these AFTER `node scripts/modules.mjs install pricing` succeeds.
-On a fresh template, `--apply-edits` performs all of this automatically (driven by
-`module.json` → `edits`). These instructions exist for repos where the target files
+On a fresh template, `--apply-edits` performs steps 1–3 automatically (driven by
+`module.json` → `edits`); step 4 is always manual. These instructions exist for repos where the target files
 may have been customized and the anchor comments are gone — apply them with Edit,
 adapting to the user's code.
 
@@ -65,7 +65,14 @@ File: `app/dashboard/app-sidebar.tsx`:
 },
 ```
 
-## 4. Verify
+## 4. Match the paid plan slugs
+
+The gate in `app/dashboard/payment-gated/page.tsx` allows only the plan slugs it
+lists (`starter`, `hobby` and `pro` as examples). Replace them with the slugs of
+every paid plan in the Clerk Dashboard: subscribers to an unlisted plan see the
+upgrade card.
+
+## 5. Verify
 
 - `npm run typecheck` passes
 - `/` shows the pricing section; `/#pricing` nav link scrolls to it

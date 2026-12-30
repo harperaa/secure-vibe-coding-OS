@@ -141,28 +141,27 @@ import { auth } from '@clerk/nextjs/server';
 import { handleUnauthorizedError, handleForbiddenError } from '@/lib/errorHandler';
 
 export async function GET(request: NextRequest) {
-  const { userId, sessionClaims } = await auth();
+  const { userId, has } = await auth();
 
   if (!userId) {
     return handleUnauthorizedError();
   }
 
-  // Check subscription status from Clerk
-  const plan = sessionClaims?.metadata?.plan as string;
-
-  if (plan === 'free_user') {
+  // List every paid plan slug from your Clerk dashboard. Never test for the free plan: an unknown plan would pass.
+  if (!(has({ plan: "starter" }) || has({ plan: "pro" }))) {
     return handleForbiddenError('Premium subscription required');
   }
 
   // User has paid subscription
   return NextResponse.json({
-    message: 'Welcome to premium feature!',
-    plan: plan
+    message: 'Welcome to premium feature!'
   });
 }
 ```
 
 ### Client-Side (Components)
+
+In a `'use client'` component this only hides UI that was already sent to the browser; enforce the plan on the server (above) for any data or action.
 
 ```typescript
 'use client';
@@ -173,7 +172,8 @@ import Link from 'next/link';
 export function PremiumFeature() {
   return (
     <Show
-      when={(has) => !has({ plan: "free_user" })}
+      // List every paid plan slug from your Clerk dashboard
+      when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
       fallback={<UpgradePrompt />}
     >
       <div>
@@ -200,18 +200,22 @@ function UpgradePrompt() {
 
 ## Complete Payment-Gated Page Example
 
-```typescript
-// app/dashboard/payment-gated/page.tsx
-'use client';
+Keep this page a Server Component (no `'use client'`): `<Show>` then checks the plan
+on the server, and a visitor without a paid plan never receives the premium markup.
+In a `'use client'` file the check runs in the browser and only hides content that
+was already sent.
 
+```typescript
+// app/dashboard/payment-gated/page.tsx (Server Component)
 import { Show } from '@clerk/nextjs';
-import { CustomClerkPricing } from '@/components/custom-clerk-pricing';
+import CustomClerkPricing from '@/components/custom-clerk-pricing';
 
 export default function PaymentGatedPage() {
   return (
     <div>
       <Show
-        when={(has) => !has({ plan: "free_user" })}
+        // List every paid plan slug from your Clerk dashboard
+        when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })}
         fallback={
           <div className="upgrade-required">
             <h1>Premium Access Required</h1>
@@ -572,10 +576,9 @@ if (user?.publicMetadata?.plan === 'pro') {
 ```typescript
 // Good - secure
 export async function GET(request: NextRequest) {
-  const { sessionClaims } = await auth();
-  const plan = sessionClaims?.metadata?.plan;
+  const { has } = await auth();
 
-  if (plan !== 'pro') {
+  if (!has({ plan: "pro" })) {
     return handleForbiddenError();
   }
 

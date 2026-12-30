@@ -450,9 +450,9 @@ import { auth } from '@clerk/nextjs/server';
 const { userId } = await auth();
 if (!userId) return handleUnauthorizedError();
 
-// Client-side (conditional rendering)
+// Client-side (conditional rendering); list every paid plan slug from your Clerk dashboard
 import { Show } from '@clerk/nextjs';
-<Show when={(has) => !has({ plan: "free_user" })} fallback={<Upgrade/>}>
+<Show when={(has) => has({ plan: "starter" }) || has({ plan: "pro" })} fallback={<Upgrade/>}>
   <PremiumFeature />
 </Show>
 ```
