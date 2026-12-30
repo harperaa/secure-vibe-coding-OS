@@ -215,6 +215,8 @@ export async function handler(request: NextRequest) {
 
 #### Client-Side (Components)
 
+In a `'use client'` component this only hides UI that was already sent to the browser; enforce the plan on the server (above) for any data or action.
+
 ```typescript
 'use client';
 

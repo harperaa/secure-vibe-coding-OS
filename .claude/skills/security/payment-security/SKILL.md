@@ -161,6 +161,8 @@ export async function GET(request: NextRequest) {
 
 ### Client-Side (Components)
 
+In a `'use client'` component this only hides UI that was already sent to the browser; enforce the plan on the server (above) for any data or action.
+
 ```typescript
 'use client';
 
@@ -198,12 +200,15 @@ function UpgradePrompt() {
 
 ## Complete Payment-Gated Page Example
 
-```typescript
-// app/dashboard/payment-gated/page.tsx
-'use client';
+Keep this page a Server Component (no `'use client'`): `<Show>` then checks the plan
+on the server, and a visitor without a paid plan never receives the premium markup.
+In a `'use client'` file the check runs in the browser and only hides content that
+was already sent.
 
+```typescript
+// app/dashboard/payment-gated/page.tsx (Server Component)
 import { Show } from '@clerk/nextjs';
-import { CustomClerkPricing } from '@/components/custom-clerk-pricing';
+import CustomClerkPricing from '@/components/custom-clerk-pricing';
 
 export default function PaymentGatedPage() {
   return (

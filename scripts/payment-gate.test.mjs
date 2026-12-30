@@ -19,14 +19,14 @@ import ts from "typescript";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const require = createRequire(import.meta.url);
 
-/** Renders the page for a signed-in user whose session token has this `pla` claim. */
-function render(file, plans) {
-  const has = createCheckAuthorization({ userId: "user_1", plans });
+/** Renders the page for a user (signed in unless `userId` is null) whose session token has this `pla` claim. */
+function render(file, plans, userId = "user_1") {
+  const has = createCheckAuthorization({ userId, plans });
   const stubs = {
-    // Same rule as @clerk/nextjs app-router <Show> for a signed-in user.
+    // Same rule as @clerk/nextjs app-router <Show>.
     "@clerk/nextjs": {
       Show: ({ when, fallback, children }) =>
-        (typeof when === "function" ? when(has) : has(when)) ? children : fallback,
+        userId && (typeof when === "function" ? when(has) : has(when)) ? children : fallback,
     },
     "../../../components/custom-clerk-pricing": { default: () => null, __esModule: true },
   };
@@ -57,8 +57,18 @@ for (const file of [PAGE, `templates/modules/pricing/files/${PAGE}`]) {
     });
   }
 
+  test(`${file}: a signed-out visitor sees the upgrade card`, () => {
+    assert.doesNotMatch(render(file, "u:pro", null), /Advanced features/);
+  });
+
   test(`${file}: a paid plan sees the paid content`, () => {
     assert.match(render(file, "u:pro"), /Advanced features/);
+  });
+
+  // The gate is enforced only while <Show> runs on the server. In a 'use client' page the
+  // paid markup ships to every visitor's browser and the check merely hides it.
+  test(`${file}: stays a Server Component`, () => {
+    assert.doesNotMatch(readFileSync(root + file, "utf8"), /^\s*['"]use client['"]/m);
   });
 }
 
