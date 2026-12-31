@@ -58,6 +58,7 @@ import {
   setSecret,
   downloadSecrets,
   resolveSecret,
+  MIGRATED_MARKER_SUFFIX,
 } from './lib/doppler.mjs';
 import { parseGithubRepo, isTemplateRepo } from './lib/github-repo.mjs';
 import {
@@ -1447,7 +1448,8 @@ async function runVercelEnvDoppler(opts = {}) {
   // retiring credentials is /rotate's job, not a deploy re-run's.
   //   - dev: mint only for targets that have no DOPPLER_TOKEN yet.
   //   - prd: production must swap the dev-scoped token for a prd-scoped one the
-  //     first time, so "already set" only counts once production was promoted.
+  //     first time, so "already set" only counts once a prd run here promoted
+  //     production. A marker carried over by /migrate-to-doppler doesn't count.
   const allTargets = config === 'dev'
     ? ['development', 'preview', 'production']
     : ['production'];
@@ -1489,7 +1491,8 @@ async function runVercelEnvDoppler(opts = {}) {
   }
 
   const present = new Set(vercelEnvs.filter(e => e.key === 'DOPPLER_TOKEN').flatMap(e => e.target || []));
-  const keepExisting = config === 'dev' || checkProdPromoted().promoted;
+  const { promoted, promotedAt } = config === 'dev' ? {} : checkProdPromoted();
+  const keepExisting = config === 'dev' || (promoted && !promotedAt?.endsWith(MIGRATED_MARKER_SUFFIX));
   const targets = keepExisting ? allTargets.filter(t => !present.has(t)) : allTargets;
   const kept = allTargets.filter(t => !targets.includes(t));
   if (kept.length) {

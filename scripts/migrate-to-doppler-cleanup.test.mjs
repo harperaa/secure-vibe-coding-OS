@@ -37,8 +37,10 @@ function repo(t, { envLocal = ENV_LOCAL, vercel, convex } = {}) {
     envLocal,
     dopplerMode: true,
     state: {
-      convex: convex ?? { ADMIN_EMAIL: "owner@my-product.test", CLERK_WEBHOOK_SECRET: WEBHOOK, OLD_FLAG: "on" },      vercel: vercel ?? {
-        development: { CLERK_SECRET_KEY: TEST_SK },        production: { CLERK_SECRET_KEY: TEST_SK, DOPPLER_TOKEN: "dp.st.keep", VERCEL_ENV: "production" },
+      convex: convex ?? { ADMIN_EMAIL: "owner@my-product.test", CLERK_WEBHOOK_SECRET: WEBHOOK, OLD_FLAG: "on" },
+      vercel: vercel ?? {
+        development: { CLERK_SECRET_KEY: TEST_SK },
+        production: { CLERK_SECRET_KEY: TEST_SK, DOPPLER_TOKEN: "dp.st.keep", VERCEL_ENV: "production" },
       },
     },
   });
@@ -165,11 +167,12 @@ test("migrate and cleanup refuse to run without Doppler mode, an inventory or a 
 // A project whose production was promoted before the migration
 // ---------------------------------------------------------------------------
 
-function promotedRepo(t) {
+function promotedRepo(t, production = {}) {
   const r = repo(t, {
     vercel: {
       development: { CLERK_SECRET_KEY: TEST_SK },
-      production: { CLERK_SECRET_KEY: LIVE_SK, _PROD_PROMOTED_AT: PROMOTED_AT },    },
+      production: { CLERK_SECRET_KEY: LIVE_SK, _PROD_PROMOTED_AT: PROMOTED_AT, ...production },
+    },
   });
   for (const args of [["inventory"], ["migrate"], ["cleanup", "--yes"]]) assert.equal(r.phase(...args).status, 0);
   return r;
@@ -179,7 +182,7 @@ test("production values go to prd, and the promoted marker to dev, where the dep
   const { doppler, vercel } = promotedRepo(t).state();
   assert.deepEqual(doppler.prd, { CLERK_SECRET_KEY: LIVE_SK });
   assert.equal(doppler.dev.CLERK_SECRET_KEY, TEST_SK);
-  assert.equal(doppler.dev._PROD_PROMOTED_AT, PROMOTED_AT);
+  assert.equal(doppler.dev._PROD_PROMOTED_AT, `${PROMOTED_AT} (migrated)`);
   assert.deepEqual(vercel.production, {});
 });
 
@@ -191,9 +194,59 @@ test("after migrating a promoted project, a dev deploy still refuses to touch pr
   assert.deepEqual(r.state().vercel.production, {});
 });
 
+// Migration leaves DOPPLER_TOKEN in Vercel alone, so a leftover dev-scoped one can
+// still be on production. The migrated marker says nothing about its scope.
+const LEFTOVER = "dp.st.dev.leftover";
+const PRD_TOKEN = "dp.st.prd.synthetic"; // what the fake `doppler configs tokens create --config prd` prints
+
+test("after migrating a promoted project, the first prod deploy replaces a leftover dev token, later ones keep it", (t) => {
+  const r = promotedRepo(t, {
+    DOPPLER_TOKEN: LEFTOVER,
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_synthetic",
+    NEXT_PUBLIC_CLERK_FRONTEND_API_URL: "https://clerk.my-product.test",
+    NEXT_PUBLIC_CONVEX_URL: "https://happy-cat-123.convex.cloud",
+    NEXT_PUBLIC_SITE_NAME: "My Product",
+    CSRF_SECRET: "c".repeat(40),
+    SESSION_SECRET: "s".repeat(40),
+    SECURITY_LOG_KEY: "l".repeat(40),
+  });
+  assert.equal(r.state().vercel.production.DOPPLER_TOKEN, LEFTOVER, "precondition: migration keeps the token");
+  const deployProd = () => r.run("deploy.mjs", ["vercel-env-doppler", "--env=production", "--config=prd"], { CONVEX_PROD_DEPLOY_KEY: "prod:happy-cat-123|synthetic" });
+  const refusedDev = () => r.run("deploy.mjs", ["vercel-env-dev"]).err?.error;
+
+  assert.equal(refusedDev(), "production_already_promoted");
+  const first = deployProd();
+  assert.equal(first.out?.success, true, first.text);
+  assert.equal(r.state().vercel.production.DOPPLER_TOKEN, PRD_TOKEN);
+
+  // That run put the token there itself, so its own marker does vouch for the scope.
+  assert.deepEqual(deployProd().out.alreadySet, ["DOPPLER_TOKEN (production)"]);
+  assert.equal(refusedDev(), "production_already_promoted");
+});
+
+const COMMAND = fs.readFileSync(path.join(here, "..", ".claude", "commands", "migrate-to-doppler.md"), "utf8");
+
+test("/migrate-to-doppler gives promoted production a prd token even when one is already set", (t) => {
+  const block = COMMAND.match(/```bash\n(if \[ "\$PROD_PROMOTED"[\s\S]*?)```/)[1];
+  // DEV_TOKEN is only created when Vercel has no DOPPLER_TOKEN at all.
+  const run = (r, vars) => spawnSync("/bin/sh", ["-c", `${vars}\n${block}`], { env: r.env, cwd: r.root, encoding: "utf8" });
+
+  const promoted = promotedRepo(t, { DOPPLER_TOKEN: LEFTOVER });
+  assert.equal(run(promoted, "PROD_PROMOTED=yes").status, 0);
+  assert.equal(promoted.state().vercel.production.DOPPLER_TOKEN, PRD_TOKEN);
+
+  const notPromoted = repo(t);
+  run(notPromoted, "PROD_PROMOTED=no");
+  assert.equal(notPromoted.state().vercel.production.DOPPLER_TOKEN, "dp.st.keep", "an existing token is not blanked");
+  run(notPromoted, "PROD_PROMOTED=no; DEV_TOKEN=dp.st.dev.new");
+  assert.equal(notPromoted.state().vercel.production.DOPPLER_TOKEN, "dp.st.dev.new");
+  // The prose must not make the production step depend on the token being missing.
+  assert.match(COMMAND, /Run this for promoted production even if `DOPPLER_TOKEN` is already set/);
+});
+
 test("/migrate-to-doppler's promotion check says exactly yes or no", (t) => {
   // The command compares the result with "yes" to choose production's token scope.
-  const doc = fs.readFileSync(path.join(here, "..", ".claude", "commands", "migrate-to-doppler.md"), "utf8");
+  const doc = COMMAND;
   const line = doc.match(/^PROD_PROMOTED=.*$/m)[0];
   const check = (r) => spawnSync("/bin/sh", ["-c", `${line}\nprintf '%s' "$PROD_PROMOTED"`], { env: r.env, cwd: r.root, encoding: "utf8" }).stdout;
   assert.equal(check(promotedRepo(t)), "yes");
