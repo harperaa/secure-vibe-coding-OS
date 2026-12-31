@@ -32,6 +32,11 @@ if (sub === 'convex login status') {
   console.log('Logged in\\n  - Test Team (test-team)');
   process.exit(0);
 }
+// A readable project with no variables: production was never promoted.
+if (sub === 'vercel env ls') {
+  console.log('{"envs":[]}');
+  process.exit(0);
+}
 // Fail pushes and probes so the scripts take their recovery paths.
 if (sub.startsWith('convex dev') || sub.startsWith('convex function-spec') ||
     sub.startsWith('convex deploy') || sub === 'vercel env pull') process.exit(1);

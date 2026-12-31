@@ -1129,7 +1129,11 @@ async function runVercelEnvDev() {
   const cliArgs = parseArgs(process.argv);
   const forceOverwriteProd = cliArgs['force-overwrite-prod'] === 'true';
   if (!forceOverwriteProd) {
-    const { promoted, promotedAt } = checkProdPromoted();
+    const { promoted, promotedAt, unreadable } = checkProdPromoted();
+    if (unreadable) {
+      emitProdMarkerUnreadableError();
+      process.exit(1);
+    }
     if (promoted) {
       emitProdPromotedGateError(promotedAt);
       process.exit(1);
@@ -1365,7 +1369,11 @@ async function runVercelEnvDoppler(opts = {}) {
   // Gate: prevent /deploy-to-dev from stomping the production target after
   // /deploy-to-prod has promoted it. Implementation in checkProdPromoted().
   if (config === 'dev' && !forceOverwriteProd) {
-    const { promoted, promotedAt } = checkProdPromoted();
+    const { promoted, promotedAt, unreadable } = checkProdPromoted();
+    if (unreadable) {
+      emitProdMarkerUnreadableError();
+      process.exit(1);
+    }
     if (promoted) {
       emitProdPromotedGateError(promotedAt);
       process.exit(1);
@@ -1707,6 +1715,8 @@ function pushVercelEnvVar(key, value, vercelEnv) {
 
 const PROD_PROMOTED_MARKER = '_PROD_PROMOTED_AT';
 
+// `unreadable: true` means the marker could not be looked up. That is not the
+// same as "never promoted": the dev gates must stop on it.
 function checkProdPromoted() {
   if (isDopplerEnabled()) {
     try {
@@ -1714,9 +1724,15 @@ function checkProdPromoted() {
       const promotedAt = devSecrets[PROD_PROMOTED_MARKER];
       return promotedAt ? { promoted: true, promotedAt } : { promoted: false };
     } catch {
-      return { promoted: false };
+      return { promoted: false, unreadable: true };
     }
   }
+  // When the pull fails, the variable list can still prove there is no marker
+  // (e.g. a newly linked project with nothing to pull).
+  const pullFailed = () => {
+    const noMarker = listVercelEnv()?.every(e => e.key !== PROD_PROMOTED_MARKER);
+    return noMarker ? { promoted: false } : { promoted: false, unreadable: true };
+  };
   try {
     const tmp = path.join(os.tmpdir(), `vercel-prod-marker-${Date.now()}.env`);
     const r = spawnSync(
@@ -1724,14 +1740,13 @@ function checkProdPromoted() {
       ['env', 'pull', tmp, '--environment', 'production', '--yes'],
       { cwd: ROOT_DIR, encoding: 'utf-8', timeout: 30000 }
     );
-    if (r.status !== 0) return { promoted: false };
-    if (!fs.existsSync(tmp)) return { promoted: false };
+    if (r.status !== 0 || !fs.existsSync(tmp)) return pullFailed();
     const content = fs.readFileSync(tmp, 'utf-8');
     try { fs.unlinkSync(tmp); } catch {}
     const match = content.match(new RegExp(`^${PROD_PROMOTED_MARKER}="?([^"\\n]+)"?$`, 'm'));
     return match ? { promoted: true, promotedAt: match[1] } : { promoted: false };
   } catch {
-    return { promoted: false };
+    return pullFailed();
   }
 }
 
@@ -1741,6 +1756,18 @@ function markProdPromoted(timestamp) {
     return { ok: true };
   }
   return pushVercelEnvVar(PROD_PROMOTED_MARKER, timestamp, 'production');
+}
+
+function emitProdMarkerUnreadableError() {
+  const doppler = isDopplerEnabled();
+  console.error(JSON.stringify({
+    success: false,
+    error: 'prod_marker_unreadable',
+    message: `Could not read ${doppler ? 'the Doppler dev config' : 'the Vercel project\'s production variables'}, so it is not known whether /deploy-to-prod was already run (${PROD_PROMOTED_MARKER}). Continuing could overwrite live credentials with dev ones. Nothing was changed.`,
+    hint: doppler
+      ? 'Check `doppler me` and your network connection, then re-run.'
+      : 'Check `vercel whoami`, your network connection and that the project is linked (`vercel link`), then re-run.',
+  }));
 }
 
 function emitProdPromotedGateError(promotedAt) {
