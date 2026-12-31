@@ -1843,7 +1843,12 @@ async function runVercelDeploy() {
         let scope = '';
         try {
           const hostParts = new URL(result.url).hostname.replace('.vercel.app', '').split('-');
-          const hashIdx = hostParts.findIndex(p => /^[a-z0-9]{9}$/.test(p));
+          // Take the last 9-char part that has a scope after it: a project name can
+          // contain a 9-letter word ("dashboard"). If the scope contains one, this
+          // yields the end of the scope, which still matches team-scoped aliases.
+          const hashIdx = hostParts.findLastIndex(
+            (p, i) => i < hostParts.length - 1 && /^[a-z0-9]{9}$/.test(p)
+          );
           if (hashIdx > 0) {
             scope = hostParts.slice(hashIdx + 1).join('-');
           }
