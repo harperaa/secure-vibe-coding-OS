@@ -1,0 +1,684 @@
+=== Regression test BEFORE the fix ===
+✖ legacy: a promoted project is untouched when `vercel env pull` fails (292.746542ms)
+✖ legacy: stops when Vercel can't be read at all (174.933333ms)
+✔ legacy: a newly linked project with no variables passes, even if there is nothing to pull (383.607042ms)
+✔ legacy: --force-overwrite-prod=true still overrides an unreadable marker (140.003542ms)
+✖ Doppler: stops at the gate when the dev config can't be downloaded (315.637958ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 2
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1360.760958
+
+✖ failing tests:
+
+test at scripts/prod-marker-unreadable.test.mjs:18:1
+✖ legacy: a promoted project is untouched when `vercel env pull` fails (292.746542ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    {
+  +   CLERK_SECRET_KEY: 'synthetic-dev-key',
+  -   CLERK_SECRET_KEY: 'synthetic-live-key',
+      _PROD_PROMOTED_AT: '2026-01-01T00:00:00Z'
+    }
+  
+      at TestContext.<anonymous> (file://<repo>/scripts/prod-marker-unreadable.test.mjs:22:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.start (node:internal/test_runner/test:1262:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:387:17) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { _PROD_PROMOTED_AT: '2026-01-01T00:00:00Z', CLERK_SECRET_KEY: 'synthetic-dev-key' },
+    expected: { _PROD_PROMOTED_AT: '2026-01-01T00:00:00Z', CLERK_SECRET_KEY: 'synthetic-live-key' },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/prod-marker-unreadable.test.mjs:28:1
+✖ legacy: stops when Vercel can't be read at all (174.933333ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  0 !== 1
+  
+      at TestContext.<anonymous> (file://<repo>/scripts/prod-marker-unreadable.test.mjs:32:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 0,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at scripts/prod-marker-unreadable.test.mjs:54:1
+✖ Doppler: stops at the gate when the dev config can't be downloaded (315.637958ms)
+  SyntaxError [Error]: Expected property name or '}' in JSON at position 4 (line 2 column 3)
+      at JSON.parse (<anonymous>)
+      at json (file://<repo>/scripts/lib/fake-cli-repo.mjs:113:51)
+      at Object.run (file://<repo>/scripts/lib/fake-cli-repo.mjs:114:84)
+      at TestContext.<anonymous> (file://<repo>/scripts/prod-marker-unreadable.test.mjs:57:36)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7)
+
+=== Regression test AFTER the fix ===
+✔ legacy: a promoted project is untouched when `vercel env pull` fails (215.594834ms)
+✔ legacy: stops when Vercel can't be read at all (182.203958ms)
+✔ legacy: a newly linked project with no variables passes, even if there is nothing to pull (378.354583ms)
+✔ legacy: --force-overwrite-prod=true still overrides an unreadable marker (136.119083ms)
+✔ Doppler: stops at the gate when the dev config can't be downloaded (132.644292ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1121.536917
+
+=== Full suite: shard 1/2 ===
+Auto-creating user record for Clerk ID: user_1
+Auto-creating user record for Clerk ID: user_1
+✔ unverified primary email equal to ADMIN_EMAIL is not admin (1.100167ms)
+✔ primary email with no verification object is not admin (0.478583ms)
+✔ verified primary email equal to ADMIN_EMAIL is admin (2.007667ms)
+✔ case-insensitive match still works for a verified email (0.234167ms)
+✔ verified email that is not ADMIN_EMAIL is not admin (0.200875ms)
+✔ missing primary email is not admin and is stored as not verified (0.174583ms)
+✔ a later user.updated with the address verified grants admin (1.513708ms)
+✔ a stale unverified snapshot delivered late does not revoke a verified admin (0.860833ms)
+✔ a newer unverified snapshot does replace a verified one (0.226916ms)
+✔ auto-created row from a token without email_verified: true is not admin (0.667416ms)
+✔ row written before emailVerified existed keeps admin (no silent lockout) (0.354833ms)
+✔ signed out is not admin (0.096333ms)
+✔ ADMIN_EMAIL unset still throws (0.328875ms)
+(node:62170) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/templates/modules/blog/files/lib/blog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ JSON-LD cannot close its <script> tag (1.887708ms)
+✔ RSS feed escapes frontmatter and site values (6.029875ms)
+(node:62171) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/templates/modules/blog/files/lib/blog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a real slug still resolves (47.055875ms)
+✔ a slug cannot reach files outside content/blog (0.187458ms)
+✔ isNewer orders numerically, not lexically (1.181041ms)
+✔ newer security release in the same major fails the gate (0.131ms)
+✔ equal version passes (0.075167ms)
+✔ newer ordinary (non-security) release does not fail the gate (0.064084ms)
+✔ security releases in another major line are ignored (0.0685ms)
+✔ older security releases do not count (0.067792ms)
+✔ run returns 1 when behind a security release (0.232333ms)
+✔ run returns 0 when current (0.095834ms)
+✔ run warns and passes when the index cannot be fetched (0.175167ms)
+✔ run warns and passes on a non-2xx response (0.137792ms)
+(node:62184) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/clerkWebhook.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the route is a POST on /clerk-users-webhook (0.649167ms)
+✔ an unsigned, wrongly signed or tampered webhook gets 400 and changes nothing (94.366208ms)
+✔ with CLERK_WEBHOOK_SECRET unset every webhook is refused (17.19575ms)
+✔ user.created stores the user with the primary email; user.updated updates the same row (76.211167ms)
+✔ user.deleted erases only that user, and a delete for an unknown user is a no-op (20.235792ms)
+✔ an event type the route does not handle is acknowledged without any write (0.528ms)
+✔ paymentAttempt.updated stores the mapped attempt linked to the paying user (0.637375ms)
+✔ a payment from a payer with no users row is still recorded, unlinked (0.332167ms)
+✔ repeated paymentAttempt.updated for one payment_id updates a single row (1.008667ms)
+✔ pushTokenToGithub sends the token on stdin and omits --body (170.479416ms)
+✔ setSecret sends the value on stdin, not as KEY=value argv (160.296125ms)
+✔ sync-convex-env.mjs passes secret values to convex on stdin (458.258292ms)
+✔ a CLI that detected an AI agent still returns values (162.018209ms)
+✔ an older CLI without --include-values falls back to the plain listing (251.203583ms)
+✔ any other failure is returned as is, without a retry (174.345792ms)
+(node:62327) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/securityLogger.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ checkIsAdmin: only the user whose stored email matches ADMIN_EMAIL, case-insensitively (2.351042ms)
+✔ the mutation-side admin check agrees with the query-side one (0.432875ms)
+✔ without ADMIN_EMAIL the admin checks fail closed by throwing, even for the would-be admin (0.605208ms)
+✔ getCurrentUserOrThrowForMutation creates a missing user once and refuses anonymous callers (0.471792ms)
+✔ listSecurityEvents refuses non-admins and anonymous callers (0.710791ms)
+✔ listSecurityEvents gives the admin events newest first, with the triggering user's name (1.004042ms)
+✔ listSecurityEvents filters by status, severity, type and time range (0.84825ms)
+✔ getSecuritySummary returns zeros to non-admins and real totals to the admin (0.660458ms)
+✔ markEventAsRead / markEventAsUnread: non-admins are refused and the event is unchanged (0.279625ms)
+✔ markEventAsRead / markEventAsUnread: the admin toggles the event and the unread counter follows (0.441417ms)
+✔ securityLogKeyConfigured tells only the admin whether the key is set (0.20575ms)
+✔ logSecurityViolation refuses every call while SECURITY_LOG_KEY is unset (0.249625ms)
+✔ logSecurityViolation refuses a wrong key, including prefixes, extensions and case changes (0.255708ms)
+✔ logSecurityViolation with the right key stores an anonymous event when nobody is signed in (0.174875ms)
+✔ logSecurityViolation attributes the event to the signed-in caller and defaults the endpoint (0.133458ms)
+✔ pruneExpiredSecurityEvents deletes only rows older than 90 days and keeps counters exact (0.32275ms)
+✔ pruneExpiredSecurityEvents works in batches of 200 and reschedules itself while rows remain (113.636667ms)
+✔ pruneExpiredSecurityEvents skips its run while a counter rebuild is in progress (0.192625ms)
+✔ rebuildSecurityEventCounts reproduces the live counters from the event rows (0.469208ms)
+✔ a rebuild chain that has been superseded by a newer run stops without touching counters (0.208167ms)
+✔ an accepted request runs the handler once and clears the CSRF cookie (6.091542ms)
+✔ in production the __Host- cookie is cleared with Secure, so the browser accepts the clear (31.154584ms)
+✔ a rejected request never reaches the handler and clears nothing (34.771667ms)
+✔ the `session` cookie is accepted when there is no temp-session cookie (0.77625ms)
+✔ temp-session takes precedence over session, matching the route that issues the token (36.377375ms)
+✔ a missing header gives 403 and logs 'Missing CSRF token in header' (135.072834ms)
+✔ a missing cookie gives 403 and logs 'Missing CSRF cookie' (137.016792ms)
+✔ without SECURITY_LOG_KEY the violation is not sent and the missing key is named (71.111625ms)
+✔ with the Convex URL and key set, the violation is sent once as a critical CSRF event (66.280667ms)
+✔ a rejected log mutation is swallowed and the 403 still returns (59.400292ms)
+✔ a handler that throws gives 500 'Server error' without leaking the message (19.2435ms)
+✔ validateCsrfToken accepts a well-formed token signed for the session (control) (0.519458ms)
+✔ validateCsrfToken rejects a token with an extra '.' segment (0.372959ms)
+✔ validateCsrfToken rejects a non-hex, uppercase or short random part (0.092875ms)
+✔ validateCsrfToken rejects a missing MAC or an empty session id (0.093125ms)
+✔ generateCsrfToken and validateCsrfToken throw when CSRF_SECRET is shorter than 32 characters (0.745458ms)
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Token mismatch or not valid for this session
+CSRF check failed: Missing token { sent: '[present]', stored: '[missing]' }
+(node:62451) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/csrf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a token is accepted for the session it was issued to (39.816833ms)
+✔ a token issued to one session is rejected for another session (15.545ms)
+✔ an equal header/cookie pair minted without CSRF_SECRET is rejected (0.376167ms)
+✔ a token with a tampered random part is rejected (0.649916ms)
+✔ a request without a session cookie is rejected (0.408375ms)
+✔ in production the token lives in a __Host- cookie and a planted XSRF-TOKEN is ignored (13.372542ms)
+✔ fresh clone (template package name, no .doppler.yaml) is refused (105.023417ms)
+✔ .doppler.yaml wins, even when package.json still has the template name (83.943875ms)
+✔ a renamed package.json is still a valid fallback (130.145583ms)
+✔ deploy.mjs convex-prod-env passes SECURITY_LOG_KEY to Convex verbatim (263.83825ms)
+✔ deploy.mjs vercel-env-dev passes .env.local values to Vercel verbatim (412.1745ms)
+✔ deploy.mjs vercel-env passes .env.local values to Vercel verbatim (1197.847125ms)
+✔ deploy.mjs update-vercel-clerk-keys passes the Clerk secret key to Vercel verbatim (335.700166ms)
+✔ setup.mjs configure passes SECURITY_LOG_KEY to Convex verbatim (360.8605ms)
+✔ setup.mjs convex-setup passes the Clerk issuer to Convex verbatim (681.610208ms)
+Rate limit exceeded for IP: 198.51.100.5 on /api/example-protected
+(node:62509) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/csrf.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the route runs on Node and only exports POST (0.537041ms)
+✔ a valid request returns the sanitised data (88.7875ms)
+✔ without a CSRF header the request is refused before the body is validated (0.970208ms)
+✔ invalid input gives 400 with per-field errors (1.6025ms)
+✔ a body that is not JSON gives a generic 500 that does not leak the parser error (1.739625ms)
+✔ the rate limit applies before CSRF: the 6th request in a minute is refused even with a bad token (4.853375ms)
+✔ re-run reuses the configured Clerk app and secrets (74.947167ms)
+✔ re-run keeps the claim link from the previous install summary (240.84325ms)
+✔ fresh install still creates an accountless Clerk app and new secrets (105.947458ms)
+✔ lucide-react is on the 1.x line (5.69225ms)
+✔ every imported lucide-react icon exists in the installed version (264.564375ms)
+✔ a full site can be reduced to minimal, and rebuilt (159.555958ms)
+✔ a partial selection keeps only what was picked (263.842ms)
+✔ setting the current selection changes nothing (247.458625ms)
+✔ hand-edited files are not overwritten or removed without --force (523.811375ms)
+✔ status still lists installed and available modules (210.815917ms)
+✔ --dry-run reports the plan and changes nothing (248.342041ms)
+﹣ the template's installed pages match a clean build of all modules (0.079667ms) # SKIP
+✔ an unknown argument exits 2 with the message (105.792ms)
+✔ a missing option value exits 2 (204.911833ms)
+✔ all links hybrid: text report and exit 0 (149.497292ms)
+✔ without a site the report says only vendors are checked (143.90625ms)
+✔ a classical link we control exits 1 and says so on stderr (111.037958ms)
+✔ public URLs are read from .env.local in the working directory (67.164375ms)
+✔ the process environment overrides .env.local (152.210125ms)
+✔ --json prints one JSON document with a null delta (167.211958ms)
+✔ --update-status writes the tracker in the working directory (119.124959ms)
+✔ --json --update-status puts the delta in the JSON and its text on stderr (141.060542ms)
+✔ handshake errors and timeouts are reported as unknown, not failures (138.673334ms)
+✔ first scan: every component is new, history starts (18.814416ms)
+✔ unchanged measurement updates last_checked only (0.234ms)
+✔ vendor upgrade is reported as newly upgraded and keeps history (0.135667ms)
+✔ regression (was pq-hybrid, now classical) is listed first (0.22675ms)
+✔ pending age counts days since the status last changed (0.09375ms)
+✔ components not measured this run are kept and listed (0.097916ms)
+✔ merge does not mutate the previous state (0.112542ms)
+✔ invalid status is rejected (0.208042ms)
+✔ markdown escapes table pipes (0.1315ms)
+✔ update writes the json and the generated markdown side by side (1.005125ms)
+✔ an unknown result keeps the last known status and is listed as inconclusive (0.136833ms)
+✔ hybrid, unknown, then classical is still a regression (0.109041ms)
+✔ hybrid, timeout, hybrid again is not reported as an upgrade (0.736166ms)
+✔ pending age keeps counting through an inconclusive run (0.088708ms)
+✔ a host change on the same id is a recorded change (0.079084ms)
+✔ update with a custom file name writes PQ-STATUS.md beside it, not over it (0.79125ms)
+(node:62680) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/prompt-validation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ policyPromptSchema rejects attempts to reach other users' data (3.267708ms)
+✔ policyPromptSchema accepts a question about the user's own policy (0.158208ms)
+✔ prompts of more than 10 words with 20% or fewer unique words are rejected as repetitive (0.185625ms)
+✔ exactly 10 repeated words, and more than 20% unique words, are accepted (0.109667ms)
+✔ leading whitespace does not count as an extra word in the repetitive check (0.095833ms)
+✔ the transform trims, collapses whitespace and strips control characters (0.106917ms)
+✔ the transform leaves no double or trailing space where a control character was removed (0.073209ms)
+✔ validatePromptServer refuses requestCount above 100 and allows 100 (0.229542ms)
+✔ validatePromptServer runs the client checks first (0.095708ms)
+✔ suspicious words are allowed, and warned about only when a userId is present (0.445667ms)
+✔ the logged prompt is truncated to 100 characters (0.152125ms)
+✔ the logged prompt cannot start a new log line (0.124042ms)
+✔ isGenuineQuestion recognises questions and rejects other text (0.317583ms)
+✔ a request with no trusted client IP is refused with 429 and never reaches the handler (4.074458ms)
+✔ without SECURITY_LOG_KEY an over-limit request is not sent to Convex and the missing key is named (2.151583ms)
+✔ with the Convex URL and key set, an over-limit request is logged once as a medium rate-limit event (1.625167ms)
+✔ a custom window is described in seconds in the logged message (0.641458ms)
+✔ a rejected log mutation is swallowed and the 429 still returns (0.833167ms)
+✔ a limiter that throws fails closed: the error propagates and the handler is not called (3.2895ms)
+✔ a limiter that throws a non-Error value is rethrown as is and logged as 'Unknown error' (36.6955ms)
+✔ an error thrown by the wrapped handler is rethrown, not turned into a 429 (0.209417ms)
+✔ redacts emails, SSNs, phones, and record ids, counting each (0.785875ms)
+✔ leaves ordinary text and short numbers alone (0.440917ms)
+✔ phone formats: dotted, dashed, international prefix (0.078125ms)
+✔ SSN is matched before the phone rule can take part of it (0.0635ms)
+✔ every secure-vibe-runtime export loads under plain Node from a packed tarball (15615.712667ms)
+✔ assertNotExposed catches a secret with quotes in argv and in JSON output (1.476459ms)
+✔ validate-keys --require-prod reads the Clerk keys and the operator deploy key from the environment (221.455542ms)
+✔ validate-keys --require-prod reads Doppler prd and skips dev keys in the environment (175.161583ms)
+✔ validate-keys --require-prod refuses the dev keys in .env.local and names what is missing (103.194708ms)
+✔ validate-keys (development) falls back to .env.local in legacy mode (116.003209ms)
+✔ validate-keys reads quoted values from .env.local (95.98575ms)
+✔ validate-keys flags still win over the environment (97.936ms)
+✔ convex-deploy-functions passes the CONVEX_PROD_DEPLOY_KEY key to convex via the child env, not argv (252.638708ms)
+✔ convex-deploy-functions reads CONVEX_PROD_DEPLOY_KEY from .env.local and never Doppler prd or CONVEX_DEPLOY_KEY in the environment (175.24125ms)
+✔ CONVEX_PROD_DEPLOY_KEY in the shell wins over .env.local; the --deploy-key flag wins over both (437.354875ms)
+✔ convex-deploy-functions without a production key exits, names where it looked and how to fix it (107.176708ms)
+✔ a production key saved as CONVEX_DEPLOY_KEY in .env.local is never used and the error says to rename it (146.7405ms)
+✔ convex-prod-env reads the deploy key from .env.local and the webhook secret from Doppler prd, on stdin (488.917167ms)
+✔ convex-prod-env reads both from the environment in legacy mode (379.090458ms)
+✔ prod-webhook reads the Clerk secret key from the environment (58.753125ms)
+✔ prod-webhook reads Doppler prd and never the dev key (191.932167ms)
+✔ vercel-env (legacy) reads Clerk keys from the environment, sends them on stdin, and never sends CONVEX_DEPLOY_KEY (698.98525ms)
+✔ convex-deploy-key saves the new key to .env.local as CONVEX_PROD_DEPLOY_KEY and never prints it (97.626833ms)
+✔ the dev flow (vercel-env-doppler dev: Convex sync + `convex dev --once`) never receives the production key (919.932916ms)
+✔ the dev flow refuses to push while .env.local holds a production key as CONVEX_DEPLOY_KEY (174.043875ms)
+✔ vercel-env-doppler prd uses the operator key, warns about a copy in Doppler, and never pushes it (2384.631291ms)
+✔ setup.mjs doppler-sync-env-local never copies a deploy key from .env.local into Doppler (293.896416ms)
+✔ vercel-env (legacy) needs no deploy key at all (715.817625ms)
+✔ update-vercel-clerk-keys reads the keys from the environment (237.443916ms)
+✔ setup.mjs init takes Clerk keys from the environment and stores them in Doppler dev via stdin (635.66525ms)
+✔ setup.mjs init (legacy) writes Clerk keys from the environment to .env.local; flags still win (117.057417ms)
+✔ ordinary values pass through unchanged (0.544917ms)
+✔ a missing value prints as before (the old template gave "undefined") (0.091416ms)
+✔ line breaks, quotes and backslashes are escaped (0.121916ms)
+✔ a forged second event cannot reach the console as its own line (0.120541ms)
+✔ the console line of logSecurity escapes endpoint and errorMessage (0.293583ms)
+✔ pushes only allowlisted keys and never sends other secrets to Convex (517.385417ms)
+✔ derives CLERK_JWT_ISSUER_DOMAIN from the Frontend API URL when it is missing (470.724584ms)
+✔ sets only changed keys, unsets removed or emptied ones, and leaves foreign keys alone (534.310417ms)
+✔ makes no changes when Convex already matches (315.629666ms)
+✔ a failing `convex env set` stops the run with a non-zero exit (362.247583ms)
+✔ a failing `convex env unset` exits non-zero (341.936042ms)
+✔ fails when a set exits 0 but the value did not persist (390.776458ms)
+✔ a failing `convex env list` exits non-zero before any write (345.468334ms)
+✔ prd refuses to run without an operator deploy key (a copy in Doppler does not count) and calls no convex command (183.303292ms)
+✔ prd passes the key from .env.local to every convex command as CONVEX_DEPLOY_KEY and does not sync it (441.217083ms)
+✔ prd takes CONVEX_PROD_DEPLOY_KEY from the shell before .env.local (361.081125ms)
+✔ dev never hands the production key to convex (317.599916ms)
+✔ dev refuses to run while .env.local holds a production key as CONVEX_DEPLOY_KEY (export prefix, last assignment) (565.869125ms)
+✔ rejects a missing or unknown --config before touching Doppler or Convex (183.007209ms)
+✔ @types/node range in package.json matches the engines.node minimum major (0.645083ms)
+✔ @types/node resolved in package-lock.json matches the engines.node minimum major (0.142375ms)
+✔ first run sets DOPPLER_TOKEN on all three targets by overwrite, value on stdin (945.189875ms)
+✔ a missing REVALIDATE_TOKEN is generated and sent to doppler secrets set on stdin (757.528334ms)
+✔ an existing REVALIDATE_TOKEN is kept (654.341ms)
+✔ re-run leaves existing tokens alone: nothing minted, set, removed or revoked (431.302791ms)
+✔ a target missing the token gets one; the others are untouched (561.267458ms)
+✔ refuses to add DOPPLER_TOKEN when Vercel already stores app values Doppler provides (280.396541ms)
+✔ variables Doppler does not provide are not a conflict (678.579917ms)
+✔ stops without changing anything when the Vercel variables can't be listed (246.31375ms)
+✔ write-install-summary keeps escaped commas from install.md Doppler list (111.40625ms)
+ℹ tests 220
+ℹ suites 0
+ℹ pass 219
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 20262.889542
+=== shard 2/2 ===
+✔ an empty report passes and the gate asks npm for a JSON audit (255.046333ms)
+✔ findings below high pass (204.665167ms)
+✔ a high finding that is not allowlisted fails with exit 1 (259.168791ms)
+✔ a critical finding that is not allowlisted fails with exit 1 (329.086417ms)
+✔ an allowlisted GHSA is skipped (209.084167ms)
+✔ the allowlist lookup uses the id as written in the advisory URL (216.374667ms)
+✔ a package vulnerable only through an allowlisted one is skipped, in either object order (496.358791ms)
+✔ a second, non-allowlisted advisory on an allowlisted package still fails (222.948916ms)
+✔ a dependent with its own non-allowlisted advisory fails while the allowlisted package is skipped (267.392333ms)
+✔ npm error output is not treated as a clean report (exit 2) (210.867291ms)
+✔ JSON without a vulnerabilities object exits 2 (861.878125ms)
+✔ a failing npm with empty stdout exits 2 (158.630417ms)
+✔ an allowlist entry with a bad id or an empty reason exits 2 before npm runs (450.206666ms)
+(node:62175) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/templates/modules/blog/files/lib/blog.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ getAllPosts returns every .md/.mdx post, newest first (11.626916ms)
+✔ getPostBySlug fills defaults for missing frontmatter (0.315375ms)
+✔ getAllPostsMeta drops the content (1.80475ms)
+✔ getPostsByCategory matches case-insensitively (1.166167ms)
+✔ getPostsByTag matches case-insensitively (3.002709ms)
+✔ getAllCategories and getAllTags are unique and sorted (4.632917ms)
+✔ getRelatedPosts scores 2 per shared category and 1 per shared tag, excluding the post itself (1.504375ms)
+✔ getRelatedPosts returns [] for an unknown slug or a post with nothing in common (0.447333ms)
+✔ searchPosts matches title, description, tags and category case-insensitively (1.507042ms)
+✔ formatDate gives a long US date (11.548417ms)
+✔ generatePostJsonLd builds a TechArticle with absolute URLs (0.68875ms)
+✔ generatePostJsonLd without images or lastModified (0.196834ms)
+✔ generateBlogListJsonLd lists at most 10 posts (0.217875ms)
+✔ generateBlogListJsonLd uses NEXT_PUBLIC_SITE_NAME (0.095875ms)
+✔ exits 0 and counts each kind when every public function is covered (241.686917ms)
+✔ an exported query, mutation or action with no identity check fails with exit 1 (259.8355ms)
+✔ a @public-endpoint with no reason or a reason under 12 characters fails with its own message (93.109125ms)
+✔ checks an export on the very first line of a file (89.480208ms)
+✔ an empty or missing convex/ folder is clean (79.894292ms)
+✔ the repository's own convex/ folder passes the gate (74.07ms)
+✔ text mode: a clean tree prints the summary and exits 0 (174.081ms)
+✔ text mode: violations are listed with file:line and fixes, and exit 1 (131.016292ms)
+✔ text mode on the repository's own convex/ folder prints OK and exits 0 (105.574958ms)
+✔ both names set: stored as 'first last' (0.593083ms)
+✔ both names null and no email: falls back to a placeholder (0.098125ms)
+✔ both names null with a primary email: falls back to the email (0.085583ms)
+✔ last name null: only the first name is stored (0.07825ms)
+✔ first name null: only the last name is stored (0.083209ms)
+(node:62212) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/clerkWebhook.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a validly signed webhook yields the parsed event (1.874167ms)
+✔ a tampered payload is rejected (0.856875ms)
+✔ a signature from another secret is rejected (0.43675ms)
+✔ missing svix headers are rejected (0.101958ms)
+✔ the Clerk route verifies through the helper, not verify()'s return value (0.641292ms)
+✔ the installed svix sends eventTypes and drops the old filterTypes key (193.059875ms)
+✔ setup and deploy create the Svix endpoint with eventTypes, not filterTypes (4.360708ms)
+Rate limit exceeded for IP: 203.0.113.11 on /api/test
+✔ off Vercel, a client-sent x-vercel-forwarded-for is ignored (4.167042ms)
+✔ off Vercel, rotating x-vercel-forwarded-for does not get a fresh bucket (3.782458ms)
+✔ the rightmost x-forwarded-for entry wins over a client-sent entry on its left (0.219042ms)
+✔ an invalid rightmost entry fails closed instead of falling back to the left (0.373667ms)
+✔ IPv6 entries are accepted (0.181333ms)
+✔ without x-forwarded-for, a valid x-real-ip is still used and an invalid one is not (0.205417ms)
+✔ an empty x-forwarded-for still counts as present, so x-real-ip is not used (0.144333ms)
+✔ on Vercel (VERCEL=1), x-vercel-forwarded-for keeps its place first (0.13475ms)
+✔ no headers: null, so the caller fails closed (0.120875ms)
+✔ parseDotenv matches dotenv.parse (3.030583ms)
+✔ a dev key inside a multiline quoted value is not an assignment (0.151041ms)
+✔ legacy mode: convex-setup resolves the Clerk issuer from .env.local on a fresh project (899.721667ms)
+✔ Doppler mode: convex-setup resolves the Clerk issuer from Doppler dev on a fresh project with an empty .env.local (916.604458ms)
+✔ Doppler mode: convex-setup pushes NEXT_PUBLIC_SITE_URL to Doppler dev when Convex is already configured (378.30325ms)
+✔ Doppler mode: convex-setup leaves an existing NEXT_PUBLIC_SITE_URL in Doppler dev alone (373.73775ms)
+✔ legacy mode: convex-setup on an already configured project does not touch Doppler or .env.local (231.729791ms)
+(node:62405) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/app/api/csrf/route.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ a failure while generating is rethrown as a generic error (1.233792ms)
+✔ an exception during validation returns false instead of throwing (2.2615ms)
+✔ generateUUID returns distinct v4 UUIDs (0.357292ms)
+✔ GET /api/csrf returns 500 without details when the token cannot be generated (3.479708ms)
+✔ replaying the same header + cookie pair is accepted; single use is only the cookie being cleared (123.666208ms)
+CSRF check failed: Missing token { sent: '[missing]', stored: '[missing]' }
+✔ a CSRF violation is logged with the proxy-appended IP, not the client-supplied one (96.072ms)
+✔ new Doppler project removes stg environment (230.167791ms)
+✔ existing Doppler project leaves environments untouched (176.893875ms)
+✔ resolveSecret: a flag wins over every other source and is never filtered (128.667542ms)
+✔ resolveSecret: the environment wins over Doppler (75.504125ms)
+✔ resolveSecret: Doppler mode reads the given config (244.998708ms)
+✔ resolveSecret: Doppler mode ignores .env.local (177.56025ms)
+✔ resolveSecret: a value accept() rejects is skipped and the next source is used (223.0255ms)
+✔ resolveSecret: when every value is rejected the error names the sources, never a value (258.989875ms)
+✔ resolveSecret: a rejected value without `expected` says "not accepted" (97.955625ms)
+✔ resolveSecret: a failed Doppler download is attempted once per config and reported (283.587833ms)
+✔ resolveSecret: a successful download is shared by later lookups in the same config (171.891125ms)
+✔ resolveSecret: Doppler mode without a config skips Doppler (55.690709ms)
+✔ resolveSecret: legacy mode reads .env.local and strips one matching pair of quotes (68.678625ms)
+✔ resolveSecret: legacy mode ignores placeholders and reports what it checked (76.721458ms)
+✔ resolveSecret: legacy mode with a missing .env.local file is not an error (68.269167ms)
+✔ resolveSecret: accept() also filters the .env.local value (71.486042ms)
+✔ createServiceToken returns the trimmed dp. token (173.893667ms)
+✔ createServiceToken rejects output that is not a dp. token, without echoing it (212.243666ms)
+✔ createServiceToken shell-quotes the token name, project and config (190.272791ms)
+✔ pushTokenToGithub sends the token on stdin and names the resolved repo (266.090917ms)
+✔ pushTokenToGithub without a resolved repo leaves -R off (192.497334ms)
+✔ pushTokenToGithub without gh on PATH throws without the token (67.461625ms)
+✔ pushTokenToGithub throws on a non-zero gh exit without the token (204.101583ms)
+✔ setSecrets sets each defined value on stdin and skips null/undefined (346.160834ms)
+✔ setSecrets stops at the first failure and names only the key (192.071209ms)
+✔ uploadInitialSecrets uploads an existing file with quoted arguments (205.041958ms)
+✔ uploadInitialSecrets refuses a missing file before calling doppler (65.598416ms)
+✔ production returns the generic body and never the message or stack (3.37525ms)
+✔ anything other than NODE_ENV=development gets the generic body (1.080167ms)
+✔ development includes message, stack, context and a timestamp (8.258625ms)
+✔ development without a context reports 'unknown' (0.396375ms)
+✔ a non-Error value is reported as 'Unknown error' (3.849834ms)
+✔ handleValidationError answers 400 and omits details when not passed (0.210083ms)
+✔ handleValidationError includes details when passed (2.1835ms)
+✔ handleUnauthorizedError answers 401 with a default or custom message (0.208083ms)
+✔ handleForbiddenError answers 403 with a default or custom message (0.17225ms)
+✔ handleNotFoundError answers 404 and names the resource (0.156167ms)
+✔ parseGithubRepo reads owner/repo from github.com remotes only (0.777916ms)
+✔ resolveGithubRepo prefers GH_REPO, then origin, never upstream (39.436083ms)
+✔ lockdown-main.sh applies protection to origin, not the template (996.399875ms)
+✔ lockdown-main.sh reads every origin URL form parseGithubRepo accepts (1589.368542ms)
+✔ lockdown-main.sh honours GH_REPO, with or without a host prefix (298.089375ms)
+✔ pushTokenToGithub passes -R with the origin repo to gh secret set (207.242917ms)
+✔ doppler-create-ci-token defers while origin is still the template (252.989916ms)
+✔ doppler-create-ci-token sends the CI token to gh secret set -R acme/product on stdin (367.699917ms)
+✔ doppler-create-ci-token re-run leaves an existing DOPPLER_TOKEN alone (156.183416ms)
+✔ github-setup points gh at the product once the template is upstream (0.637333ms)
+✔ setup.mjs has no spawn with shell: true (Semgrep spawn-shell-true) (0.560792ms)
+✔ fresh clone or Doppler-mode repo: nothing to migrate (437.144042ms)
+✔ app values in .env.local are legacy config (431.903833ms)
+✔ app values stored on the Vercel project are legacy config (408.263667ms)
+✔ inventory lists keys whose sources disagree, by name only (486.99875ms)
+✔ sources that agree have no conflicts (505.409791ms)
+✔ migrate refuses to merge conflicting sources and writes nothing to Doppler (641.670708ms)
+✔ migrate sends each value to `doppler secrets set KEY` on stdin, never in argv (710.843959ms)
+✔ Convex env is compared too (398.532833ms)
+✔ before promotion, production differing from development is a conflict (426.312209ms)
+✔ after promotion, production goes to prd and is not compared with development (403.486208ms)
+✔ deploy keys are never migrated into Doppler, are not legacy config, and the inventory says where they are (1082.518417ms)
+(node:62809) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/templates/modules/blog/files/lib/mdx.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ extractTableOfContents lists levels 2-4 only (1.180916ms)
+✔ extractTableOfContents slugs titles like rehype-slug and suffixes duplicates (0.132416ms)
+✔ extractTableOfContents ids match rehype-slug for punctuation and non-ASCII (0.342416ms)
+✔ extractTableOfContents numbers a heading repeated twice like rehype-slug (0.0815ms)
+✔ extractTableOfContents counts h1 and h5-h6 duplicates like rehype-slug, without listing them (0.0905ms)
+✔ extractTableOfContents ids equal the ids rehype-slug renders (5.306625ms)
+✔ extractTableOfContents skips headings inside ``` and ~~~ fences (0.099417ms)
+✔ extractTableOfContents: a different fence marker does not close the fence (0.078292ms)
+✔ extractTableOfContents: an unclosed fence hides the rest of the document (0.09275ms)
+✔ extractTableOfContents returns [] for content without headings (0.110125ms)
+✔ extractSummary prefers an explicit ## Summary section (0.11925ms)
+✔ extractSummary stops the summary at a --- rule (0.065666ms)
+✔ extractSummary cuts the summary to maxLength (0.068375ms)
+✔ extractSummary falls back to the first non-heading, non-rule line (0.063416ms)
+✔ extractSummary: an empty Summary section falls back to the first paragraph (0.054083ms)
+✔ extractSummary returns "" when there is no text (0.067459ms)
+(node:62972) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/paymentAttemptTypes.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the validator check used here rejects bad data (1.17425ms)
+✔ the raw Clerk payload is not accepted as-is (0.121791ms)
+✔ a full paymentAttempt.updated payload maps to an object the validator accepts (0.179583ms)
+✔ every subscription item is mapped, and an empty list stays empty (0.16625ms)
+✔ failed_at, paid_at and failed_reason given as null, 0 or missing become undefined (0.188375ms)
+✔ failed_reason is passed through as given, including fields the validator does not know (0.102ms)
+✔ a payload missing payer, payment_source, totals or subscription_items throws (0.5305ms)
+✔ OpenSSL 3.5+ offers the hybrid, 3.0 does not (0.611667ms)
+✔ targets come from --site and the public env values, hosts only (0.518541ms)
+✔ all hybrid: exit clean (0.219625ms)
+✔ classical vendor links are reported, never fail (0.164917ms)
+✔ our site classical fails the check (0.152917ms)
+✔ an old Node runtime (OpenSSL 3.0) fails as ours (0.136041ms)
+✔ handshake errors are unknown, not a failure (0.059541ms)
+✔ a hybrid group Node < 24.19 cannot name is unknown, never classical (0.061708ms)
+✔ client measurement is pq-hybrid on a current runtime (0.065042ms)
+✔ report marks each status (0.256459ms)
+✔ .env.local parsing keeps only the public URL keys (29.73225ms)
+✔ PQ_SITE_URLS supplies sites when --site is absent (3.121042ms)
+✔ unknown arguments are rejected (0.311166ms)
+✔ an OpenSSL < 3.5 client reports remote classical results as unknown, never classical (1.372833ms)
+✔ Clerk and Convex ids include the host, so dev and prod rows stay separate (13.782416ms)
+✔ options that need a value reject a missing one (0.348958ms)
+✔ legacy: a promoted project is untouched when `vercel env pull` fails (291.315666ms)
+✔ legacy: stops when Vercel can't be read at all (275.657333ms)
+✔ legacy: a newly linked project with no variables passes, even if there is nothing to pull (629.605125ms)
+✔ legacy: --force-overwrite-prod=true still overrides an unreadable marker (150.066834ms)
+✔ Doppler: stops at the gate when the dev config can't be downloaded (205.252ms)
+(node:63145) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/proxy.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Clerk - DEPRECATION WARNING: "createRouteMatcher" is deprecated and will be removed in the next major release.
+Use resource-based auth checks instead. Move auth checks into each page, layout, API route, or Server Function that accesses protected data. Middleware-based auth checks rely on path matching, which can diverge from how Next.js routes requests and leave protected resources reachable. For a migration guide, see: https://clerk.com/docs/guides/development/upgrading/upgrade-guides/migrate-from-create-route-matcher
+✔ ensureSecretsLoaded() resolves before the Clerk SDK is imported, and both run once (170.271583ms)
+✔ /dashboard and its subpaths call auth.protect(); public pages do not (1.487125ms)
+✔ when auth.protect() refuses the request, no response is produced (1.420208ms)
+✔ every response gets nosniff, DENY and a CSP (2.375584ms)
+✔ the CSP allows the Clerk origin and the Convex https and wss origins from env (0.745ms)
+✔ with the Clerk and Convex variables unset the CSP has no empty-host sources (0.518458ms)
+✔ the production CSP has no 'unsafe-eval' and locks down base-uri, object-src, form-action and frame-ancestors (0.21675ms)
+✔ outside production the CSP keeps 'unsafe-eval' (React dev tooling) and the new directives (0.326209ms)
+✔ HSTS is sent only when NODE_ENV is production (0.319792ms)
+✔ X-Robots-Tag noindex is set only on protected routes (0.276709ms)
+✔ the matcher skips static assets and always matches /api routes (1.354125ms)
+Rate limit exceeded for IP: 192.0.2.1 on /api/test
+Rate limit exceeded for IP: 192.0.2.2 on /api/test
+Rate limit exceeded for IP: 192.0.2.3 on /api/test
+Rate limit exceeded for IP: 192.0.2.3 on /api/test
+Rate limit exceeded for IP: 192.0.2.4 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.5 on /api/test
+Rate limit exceeded for IP: 192.0.2.6 on /api/test
+✔ without options the default 5-per-minute limit applies (25.217417ms)
+✔ routes without options share the default bucket (0.991584ms)
+✔ a route with options gets its own limit and its own bucket (1.156875ms)
+✔ routes with the same options share one bucket (0.426584ms)
+✔ options equal to the default share the default bucket (0.847458ms)
+✔ invalid options fail when the route is wrapped, not on the first request (0.376291ms)
+Rate limit exceeded for IP: 192.0.2.6 on /api/test
+✔ a limited caller is let through again once the window expires (1103.616458ms)
+(node:63249) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/secrets.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ the correct bearer token drops the cache and refetches the secrets (12.908833ms)
+✔ a request with no Authorization header is rejected (1.2525ms)
+✔ a non-Bearer scheme is rejected even when it carries the right token (0.698291ms)
+✔ a wrong token of the same length is rejected (0.620375ms)
+✔ a prefix, an extension and an empty token are rejected (0.717875ms)
+✔ the Doppler service token is not accepted in place of REVALIDATE_TOKEN (0.337375ms)
+✔ without REVALIDATE_TOKEN configured the route fails closed, even for an empty bearer (0.577542ms)
+✔ without DOPPLER_TOKEN nothing is fetched and process.env is left alone (31.801458ms)
+✔ with DOPPLER_TOKEN the secrets are fetched once and written into process.env (1.731958ms)
+✔ non-string values in the Doppler response are not written to process.env (1.326667ms)
+✔ CONVEX_DEPLOY_KEY in the Doppler download is skipped with a warning that names it, never its value (0.51ms)
+✔ concurrent and repeated callers share a single fetch (0.370167ms)
+✔ revalidateSecrets drops the cache so a rotated value is picked up (0.517041ms)
+✔ a network error and a 5xx are retried with doubling backoff until Doppler answers (0.604459ms)
+✔ after five failed attempts the load rejects with the HTTP status and nothing is written (0.66375ms)
+✔ the failure keeps the underlying network cause and its error code (0.326583ms)
+✔ the service token never appears in the thrown error or in the logs (0.474417ms)
+✔ a failed load is not cached: the next call fetches again and can succeed (0.493708ms)
+✔ hourStart floors to the UTC hour (0.495416ms)
+✔ countKey and parseKey round-trip, including types containing colons (0.469334ms)
+✔ bump adds, subtracts, and removes zeroed keys without mutating its input (0.110541ms)
+✔ summarize folds buckets exactly and honours the eventType filter (0.196125ms)
+(node:63314) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/convex/lib/securityLogger.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ logSecurity stores an unread event stamped with the current time and returns its id (2.428666ms)
+✔ logSecurity masks the end user's email, name and id before storing them (0.292875ms)
+✔ logSecurity masking edge cases: short, malformed and blank values (8.302459ms)
+✔ logSecurity truncates oversized fields and marks the truncation (0.42ms)
+✔ logSecurity leaves values exactly at the cap untouched (0.209541ms)
+✔ logSecurity bounds the stored size of oversized PII fields too (0.203084ms)
+✔ events in the same hour share one bucket; another hour or key gets its own entry (3.519875ms)
+✔ marking an event read moves only the unread counter, and repeating it changes nothing (0.403083ms)
+✔ deleting events decrements the counters and removes the bucket once it is empty (0.276334ms)
+✔ a decrement for an hour with no bucket does not create one (20.779916ms)
+✔ during a rebuild, deletes and read-state changes on already-covered rows are refused (2.203959ms)
+✔ during a rebuild, new inserts and changes to rows newer than upTo still go through (0.320875ms)
+✔ package.json declares @tanstack/react-table v9 (0.727125ms)
+✔ app/dashboard/data-table.tsx uses the v9 table API (0.954583ms)
+✔ templates/modules/dashboard-sample/files/app/dashboard/data-table.tsx uses the v9 table API (0.248167ms)
+✔ both data-table.tsx copies stay identical (0.235542ms)
+(node:63326) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://<repo>/lib/prompt-validation.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to <repo>/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✔ validatePrompt accepts an ordinary question (1.833167ms)
+✔ validatePrompt rejects injection attempts with the schema's message (0.406417ms)
+✔ validatePrompt reports the first failing rule for a too-short prompt (0.649583ms)
+✔ validateRequest returns cleaned data for valid input (1.044042ms)
+✔ validateRequest returns a 400 with per-field errors for invalid input (1.983291ms)
+✔ validateRequest treats optional fields as optional (0.624083ms)
+✔ validateRequestAsync mirrors validateRequest (0.4455ms)
+✔ escapeHtml encodes every character that can open a tag or close an attribute (0.072958ms)
+✔ escapeHtml encodes & first, so its own entities are not double-encoded (0.071208ms)
+✔ escapeHtml neutralises script and attribute-breakout payloads (0.198542ms)
+✔ escapeHtml leaves ordinary text, including non-ASCII, unchanged (0.068041ms)
+✔ escapeHtml is lossless where stripHtmlChars is not (0.075ms)
+✔ escapeHtml coerces a non-string value instead of throwing (0.055166ms)
+✔ skips without DOPPLER_TOKEN: exit 0, no fetch, no env file (70.356083ms)
+✔ writes every secret so that Next.js reads back the exact value (115.034375ms)
+✔ never writes a Convex deploy key from Doppler, and names it without its value (115.303083ms)
+✔ sends the token as a bearer header and never prints it or any secret value (50.721542ms)
+✔ retries a failed fetch with backoff and succeeds (119.856833ms)
+✔ exits 1 without writing a file after three failed attempts (79.492792ms)
+✔ refuses to build when Doppler returns no secrets (59.207917ms)
+✔ refuses a value it cannot write losslessly, naming the key but not the value (57.621833ms)
+✔ refuses a double-quoted value that contains a literal \n, which Next.js would turn into a newline (81.801417ms)
+✔ a value ending in a backslash does not swallow the next record (110.749042ms)
+✔ refuses a value ending in a backslash that cannot be written unquoted (220.446084ms)
+✔ a value with carriage returns reads back with the carriage returns (124.391375ms)
+✔ common Doppler value shapes read back unchanged (106.734167ms)
+ℹ tests 255
+ℹ suites 0
+ℹ pass 255
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10254.463125
+=== tls-pq-guard ===
+✔ current tree sets no TLS option that disables hybrid post-quantum key exchange (308.969333ms)
+✔ guard fails on a planted ecdhCurve and points to POST-QUANTUM.md (1.509416ms)
+✔ guard catches groups options, DEFAULT_ECDH_CURVE, npm script flags and NODE_OPTIONS (4.670541ms)
+✔ guard ignores excluded paths, comments and unrelated "groups" (3.665833ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 370.785875
