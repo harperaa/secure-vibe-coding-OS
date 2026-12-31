@@ -1885,6 +1885,10 @@ async function runMigrateToDoppler(args) {
     merge(devPayload, inventory.vercel.byTarget?.preview);
     if (prodPromoted) {
       merge(prdPayload, vercelProd);
+      // In Doppler mode deploy.mjs looks for the marker in `dev` (checkProdPromoted).
+      // Left in prd, the next /deploy-to-dev would put dev credentials on production.
+      delete prdPayload['_PROD_PROMOTED_AT'];
+      devPayload['_PROD_PROMOTED_AT'] = vercelProd['_PROD_PROMOTED_AT'];
     } else {
       merge(devPayload, vercelProd);
     }

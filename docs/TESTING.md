@@ -36,6 +36,9 @@ the tests that import them (see [Known gaps](#known-gaps)).
   anything in `/usr/bin` is still reachable.
   `scripts/vercel-env-doppler.test.mjs` and
   `scripts/convex-setup-doppler.test.mjs` show the pattern.
+- To run several `setup.mjs` / `deploy.mjs` commands in a row and check where
+  each value ends up, use `fakeCliRepo(t, …)` from
+  `scripts/lib/fake-cli-repo.mjs`: its fake CLIs share and change one state.
 - Never put a real secret in a test. Use obvious fakes and assert that they do
   not appear in output.
 

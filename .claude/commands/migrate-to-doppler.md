@@ -156,7 +156,7 @@ Decide which scope to use for the **production** Vercel target. The rule mirrors
 Detect promotion state:
 
 ```bash
-PROD_PROMOTED=$(doppler secrets get _PROD_PROMOTED_AT --config dev --plain 2>/dev/null && echo "yes" || echo "no")
+PROD_PROMOTED=$(doppler secrets get _PROD_PROMOTED_AT --config dev --plain >/dev/null 2>&1 && echo "yes" || echo "no")
 ```
 
 If MISSING, create a dev-scoped token. Pass the token value on standard input (not `--value`) for all three targets. `--force` overwrites an existing value in place and `--yes` accepts the default of all preview branches (the same form `scripts/deploy.mjs` uses):
