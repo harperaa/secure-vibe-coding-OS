@@ -23,6 +23,10 @@ const ROOT_DIR = path.join(__dirname, '..', '..');
 const DOPPLER_MARKER = path.join(ROOT_DIR, '.doppler.yaml');
 // package.json name of the template itself; never a valid Doppler fallback.
 export const TEMPLATE_PACKAGE_NAME = 'secure-vibe-coding-os';
+// Ends a _PROD_PROMOTED_AT value that /migrate-to-doppler carried over from
+// Vercel. It proves production was promoted, not that production's DOPPLER_TOKEN
+// is prd-scoped. The next prd deploy writes a plain timestamp instead.
+export const MIGRATED_MARKER_SUFFIX = ' (migrated)';
 
 // ---------------------------------------------------------------------------
 // Project identity
